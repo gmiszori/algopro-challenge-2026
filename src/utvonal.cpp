@@ -800,21 +800,71 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
     }
 }
 
+// ---- insertion helpers (shared by reinsert and the regret recreate)
+
+// Dedupe marks for candRoutes. legacyMark keeps the behaviour of reinsert since idea 007: it is stamped with the
+// customer id and never cleared between calls (only when the array is resized), so a route that was a candidate
+// of c in an earlier call is skipped in the next call for c. The regret recreate needs correct candidate lists
+// (it asks for the same customer repeatedly), so it uses stampMark, which is stamped with a fresh counter value
+// on every call.
+static vector<int> legacyMark, stampMark;
+static int stampCounter = 0;
+
+// The candidate routes of c: the distinct live routes of its neighbours, in neighbour order, at most
+// CAND_ROUTES (idea 007). `legacy` selects the quirky dedupe of reinsert (see above).
+static void candRoutes(int c, vector<int> &cand, bool legacy) {
+    cand.clear();
+    if (legacy) {
+        if (legacyMark.size() != cur.size() + N + 1) legacyMark.assign(cur.size() + N + 1, -1);
+    } else {
+        stampCounter++;
+        if (stampMark.size() < cur.size()) stampMark.resize(cur.size() + N + 1, 0);
+    }
+    for (int j : nbr[c]) {
+        int ri = routeOf[j];
+        if (ri >= 0) {
+            int &m = legacy ? legacyMark[ri] : stampMark[ri];
+            int stamp = legacy ? c : stampCounter;
+            if (m != stamp) {
+                m = stamp;
+                cand.push_back(ri);
+            }
+        }
+        if ((int)cand.size() >= CAND_ROUTES) break;
+    }
+}
+
+// Puts c into a new route nr (the singleton {c}, already rebuilt): an empty slot if there is one, else a new
+// slot at the end. Returns the slot.
+static int openRoute(int c, GRoute &nr) {
+    int slot = -1;
+    for (int ri = 0; ri < (int)cur.size() && slot < 0; ri++)
+        if (cur[ri].seq.empty()) slot = ri;
+    if (slot < 0) {
+        slot = (int)cur.size();
+        cur.push_back(GRoute());
+        if (legacyMark.size() < cur.size() + N + 1) legacyMark.resize(cur.size() + N + 1, -1);
+    }
+    touch(slot);
+    cur[slot] = move(nr);
+    routeOf[c] = slot;
+    return slot;
+}
+
+// Inserts c at position pos of route ri.
+static void insertAt(int c, int ri, int pos) {
+    touch(ri);
+    GRoute &r = cur[ri];
+    r.seq.insert(r.seq.begin() + pos, c);
+    rebuild(r);
+    routeOf[c] = ri;
+}
+
 // Reinserts c into the cheapest place among the routes of its neighbours (all routes if none is feasible),
 // or a new route. Returns false if c fits nowhere.
 static bool reinsert(int c) {
     static vector<int> cand;
-    static vector<int> mark;
-    if (mark.size() != cur.size() + N + 1) mark.assign(cur.size() + N + 1, -1);
-    cand.clear();
-    for (int j : nbr[c]) {
-        int ri = routeOf[j];
-        if (ri >= 0 && mark[ri] != c) {
-            mark[ri] = c;
-            cand.push_back(ri);
-        }
-        if ((int)cand.size() >= CAND_ROUTES) break;
-    }
+    candRoutes(c, cand, true);
     double bestDelta = INF;
     int bestR = -1, bestP = -1;
 #if GRAN > 0
@@ -859,26 +909,12 @@ static bool reinsert(int c) {
         GRoute nr;
         nr.seq = {c};
         if (rebuild(nr) && nr.total < bestDelta) {
-            int slot = -1;
-            for (int ri = 0; ri < (int)cur.size() && slot < 0; ri++)
-                if (cur[ri].seq.empty()) slot = ri;
-            if (slot < 0) {
-                slot = (int)cur.size();
-                cur.push_back(GRoute());
-                if (mark.size() < cur.size() + N + 1) mark.resize(cur.size() + N + 1, -1);
-            }
-            touch(slot);
-            cur[slot] = move(nr);
-            routeOf[c] = slot;
+            openRoute(c, nr);
             return true;
         }
     }
     if (bestR < 0) return false;
-    touch(bestR);
-    GRoute &r = cur[bestR];
-    r.seq.insert(r.seq.begin() + bestP, c);
-    rebuild(r);
-    routeOf[c] = bestR;
+    insertAt(c, bestR, bestP);
     return true;
 }
 
