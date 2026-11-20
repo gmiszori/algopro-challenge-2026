@@ -595,28 +595,15 @@ static void insertCustomer(GRoute &r, int c, int pos) {
 // sum `run` = sum over c's days of (new cost - old cost), with the days not yet evaluated taken at their lower
 // bound, is a lower bound of the final cost increase at every step (idea 010). REF = reference mode for
 // CHECK_PRUNE: no pruning at all, so that the exact minimum over all positions is returned.
-// Idea 035: the days of the inserted customer that bestInsertImpl evaluates (all ones = exact). The other days of
-// c are treated like the days where c is inactive (old cost, old Eq).
-static uint64_t evalMask = ~0ULL;
-
 template <bool REF>
-static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, int onlyP) {
+static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<int> cnt, off;
     static vector<long long> slotTau, fastPen;
     static vector<double> slotCost, fastCost;
     static vector<char> fastState;  // 0 unknown, else the fastSlot result
     static vector<pair<long long, double>> restMemo;  // (tau, cost of the days where c is inactive)
     static vector<double> lbAbs;
-    static vector<int> cdSample;
-    const vector<int> *cdp = &daysOf[c];
-    if (evalMask != ~0ULL) {  // idea 035: only the sampled days of c
-        cdSample.clear();
-        for (int q : daysOf[c])
-            if (evalMask >> q & 1) cdSample.push_back(q);
-        cdp = &cdSample;
-    }
-    const vector<int> &cd = *cdp;
-    const uint64_t cMask = activeMask[c] & evalMask;
+    const vector<int> &cd = daysOf[c];
     const int nd = (int)cd.size();
     cnt.assign(Q, 0);
     off.resize(nd + 1);
@@ -659,20 +646,19 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
     long long tauRest = T;
     double restCur = 0;
     for (int q = 0; q < Q; q++) {
-        if (cMask >> q & 1) continue;
+        if (activeMask[c] >> q & 1) continue;
         tauRest = max(tauRest, tauLow(r.Eq[q]));
         restCur += r.dcost[q];
     }
     if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
+    const uint64_t maskC = activeMask[c];
     for (int p = 0; p <= m; p++) {
-        if (onlyP >= 0 && p > onlyP) break;
         if (p > 0) {
             // only c's days are read from cnt: count the days the previous customer shares with c (idea 031)
-            uint64_t sh = activeMask[r.seq[p - 1]] & cMask;
-            if (sh == 0 && p != onlyP) continue;  // same day sequences as position p - 1
+            uint64_t sh = activeMask[r.seq[p - 1]] & maskC;
+            if (sh == 0) continue;  // same day sequences as position p - 1
             for (; sh; sh &= sh - 1) cnt[__builtin_ctzll(sh)]++;
         }
-        if (onlyP >= 0 && p != onlyP) continue;  // idea 035: exact evaluation of one position
         double lim = min(bound, best);
         const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
         // fast path: every day of c feasible at the current tau -> tau stays optimal
@@ -752,12 +738,12 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
             if (rest < 0) {
                 long long inc = 0;
                 for (int q = 0; q < Q; q++)
-                    if (!(cMask >> q & 1) && dayLen(r, q) > 0) inc += lateIncrease(r, q, tau - r.tau);
+                    if (!(activeMask[c] >> q & 1) && dayLen(r, q) > 0) inc += lateIncrease(r, q, tau - r.tau);
                 rest = restCur + (double)inc;
 #ifdef CHECK_FAST
                 double slowRest = 0;
                 for (int q = 0; q < Q; q++)
-                    if (!(cMask >> q & 1))
+                    if (!(activeMask[c] >> q & 1))
                         slowRest += dayCost(tau, day(r, q), dayLen(r, q), q);
                 if (fabs(slowRest - rest) > 1e-6 * max(1.0, fabs(slowRest))) {
                     fprintf(stderr, "CHECK_FAST rest mismatch: %.6f vs %.6f\n", rest, slowRest);
@@ -800,11 +786,11 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
     return best;
 }
 
-static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP, int onlyP = -1) {
+static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP) {
 #ifdef CHECK_PRUNE
     int refP;
-    double ref = bestInsertImpl<true>(r, c, bound, refP, onlyP);
-    double got = bestInsertImpl<false>(r, c, bound, bestP, onlyP);
+    double ref = bestInsertImpl<true>(r, c, bound, refP);
+    double got = bestInsertImpl<false>(r, c, bound, bestP);
     // a result at or above `bound` is never used by the callers, anything below it must be the exact minimum
     double tol = 1e-9 * max(1.0, fabs(ref));
     bool bad;
@@ -817,7 +803,7 @@ static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP
     }
     return got;
 #else
-    return bestInsertImpl<false>(r, c, bound, bestP, onlyP);
+    return bestInsertImpl<false>(r, c, bound, bestP);
 #endif
 }
 
@@ -1032,14 +1018,6 @@ static void openRoute(int c, GRoute &nr) {
     routeOf[c] = slot;
 }
 
-#ifndef SAMPLE_S
-#define SAMPLE_S 0  // idea 035: in the hot phase evaluate every SAMPLE_S-th day of c to pick positions (0 = off)
-#endif
-#ifndef SAMPLE_FRAC
-#define SAMPLE_FRAC 0.5  // idea 035: the hot phase = this fraction of the search time
-#endif
-static bool sampling = false;  // idea 035: set by ruinAndRecreate during the hot phase
-
 // Reinserts c into the cheapest place among the routes of its neighbours (all routes if none is feasible),
 // or a new route. Returns false if c fits nowhere.
 static bool reinsert(int c) {
@@ -1047,33 +1025,9 @@ static bool reinsert(int c) {
     candRoutes(c, cand);
     double bestDelta = INF;
     int bestR = -1, bestP = -1;
-    // idea 035: the sample of c's days (every SAMPLE_S-th from a random offset), same for every route
-    uint64_t sMask = ~0ULL;
-    int nd = (int)daysOf[c].size(), nds = nd;
-    if (SAMPLE_S > 0 && sampling && nd > SAMPLE_S) {
-        int o = irand(SAMPLE_S);
-        sMask = 0;
-        nds = 0;
-        for (int k = o; k < nd; k += SAMPLE_S, nds++) sMask |= 1ULL << daysOf[c][k];
-    }
     auto scan = [&](int ri) {
         if (cur[ri].seq.empty()) return;
         int p;
-        if (sMask != ~0ULL) {  // idea 035: position from the sampled days, then its exact increase
-            evalMask = sMask;
-            bestInsertInRoute(cur[ri], c, bestDelta < INF ? bestDelta * nds / nd : INF, p);
-            evalMask = ~0ULL;
-            if (p < 0) return;
-            int pe;
-            double ex = bestInsertInRoute(cur[ri], c, INF, pe, p);
-            if (pe < 0) ex = bestInsertInRoute(cur[ri], c, bestDelta, pe);  // infeasible on an unsampled day
-            if (pe >= 0 && ex < bestDelta) {
-                bestDelta = ex;
-                bestR = ri;
-                bestP = pe;
-            }
-            return;
-        }
         double delta = bestInsertInRoute(cur[ri], c, bestDelta, p);
         if (delta < bestDelta) {
             bestDelta = delta;
@@ -1116,10 +1070,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #ifdef FIXED_ITERS
         // deterministic mode for exactness tests: a fixed iteration count, temperature by iteration fraction
         if (iter >= FIXED_ITERS) break;
-        if ((iter & 15) == 0) {
-            temp = temp0 * pow(tempEnd / temp0, (double)iter / FIXED_ITERS);
-            sampling = (double)iter / FIXED_ITERS < SAMPLE_FRAC;
-        }
+        if ((iter & 15) == 0) temp = temp0 * pow(tempEnd / temp0, (double)iter / FIXED_ITERS);
 #else
         // the clock is read every iteration so that the search ends close to endTime (9.95 s leaves little room)
         double now = elapsed();
@@ -1127,7 +1078,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
             temp = temp0 * pow(tempEnd / temp0, frac);
-            sampling = frac < SAMPLE_FRAC;
         }
 #endif
         iter++;
@@ -1178,7 +1128,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 for (int c : cur[ri].seq) routeOf[c] = ri;
         }
     }
-    sampling = false;
     DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
         improved, bestCost, bestOut.size());
 }
