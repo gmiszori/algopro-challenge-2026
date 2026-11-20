@@ -4,3 +4,4 @@ out/
 *.o
 __pycache__/
 .env
+gen/
