@@ -8,14 +8,7 @@ using namespace std;
 // ---------------------------------------------------------------- timer
 
 static const auto START = chrono::steady_clock::now();
-#ifdef EVAL
-static const double SLOW_F = 1.0;
-#else
-// SLOW (environment, default 1): the solver behaves as on a machine SLOW times slower (elapsed() is scaled, so
-// every phase gets 1/SLOW of the real compute). Used to emulate the slower judge machine locally.
-static const double SLOW_F = getenv("SLOW") ? atof(getenv("SLOW")) : 1.0;
-#endif
-static double elapsed() { return SLOW_F * chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
+static double elapsed() { return chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
 static const double SEARCH_END = 9.95;  // the search stops here; the judge limit is 10 s (user's decision)
 
 #ifdef EVAL
@@ -1149,7 +1142,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #define SPLIT_MAXLEN 250  // the split considers routes of at most this many customers
 #endif
 #ifndef SPLIT_END
-#define SPLIT_END 0.5  // no giant tour is split after this many (scaled) seconds; the insertion starts get the rest
+#define SPLIT_END 0.5  // no giant tour is split after this many seconds; the insertion starts get the rest
 #endif
 
 // Nearest-neighbour tour from the depot (so it starts at the customer nearest to the depot), then 2-opt on the
@@ -1402,7 +1395,7 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
             best = move(routes);
         }
     }
-    DBG("split: %d of %zu tours, best %.0f, 2-opt %.3fs, total %.3fs (scaled), at %.2fs\n", done, tours.size(),
+    DBG("split: %d of %zu tours, best %.0f, 2-opt %.3fs, total %.3fs, at %.2fs\n", done, tours.size(),
         bestCost, t2opt, elapsed() - t0, elapsed());
 }
 #endif
