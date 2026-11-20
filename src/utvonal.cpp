@@ -1065,13 +1065,6 @@ static bool reinsert(int c) {
     return true;
 }
 
-#ifndef TEMP_ANCHOR
-#define TEMP_ANCHOR 0  // idea 043: 0 = temperature from the start cost; 1 = from the best cost so far
-#endif
-#ifndef TEMP_FACTOR_B
-#define TEMP_FACTOR_B 10.0  // idea 043: temperature = TEMP_FACTOR_B * bestCost / N * TEMP_END^frac
-#endif
-
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     cur = start;
     routeOf.assign(N + 1, -1);
@@ -1089,17 +1082,14 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #ifdef FIXED_ITERS
         // deterministic mode for exactness tests: a fixed iteration count, temperature by iteration fraction
         if (iter >= FIXED_ITERS) break;
-        if ((iter & 15) == 0) {
-            double frac = (double)iter / FIXED_ITERS;
-            temp = TEMP_ANCHOR ? TEMP_FACTOR_B * bestCost / N * pow(TEMP_END, frac) : temp0 * pow(tempEnd / temp0, frac);
-        }
+        if ((iter & 15) == 0) temp = temp0 * pow(tempEnd / temp0, (double)iter / FIXED_ITERS);
 #else
         // the clock is read every iteration so that the search ends close to endTime (9.95 s leaves little room)
         double now = elapsed();
         if (now >= endTime) break;
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
-            temp = TEMP_ANCHOR ? TEMP_FACTOR_B * bestCost / N * pow(TEMP_END, frac) : temp0 * pow(tempEnd / temp0, frac);
+            temp = temp0 * pow(tempEnd / temp0, frac);
         }
 #endif
         iter++;
