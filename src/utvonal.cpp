@@ -57,13 +57,13 @@ static long long readInt() {
     return neg ? -v : v;
 }
 
-// P is given as a 32-bit float: parse it with strtof, then use it as a double.
-static double readFloat() {
+// A real number (the tariffs P, at most 3 decimals), read as double like the judge does.
+static double readReal() {
     skipSpace();
     size_t s = bufPos;
     while (bufPos < bufLen && !isspace((unsigned char)buf[bufPos])) bufPos++;
     string tok(buf + s, buf + bufPos);
-    return (double)strtof(tok.c_str(), nullptr);
+    return strtod(tok.c_str(), nullptr);
 }
 
 // ---------------------------------------------------------------- instance
@@ -91,7 +91,7 @@ static void readInput() {
     for (int k = 0; k < 2; k++) {
         S[k] = readInt();
         Dfree[k] = readInt();
-        P[k] = readFloat();
+        P[k] = readReal();
     }
     G = readInt();
     rcat.assign(N + 1, 0); A.assign(N + 1, 0); B.assign(N + 1, 0); W.assign(N + 1, 0);

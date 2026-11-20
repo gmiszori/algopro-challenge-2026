@@ -1,9 +1,9 @@
 // Local checker for utvonal. Independent of src/utvonal.cpp on purpose.
-// Usage: checker INPUT OUTPUT [-v]
+// Usage: checker INPUT OUTPUT
 // Checks the output format and every hard constraint on every day, exactly as in task/utvonal.hu.pdf, and
 // prints the cost breakdown. The last line is machine readable:
 //   RESULT <feasible 0/1> <X> <G/X> <score> <base> <km> <pen> <car-days>
-// P0/P1 are 32-bit floats in the statement: X uses float(P). "X (double P)" is what megjelenito.py computes.
+// P0/P1 are read and used as double, like the judge and megjelenito.py (organisers' correction, 2026-11-20).
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -44,24 +44,21 @@ struct Tokens {
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "usage: %s INPUT OUTPUT [-v]\n", argv[0]);
+        fprintf(stderr, "usage: %s INPUT OUTPUT\n", argv[0]);
         return 2;
     }
-    bool verbose = argc > 3 && string(argv[3]) == "-v";
 
     // ---- input
     Tokens in(argv[1]);
     long long N = in.nextInt("N"), Q = in.nextInt("Q"), K = in.nextInt("K"), C = in.nextInt("C"),
               M = in.nextInt("M"), V = in.nextInt("V"), T = in.nextInt("T");
     long long S[2], Df[2];
-    float Pf[2];
-    double Pd[2];
+    double P[2];
     for (int k = 0; k < 2; k++) {
         S[k] = in.nextInt("S");
         Df[k] = in.nextInt("D");
         string p = in.nextStr();
-        Pf[k] = strtof(p.c_str(), nullptr);
-        Pd[k] = strtod(p.c_str(), nullptr);
+        P[k] = strtod(p.c_str(), nullptr);
     }
     long long G = in.nextInt("G");
     vector<long long> r(N + 1), a(N + 1), b(N + 1), w(N + 1);
@@ -117,7 +114,7 @@ int main(int argc, char **argv) {
 
     // ---- simulation
     long long errors = 0, carDays = 0, lateVisits = 0;
-    double base = 0, km = 0, kmD = 0, pen = 0;
+    double base = 0, km = 0, pen = 0;
     int minCars = INT_MAX, maxCars = 0;
     long long maxLoadSeen = 0, maxWork = 0;
     auto err = [&](const string &s) {
@@ -168,27 +165,25 @@ int main(int argc, char **argv) {
             if (work > M) err(where + ": duration " + to_string(work) + " > M");
             int c = urban ? 1 : 0;
             base += S[c];
-            km += (double)Pf[c] * (double)max(0LL, dd - Df[c]);
-            kmD += Pd[c] * (double)max(0LL, dd - Df[c]);
+            km += P[c] * (double)max(0LL, dd - Df[c]);
             pen += (double)p;
         }
         carDays += cars;
         minCars = min(minCars, cars);
         maxCars = max(maxCars, cars);
     }
-    double X = base + km + pen, Xd = base + kmD + pen;
+    double X = base + km + pen;
     bool feasible = errors == 0;
     double gx = (double)G / X;
     double score = feasible ? min(1.0, pow(gx, 3)) : 0.0;
     if (errors) printf("%lld violations\n", errors);
     printf("%s\n", feasible ? "feasible" : "NOT FEASIBLE");
     printf("routes %lld / K %lld\n", R, K);
-    printf("cost X %.2f = base %.0f + km %.2f + penalty %.0f  (X with double P: %.2f)\n", X, base, km, pen, Xd);
+    printf("cost X %.2f = base %.0f + km %.2f + penalty %.0f\n", X, base, km, pen);
     printf("car-days %lld, cars/day min %d avg %.2f max %d, late visits %lld\n", carDays, minCars,
            (double)carDays / Q, maxCars, lateVisits);
     printf("max load %lld / C %lld, max duration %lld / M %lld\n", maxLoadSeen, C, maxWork, M);
     printf("G %lld, G/X %.6f, score %.6f\n", G, gx, score);
-    if (verbose) printf("X(double P) - X(float P) = %.6f\n", Xd - X);
     printf("RESULT %d %.2f %.6f %.6f %.0f %.2f %.0f %lld\n", feasible ? 1 : 0, X, gx, score, base, km, pen,
            carDays);
     return 0;
