@@ -102,7 +102,24 @@ _(To be extended as the solver takes shape.)_
 
 ## 5. How to build and evaluate
 
-_(Filled in by idea 001.)_
+```
+tools/run_all.sh [IDEA] [TEST_GLOB]     # e.g. tools/run_all.sh 002   or   tools/run_all.sh - "t12*"
+```
+- Compiles `src/utvonal.cpp` with the judge flags (minus `-static -s`, which do not link on macOS) into
+  `build/utvonal`, and `tools/checker.cpp` into `build/checker`.
+- Runs every `task/t*.in` with a 10 s limit, writes `out/<test>.out` and checks it. Prints a table and the sum
+  of the 5 local scores (the example is excluded).
+- Appends `timestamp,commit,idea,test,feasible,X,GX,score,time_s` to `results/log.csv`. The commit gets a
+  `-dirty` suffix if `src/` or `tools/` have uncommitted changes. **Commit before the logged run** so that the
+  Evaluation can cite a clean hash.
+
+Single tools:
+- `build/checker INPUT OUTPUT [-v]`: format and hard-constraint check on every day, cost breakdown (base / km
+  / lateness), cars per day, G/X, score. The last line is `RESULT feasible X G/X score base km pen car-days`.
+  It agrees exactly with the official evaluator (verified in idea 001).
+- `python3 tools/official_eval.py INPUT OUTPUT`: the cost according to `task/megjelenito.py` (set
+  `MPLCONFIGDIR=$TMPDIR` in the sandbox).
+- Debug build (solver progress on stderr): `g++-16 -std=c++20 -O2 -o build/utvonal_dbg src/utvonal.cpp`.
 
 `task/megjelenito.py` is the official visualiser/checker:
 `python3 task/megjelenito.py task/t04_bekescsaba.in out.txt [--nap Q] [--png file.png]` (needs numpy, matplotlib).
@@ -111,22 +128,28 @@ _(Filled in by idea 001.)_
 
 | Test | Cost X | G/X | Score | Idea / commit |
 |------|-------:|----:|------:|---------------|
-| t04 | – | – | – | – |
-| t06 | – | – | – | – |
-| t12 | – | – | – | – |
-| t18 | – | – | – | – |
-| t24 | – | – | – | – |
+| t04 | 3,492,883 | 0.7186 | 0.3711 | 001 / e52945a |
+| t06 | 130,189,784 | 0.2581 | 0.0172 | 001 / e52945a |
+| t12 | 86,124,514 | 0.2833 | 0.0227 | 001 / e52945a |
+| t18 | 275,368,875 | 0.2553 | 0.0166 | 001 / e52945a |
+| t24 | 2,707,587,470 | 0.0776 | 0.0005 | 001 / e52945a |
 
-Best judge (preliminary) score: –
+Local sum: 0.4281 / 5. Best judge (preliminary) score: – (not submitted yet)
 
 ## 7. Ideas index
 
 | # | Idea | Status | Result (one line) |
 |---|------|--------|-------------------|
-| 001 | [Foundation: checker, scorer, feasible baseline](ideas/001_foundation_baseline.md) | proposed | – |
+| 001 | [Foundation: checker, scorer, feasible baseline](ideas/001_foundation_baseline.md) | worked | All feasible, checker = official; local sum 0.428; singletons (K = N) and greedy (K-limited) are weak |
 
 Status values: proposed / in progress / worked / partial / failed.
 
 ## 8. What worked / what did not
 
 _(Short, cumulative lessons; details live in the idea files.)_
+
+- (001) Float vs double P is irrelevant (≤ 2 units on 2.7·10⁹).
+- (001) Greedy insertion that opens a route only when nothing fits produces huge lateness: 50–60% of the cost
+  on t12/t18, with only about 60–70% of the K routes used.
+- (001) The exact optimal τ for a fixed sequence is `max(T, max_q(E_q − M))`, where the return time on day q is
+  `max(τ + D_q, E_q)`. The route is feasible iff every `D_q ≤ M`. Not used yet.

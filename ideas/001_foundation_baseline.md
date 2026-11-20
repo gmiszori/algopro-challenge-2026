@@ -56,11 +56,42 @@ the leaderboard a reference point.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
+- **Commit:** `e52945a` (results/log.csv, idea 001, 2026-11-20T12:35)
 - **Results:**
 
 | Test | Cost X | G/X | Score | Time (s) |
 |------|-------:|----:|------:|---------:|
+| t00 (example) | 160.00 | 0.6250 | 0.244141 | 0.07 |
+| t04 | 3,492,883.41 | 0.7186 | 0.371081 | 0.01 |
+| t06 | 130,189,784.45 | 0.2581 | 0.017190 | 0.01 |
+| t12 | 86,124,513.76 | 0.2833 | 0.022740 | 0.09 |
+| t18 | 275,368,875.22 | 0.2553 | 0.016639 | 0.22 |
+| t24 | 2,707,587,469.66 | 0.0776 | 0.000467 | 0.04 |
 
-- **Verdict:**
+  Sum of the 5 local scores: 0.4281 (out of 5).
+
+  Cost breakdown (checker): t06 base 102.5M + km 27.7M, 48 cars/day; t24 base 1917M + km 791M, 504 cars/day;
+  t12 base 8.7M + km 26.4M + **lateness 51.0M**, 6 routes of K = 11, 5.6 cars/day; t18 base 45.0M + km 94.1M +
+  **lateness 136.3M**, 16 routes of K = 22, 15.9 cars/day.
+
+- **Verdict:** worked. All tests are feasible, the tooling is in place and the runtime is under 0.25 s.
 - **Lessons:**
+  - The checker agrees exactly with `megjelenito.py`, both on costs (to the cent, with double P) and on
+    violations (same violation count on a deliberately broken t12 output, same format errors). Reading P as a
+    32-bit float changes X by at most 1.8 on t24 (out of 2.7·10⁹), so it does not matter. The checker reports
+    the float version.
+  - K = N singletons behave as predicted: t24 G/X = 0.078 (predicted ≈ 0.1). On t04 they still score 0.37,
+    because there are only about 2 visits a day.
+  - K-limited greedy: lateness is the largest cost item (59% on t12, 49% on t18). The greedy opens a new route
+    only when nothing fits, so it packs long routes with many late visits and uses only 6 of 11 and 16 of 22
+    routes. G/X is about 0.26–0.28, no better than t06 with singletons, so the prediction "much better" did not
+    hold. Next steps: allow opening a route when it is cheaper, use the exact optimal τ, and add local search.
+  - Of the three greedy orders, "decreasing travel time from the depot" was clearly best on both K-limited
+    tests (t12: 86M vs 105M/119M; t18: 275M vs 420M/393M).
+  - Optimal τ for a fixed sequence is cheap to compute exactly. The return time on day q is
+    `max(τ + D_q, E_q)` (a composition of `max(x + t, a) + V` functions). Lateness is non-decreasing in τ, so
+    the best τ is `max(T, max_q(E_q − M))`, and the route is feasible iff every `D_q ≤ M`. This is a candidate
+    for a later idea.
+  - Huge headroom on K = N tests: consolidation is the obvious next idea (G implies about 50–60 cars/day on t24
+    instead of 504).
+  - macOS cannot link `-static`, so `run_all.sh` uses the judge flags without `-static -s`.
