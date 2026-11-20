@@ -53,11 +53,25 @@ route branch: pick a random route ri
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `b1c5ea3` (macro `BIG_ROUTE_P`, default 0 = the 007 behaviour; no logged run, nothing kept).
+- **Results:** selection run, seeds 1–5 (mean cost; sum of seed-mean scores of t06, t12, t18, t24):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| BIG_ROUTE_P | t06 | t12 | t18 | t24 | Sum |
+|---|--:|--:|--:|--:|--:|
+| 0 (007) | 34.41M | 25.58M | 72.91M | 215.39M | 3.623 |
+| 0.1 | 34.38M | 25.40M | 72.08M | 219.90M | 3.620 |
+| 0.25 | 34.38M | 25.63M | 72.79M | 218.17M | 3.591 |
+| 0.5 | 34.40M | 25.36M | 72.10M | 216.11M | 3.668 |
 
-- **Verdict:** worked | failed | partial
+  Confirmation run, seeds 6–10: 0 → 0.5: t06 34.36M → 34.38M, t12 25.62M → 25.68M, t18 73.26M → 72.66M,
+  t24 215.13M → 220.06M (+2.3%). Sum 3.615 → 3.568 (−0.047). Iterations with 0.5: t12 −22%, t18 −28%,
+  t24 −15%. Routes (seed 1): t06 8 → 7, t24 27 → 29.
+
+- **Verdict:** failed. The selection winner (+0.045) lost on fresh seeds (−0.047, t24 +2.3%). Only t18
+  improved in both runs (−1.1%, −0.8%).
 - **Lessons:**
+  - The confirmation run on fresh seeds caught a false winner again (008 lesson confirmed): keep it.
+  - Dissolving big routes costs many iterations; t24 (iteration-bound) always pays for that. t18 likes it.
+    A size-dependent choice would be tuning to tests; not pursued.
+  - The judge diagnosis (big tests iteration-bound, slower judge machine) makes iteration-hungry moves even
+    less attractive: speed comes first.
