@@ -44,11 +44,12 @@ t12/t18 neutral.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
-
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Commit:** `131a07a` (`SAMPLE_S`, default 0 decision-identical: 18/18 `cmp`), reverted in `40e9b9b`.
+- **Results:** `CHECK_FAST` + `CHECK_REBUILD` with `SAMPLE_S=3`, `FIXED_ITERS=600`: no abort on t24, g22.
+  Smoke test (seed 1, full speed): t24 iterations 30,516 → 33,123 (+8%), cost 213.66M → 219.32M; g22
+  18,525 → 21,941 (+18%), cost 74.53M → 73.79M (single runs, noise ±2%).
+- **Verdict:** failed (the speedup is far below the predicted ×1.5–2.5; +8–18% compute is worth ≈ 0.2–0.4%
+  even with free approximations; screening not run).
+- **Lessons:** the slot evaluation of the non-first days is a minor share of an iteration once the position
+  loop, the exact check of the chosen position, the removal rebuilds and the route copies are counted. The
+  per-iteration cost of this R&R is spread over many parts; no single cut gives a large factor.

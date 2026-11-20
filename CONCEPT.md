@@ -312,6 +312,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 032 | [Route pool + set partitioning (pre-test)](ideas/032_iteration_of_031_route_pool_set_partitioning.md) | failed | Exact SP over one run's pool: t24 −0.03% only; t18 (192k routes) intractable in 400 s |
 | 033 | [Diagnostic: forced start route count](ideas/033_iteration_of_031_forced_route_count.md) | failed | t12 with 8–11 start routes ends at 25.30–25.69M (default 25.43M): not a route-count trap |
 | 034 | [Fewer candidate routes](ideas/034_iteration_of_031_fewer_candidate_routes.md) | failed | 4 vs 20 candidates: +4% iterations on t24, ±10% noise on g22; later candidates are already pruned cheaply |
+| 035 | [Sampled-day insertion in the hot phase](ideas/035_iteration_of_031_sampled_day_insertion.md) | failed | Every 3rd day of c in the first half: only +8% (t24) / +18% (g22) iterations; dropped after the smoke test |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -437,6 +438,10 @@ _(Short, cumulative lessons; details live in the idea files.)_
   wall-clock search end, `hardware_concurrency()` = 2). Parallel workers are dead. The same submission measured
   the compute sensitivity directly: ~half the compute → 92.15 → 89.11 (−3.0 points, tests 11–25). Speed of
   the core loop is the main lever (2× ≈ +2–3 points).
+- (trajectory, seed 1) t24 best 234.1M at 1.5 s, 218.2M at 4.5 s, 216.0M at 6.5 s, 215.7M at 9.5 s: the
+  search is nearly flat in its last 3 s (cold); g22 likewise. 73% of the iterations are accepted.
+- (034/035) Iterations per second cannot be raised much by cutting one part of an iteration: fewer candidate
+  routes +4%, sampled days +8–18%.
 - (032) Set partitioning over the routes of one run finds almost nothing (t24 −0.03%): one SA trajectory is one
   basin. Exact SP is intractable for the 200k-route pools of the K-limited tests.
 - (033) t12 does not depend on the start's route count (8–11 routes → 25.30–25.69M); with 025 this makes t12
