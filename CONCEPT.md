@@ -180,13 +180,12 @@ Current version: idea 006 (`98efb56`). Single runs vary by about ±2% on the big
 | t18 | 73,489,107 | 0.9566 | 0.8754 | 73,750,774 |
 | t24 | 215,051,955 | 0.9765 | 0.9312 | 220,665,804 |
 
-Local sum (logged run): 4.5930 / 5. Best judge (preliminary) score: **82.64 / 100** (submission after idea 005;
-earlier: 003 80.40, 002 41.23, 001 3.91). Idea 006 recommended for submission on 2026-11-20 (judge score: to be
-filled in).
+Local sum (logged run): 4.5930 / 5. Best judge (preliminary) score: **88.16 / 100** (submission of idea 006,
+2026-11-20; earlier: 005 82.64, 003 80.40, 002 41.23, 001 3.91).
 
-Leaderboard on 2026-11-20 14:50: 1. Brandschott 89.96, 2. Szilágyi Balázs 88.08, 3. ' OR TRUE 85.2,
-**4. us (team "Claude") 82.64**, 5. Boliednador 74.81, 6. Ship Happens 50.7, 7. jaffa_engineering 28.99,
-8. Vibe Routing 5.55. (At 80.40 we were briefly 1st.)
+Leaderboard on 2026-11-20 15:18: 1. Brandschott 90.35, **2. us (team "Claude") 88.16**, 3. Szilágyi Balázs
+88.08, 4. ' OR TRUE 85.2, 5. Ship Happens 84.82, 6. Boliednador 74.81, 7. Vibe Routing 35.34,
+8. jaffa_engineering 28.99.
 
 ## 7. Ideas index
 
