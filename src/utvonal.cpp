@@ -129,34 +129,16 @@ static void readInput() {
 static const double INF = 1e30;
 static const long long NEG = LLONG_MIN / 4;
 
-#ifndef PENALTY
-#define PENALTY 0  // 1: route duration and capacity are soft in the ruin and recreate, penalised (idea 027)
-#endif
-#ifndef PENALTY_CAP
-#define PENALTY_CAP 0  // with PENALTY: 1 = capacity soft as well (idea 027), 0 = duration only (idea 029)
-#endif
-#if PENALTY
-// Idea 027: during the ruin and recreate (softMode) a route may exceed the duration limit M and the capacity C.
-// Per route and day the excesses are excM = max(0, dnw - M) (exact at the route's tau rule: the waiting-induced
-// overrun is removed by tau >= Eq - M, so only the no-wait duration can exceed M) and excC = max(0, max load - C).
-// The search works on the penalised value total + lamM * sum excM + lamC * sum excC; the weights adapt.
-// Outside the ruin and recreate (construction, split, final report) everything stays hard.
-static bool softMode = false;
-static double lamM = 0, lamC = 0;
-#endif
-
 // Pass 1 of a day evaluation, independent of tau. With waiting, the return time is max(tau + Dq, Eq):
 // every leg is x -> max(x + t, a) + V, and compositions keep this form. Checks capacity and Dq <= M.
 // Returns false if the day is infeasible for every tau; otherwise sets Eq (NEG for an empty day).
-// SOFT (idea 027): capacity and duration are not checked (always true, Eq set).
-template <bool SOFT = false>
 static bool dayPass1(const int *seq, int len, int q, long long &Eq) {
     Eq = NEG;
     if (len == 0) return true;
     const vector<int> &e = E[q], &f = F[q];
     long long load = 0;
     for (int k = 0; k < len; k++) load += e[seq[k]];
-    if ((!SOFT || !PENALTY_CAP) && load > C) return false;
+    if (load > C) return false;
     long long c1 = 0, c2 = NEG;
     int prev = 0;
     for (int k = 0; k < len; k++) {
@@ -166,22 +148,14 @@ static bool dayPass1(const int *seq, int len, int q, long long &Eq) {
         c2 = max(c2 + t, (long long)A[j]) + V;
         c1 += V;
         load += f[j] - e[j];
-        if ((!SOFT || !PENALTY_CAP) && load > C) return false;
+        if (load > C) return false;
         prev = j;
     }
     c1 += TT(prev, 0);
     c2 += TT(prev, 0);
-    if (!SOFT && c1 > M) return false;
+    if (c1 > M) return false;
     Eq = c2;
     return true;
-}
-
-// dayPass1 in the current mode: soft during the ruin and recreate with PENALTY (idea 027), else hard.
-static inline bool dayPass1Mode(const int *seq, int len, int q, long long &Eq) {
-#if PENALTY
-    if (softMode) return dayPass1<true>(seq, len, q, Eq);
-#endif
-    return dayPass1(seq, len, q, Eq);
 }
 
 // Smallest feasible tau for a day with return-time constant Eq.
@@ -294,10 +268,6 @@ struct GRoute {
     vector<long long> preA, preB, sufA, sufB;
     vector<long long> load0, ddist, dpen, ret, dnw;
     vector<char> urban;
-#if PENALTY
-    vector<long long> excM, excC;  // per day: duration and capacity excess (idea 027), set by simulateDay
-    long long sumExcM, sumExcC;    // their sums over the days, set where total is summed
-#endif
 };
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
@@ -377,65 +347,7 @@ static void simulateDay(GRoute &r, int q) {
     r.urban[q] = urban;
     int k = urban ? 1 : 0;
     r.dcost[q] = L == 0 ? 0.0 : (double)S[k] + P[k] * (double)max(0LL, d - Dfree[k]) + (double)pen;
-#if PENALTY
-    r.excM[q] = max(0LL, r.dnw[q] - M);
-    r.excC[q] = max(0LL, r.preMax[b + L] - C);  // preMax[b + L] = max of the departure load and every load after
-#endif
 }
-
-#if PENALTY
-// Sums of the per-day excesses of route r (idea 027).
-static void sumExcess(GRoute &r) {
-    r.sumExcM = r.sumExcC = 0;
-    for (int q = 0; q < Q; q++) {
-        r.sumExcM += r.excM[q];
-        r.sumExcC += r.excC[q];
-    }
-}
-
-// Penalised value of route r (idea 027).
-static inline double pval(const GRoute &r) { return r.total + lamM * (double)r.sumExcM + lamC * (double)r.sumExcC; }
-
-// Duration and capacity excess of a day sequence, computed directly (reference for the CHECK builds).
-[[maybe_unused]] static void directExcess(const int *seq, int len, int q, long long &exM, long long &exC) {
-    long long load = 0, mx, nw = 0;
-    for (int k = 0; k < len; k++) load += E[q][seq[k]];
-    mx = load;
-    int prev = 0;
-    for (int k = 0; k < len; k++) {
-        int c = seq[k];
-        nw += TT(prev, c) + V;
-        load += F[q][c] - E[q][c];
-        mx = max(mx, load);
-        prev = c;
-    }
-    if (len > 0) nw += TT(prev, 0);
-    exM = max(0LL, nw - M);
-    exC = max(0LL, mx - C);
-}
-#endif
-
-#ifdef CHECK_PENALTY
-// Debug check: the stored excesses of route r must equal the directly computed ones.
-static void checkExcess(const GRoute &r) {
-    long long sM = 0, sC = 0;
-    for (int q = 0; q < Q; q++) {
-        long long exM, exC;
-        directExcess(day(r, q), dayLen(r, q), q, exM, exC);
-        if (exM != r.excM[q] || exC != r.excC[q]) {
-            fprintf(stderr, "CHECK_PENALTY: day %d excess %lld/%lld, direct %lld/%lld\n", q, r.excM[q], r.excC[q],
-                    exM, exC);
-            abort();
-        }
-        sM += exM;
-        sC += exC;
-    }
-    if (sM != r.sumExcM || sC != r.sumExcC) {
-        fprintf(stderr, "CHECK_PENALTY: sums %lld/%lld, direct %lld/%lld\n", r.sumExcM, r.sumExcC, sM, sC);
-        abort();
-    }
-}
-#endif
 
 // Simulates every day at r.tau and fills dcost, total and the incremental-evaluation arrays. Needs dseq, offV.
 static void simulateDays(GRoute &r) {
@@ -456,21 +368,11 @@ static void simulateDays(GRoute &r) {
     r.ret.assign(Q, 0);
     r.dnw.assign(Q, 0);
     r.urban.assign(Q, 0);
-#if PENALTY
-    r.excM.assign(Q, 0);
-    r.excC.assign(Q, 0);
-#endif
     r.total = 0;
     for (int q = 0; q < Q; q++) {
         simulateDay(r, q);
         r.total += r.dcost[q];
     }
-#if PENALTY
-    sumExcess(r);
-#endif
-#ifdef CHECK_PENALTY
-    checkExcess(r);
-#endif
 }
 
 // Recomputes everything from seq. Returns false if the route is infeasible.
@@ -489,7 +391,7 @@ static bool rebuild(GRoute &r) {
         for (int q : daysOf[c]) r.dseq[fill[q]++] = c;
     r.tau = T;
     for (int q = 0; q < Q; q++) {
-        if (!dayPass1Mode(day(r, q), dayLen(r, q), q, r.Eq[q])) return false;
+        if (!dayPass1(day(r, q), dayLen(r, q), q, r.Eq[q])) return false;
         r.tau = max(r.tau, tauLow(r.Eq[q]));
     }
     simulateDays(r);
@@ -522,34 +424,16 @@ enum { FAST_OK = 1, FAST_LATER_TAU = 2, FAST_INFEASIBLE = 3 };
 // or FAST_LATER_TAU (the duration limit is violated at the current tau, a later tau might work; cost is then
 // set to the cost at the current tau, a lower bound of the cost at any later tau). pen = the day's lateness
 // cost at the current tau (with c), set together with cost.
-// PENALTY (idea 027): excM/excC = the day's duration and capacity excess with c (O(1), independent of tau). In
-// softMode they never make the slot infeasible; a slot whose no-wait duration exceeds M has ret - tau > M at
-// every tau and so returns FAST_LATER_TAU (the slow path computes the tau rule from slotEq).
-static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long long &pen
-#if PENALTY
-                    , long long &excM, long long &excC
-#endif
-) {
+static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long long &pen) {
     const int *ds = day(r, q);
     int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
     long long e = E[q][c], f = F[q][c];
-#if PENALTY
-    int prev = k == 0 ? 0 : ds[k - 1];
-    int next = k == L ? 0 : ds[k];
-    // new max load: c's delivery is on board before the slot, its pickup from the slot on
-    long long ld = max({r.preMax[b + k] + e, (k == 0 ? r.load0[q] : r.loadAfter[v + k - 1]) + f, r.sufMax[b + k] + f});
-    excC = max(0LL, ld - C);
-    excM = max(0LL, r.dnw[q] + TT(prev, c) + V + TT(c, next) - (L == 0 ? 0 : TT(prev, next)) - M);
-    if ((!softMode || !PENALTY_CAP) && excC > 0) return FAST_INFEASIBLE;
-    if (!softMode && excM > 0) return FAST_INFEASIBLE;
-#else
     if (r.preMax[b + k] + e > C) return FAST_INFEASIBLE;
     if ((k == 0 ? r.load0[q] : r.loadAfter[v + k - 1]) + f > C) return FAST_INFEASIBLE;
     if (r.sufMax[b + k] + f > C) return FAST_INFEASIBLE;
     int prev = k == 0 ? 0 : ds[k - 1];
     int next = k == L ? 0 : ds[k];
     if (r.dnw[q] + TT(prev, c) + V + TT(c, next) - (L == 0 ? 0 : TT(prev, next)) > M) return FAST_INFEASIBLE;
-#endif
     long long tm = (k == 0 ? r.tau : r.dep[v + k - 1]) + TT(prev, c);
     if (tm < A[c]) tm = A[c];
     long long dpen = tm > B[c] ? (long long)W[c] * (tm - B[c]) : 0;
@@ -648,9 +532,6 @@ static void checkRebuild(const GRoute &r) {
                 r.sufA == ref.sufA && r.sufB == ref.sufB && r.load0 == ref.load0 && r.ddist == ref.ddist &&
                 r.dpen == ref.dpen && r.ret == ref.ret && r.dnw == ref.dnw && r.urban == ref.urban &&
                 rel(r.total, ref.total) && r.dcost.size() == ref.dcost.size();
-#if PENALTY
-    same = same && r.excM == ref.excM && r.excC == ref.excC && r.sumExcM == ref.sumExcM && r.sumExcC == ref.sumExcC;
-#endif
     for (size_t q = 0; same && q < r.dcost.size(); q++) same = rel(r.dcost[q], ref.dcost[q]);
     if (!same) {
         fprintf(stderr, "CHECK_REBUILD: incremental update differs from rebuild (ok=%d, total %.6f vs %.6f)\n",
@@ -707,12 +588,6 @@ static void insertCustomer(GRoute &r, int c, int pos) {
         for (int q : cd) simulateDay(r, q);
         r.total = 0;  // summed in day order, exactly as in simulateDays
         for (int q = 0; q < Q; q++) r.total += r.dcost[q];
-#if PENALTY
-        sumExcess(r);
-#endif
-#ifdef CHECK_PENALTY
-        checkExcess(r);
-#endif
     }
 #ifdef CHECK_REBUILD
     checkRebuild(r);
@@ -727,10 +602,6 @@ static void insertCustomer(GRoute &r, int c, int pos) {
 // sum `run` = sum over c's days of (new cost - old cost), with the days not yet evaluated taken at their lower
 // bound, is a lower bound of the final cost increase at every step (idea 010). REF = reference mode for
 // CHECK_PRUNE: no pruning at all, so that the exact minimum over all positions is returned.
-// PENALTY (idea 027): each day of c adds its penalty increase pk = lamM * (new - old duration excess) + lamC *
-// (new - old capacity excess) to the total and to `run`, so the returned increase is penalised. pk >= 0 (an
-// insertion never shortens the no-wait duration, by the triangle inequality, and never lowers a load), so every
-// lower bound stays valid. Without softMode every evaluated slot has pk = 0.
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<int> cnt, off;
@@ -739,10 +610,6 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<char> fastState;  // 0 unknown, else the fastSlot result
     static vector<pair<long long, double>> restMemo;  // (tau, cost of the days where c is inactive)
     static vector<double> lbAbs;
-#if PENALTY
-    static vector<long long> fastExcM, fastExcC;  // the slot's day excesses with c (independent of tau)
-    static vector<double> fastPk;                 // the slot's penalty increase pk
-#endif
     const vector<int> &cd = daysOf[c];
     const int nd = (int)cd.size();
     cnt.assign(Q, 0);
@@ -754,11 +621,6 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     fastState.assign(off[nd], 0);
     fastCost.resize(off[nd]);
     fastPen.resize(off[nd]);
-#if PENALTY
-    fastExcM.resize(off[nd]);
-    fastExcC.resize(off[nd]);
-    fastPk.resize(off[nd]);
-#endif
     restMemo.clear();
     // lower bounds of the new cost of each day of c (lateness >= 0, distance and tau never decrease)
     lbAbs.resize(nd);
@@ -774,7 +636,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
             lbAbs[k] = (double)S[1] + P[1] * (double)max(0LL, r.ddist[q] - Dfree[1]) + (double)r.dpen[q];
         sumLB += lbAbs[k] - r.dcost[q];
     }
-#if defined(CHECK_FAST) || defined(CHECK_PENALTY)
+#ifdef CHECK_FAST
     // the day sequence of c's k-th day with c inserted at the given slot, for the slow reference evaluation
     static vector<int> tmp;
     auto build = [&](int k, int slot) {
@@ -782,23 +644,6 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
         tmp.assign(ds, ds + slot);
         tmp.push_back(c);
         tmp.insert(tmp.end(), ds + slot, ds + dayLen(r, cd[k]));
-    };
-#endif
-#ifdef CHECK_PENALTY
-    // the slot's excesses and its penalised day value at tau (pure cost `pure` from the fast or slow path) against
-    // the day built with c and evaluated directly
-    auto checkPen = [&](int k, int idx, long long tau, double pure) {
-        int q = cd[k];
-        build(k, cnt[q]);
-        long long exM, exC;
-        directExcess(tmp.data(), (int)tmp.size(), q, exM, exC);
-        double ref = dayCost(tau, tmp.data(), (int)tmp.size(), q) + lamM * (double)exM + lamC * (double)exC;
-        double got = pure + fastPk[idx] + lamM * (double)r.excM[q] + lamC * (double)r.excC[q];
-        if (exM != fastExcM[idx] || exC != fastExcC[idx] || fabs(ref - got) > 1e-9 * max(1.0, fabs(ref))) {
-            fprintf(stderr, "CHECK_PENALTY: slot excess %lld/%lld value %.6f, direct %lld/%lld value %.6f\n",
-                    fastExcM[idx], fastExcC[idx], got, exM, exC, ref);
-            abort();
-        }
     };
 #endif
     int m = (int)r.seq.size();
@@ -827,24 +672,12 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
             bool fastOk = true, pruned = false, infeasible = false;
             for (int k = 0; k < nd; k++) {
                 int idx = off[k] + cnt[cd[k]];
-#if PENALTY
-                if (fastState[idx] == 0) {
-                    fastState[idx] = (char)fastSlot(r, cd[k], cnt[cd[k]], c, fastCost[idx], fastPen[idx], fastExcM[idx],
-                                                    fastExcC[idx]);
-                    fastPk[idx] = lamM * (double)(fastExcM[idx] - r.excM[cd[k]]) +
-                                  lamC * (double)(fastExcC[idx] - r.excC[cd[k]]);
-#ifdef CHECK_PENALTY
-                    if (fastState[idx] != FAST_INFEASIBLE) checkPen(k, idx, r.tau, fastCost[idx]);
-#endif
-                }
-#else
                 if (fastState[idx] == 0) fastState[idx] = (char)fastSlot(r, cd[k], cnt[cd[k]], c, fastCost[idx], fastPen[idx]);
-#endif
                 if (fastState[idx] == FAST_INFEASIBLE) {
 #ifdef CHECK_FAST
                     build(k, cnt[cd[k]]);
                     long long Eq;
-                    if (dayPass1Mode(tmp.data(), (int)tmp.size(), cd[k], Eq)) {
+                    if (dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq)) {
                         fprintf(stderr, "CHECK_FAST: infeasible claimed for a feasible slot\n");
                         abort();
                     }
@@ -853,15 +686,9 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
                     break;
                 }
                 if (fastState[idx] == FAST_LATER_TAU) fastOk = false;
-#if PENALTY
-                total += fastCost[idx] + fastPk[idx];
-                // costs at the current tau are lower bounds of the costs at any later tau; pk does not depend on tau
-                run += fastCost[idx] + fastPk[idx] - lbAbs[k];
-#else
                 total += fastCost[idx];
                 // costs at the current tau are lower bounds of the costs at any later tau
                 run += fastCost[idx] - lbAbs[k];
-#endif
                 if (!REF && run >= limP) {
                     pruned = true;
                     break;
@@ -874,13 +701,8 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
                 for (int k = 0; k < nd; k++) {
                     build(k, cnt[cd[k]]);
                     long long Eq;
-                    if (!dayPass1Mode(tmp.data(), (int)tmp.size(), cd[k], Eq) || tauLow(Eq) > r.tau) abort();
+                    if (!dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq) || tauLow(Eq) > r.tau) abort();
                     slow += dayCost(r.tau, tmp.data(), (int)tmp.size(), cd[k]);
-#if PENALTY
-                    long long exM, exC;
-                    directExcess(tmp.data(), (int)tmp.size(), cd[k], exM, exC);
-                    slow += lamM * (double)(exM - r.excM[cd[k]]) + lamC * (double)(exC - r.excC[cd[k]]);
-#endif
                 }
                 if (fabs(slow - total) > 1e-6 * max(1.0, fabs(slow))) {
                     fprintf(stderr, "CHECK_FAST mismatch: fast %.6f slow %.6f\n", total, slow);
@@ -903,7 +725,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
 #ifdef CHECK_FAST
             build(k, cnt[cd[k]]);
             long long refEq;
-            if (!dayPass1Mode(tmp.data(), (int)tmp.size(), cd[k], refEq) || refEq != Eq) {
+            if (!dayPass1(tmp.data(), (int)tmp.size(), cd[k], refEq) || refEq != Eq) {
                 fprintf(stderr, "CHECK_FAST: slotEq %lld, pass 1 %lld\n", Eq, refEq);
                 abort();
             }
@@ -951,17 +773,9 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
                     abort();
                 }
 #endif
-#ifdef CHECK_PENALTY
-                checkPen(k, idx, tau, slotCost[idx]);
-#endif
             }
-#if PENALTY
-            total += slotCost[idx] + fastPk[idx];
-            run += slotCost[idx] + fastPk[idx] - lbAbs[k];
-#else
             total += slotCost[idx];
             run += slotCost[idx] - lbAbs[k];
-#endif
             if (!REF && run >= limP) {
                 pruned = true;
                 break;
@@ -1043,15 +857,6 @@ static double totalCost(const vector<GRoute> &routes) {
     for (auto &r : routes) t += r.total;
     return t;
 }
-
-#if PENALTY
-// Penalised cost of a solution (idea 027).
-static double penCost(const vector<GRoute> &routes) {
-    double t = 0;
-    for (auto &r : routes) t += pval(r);
-    return t;
-}
-#endif
 
 static vector<Route> toRoutes(const vector<GRoute> &routes) {
     vector<Route> out;
@@ -1241,11 +1046,7 @@ static bool reinsert(int c) {
     if (liveRoutes() < K) {
         GRoute nr;
         nr.seq = {c};
-#if PENALTY
-        if (rebuild(nr) && pval(nr) < bestDelta) {  // penalised, like the insertion deltas (idea 027)
-#else
         if (rebuild(nr) && nr.total < bestDelta) {
-#endif
             openRoute(c, nr);
             return true;
         }
@@ -1262,30 +1063,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     routeOf.assign(N + 1, -1);
     compact();
     if ((int)nbr.size() != N + 1) buildNeighbors();  // the split starts may have built them (idea 021)
-#if PENALTY
-    // idea 027: duration and capacity become soft. Start weights from instance quantities: lamM = the cost of one
-    // second of rural driving (P0 times the median speed from the depot), lamC = the rural fee per unit of capacity.
-    softMode = true;
-    vector<double> speed;
-    for (int i = 1; i <= N; i++)
-        if (TT(0, i) > 0) speed.push_back((double)D(0, i) / TT(0, i));
-    double v = 1;
-    if (!speed.empty()) {
-        nth_element(speed.begin(), speed.begin() + speed.size() / 2, speed.end());
-        v = speed[speed.size() / 2];
-    }
-    const double lamM0 = P[0] * v, lamC0 = (double)S[0] / C;
-    lamM = lamM0;
-    lamC = lamC0;
-    // the start is feasible (built in hard mode), so its penalised cost is its cost
-    double curCost = penCost(cur), bestCost = totalCost(cur);
-    long long winAcc = 0, winM = 0, winC = 0;  // acceptances in the current 100-iteration window, with excess
-    long long accM = 0, accC = 0, accInf = 0, lastImp = 0;
-    long long infStreak = 0, escalations = 0;  // iterations with a current duration excess (idea 029)
-    bool curInfM = false;
-#else
     double curCost = totalCost(cur), bestCost = curCost;
-#endif
     bestOut = toRoutes(cur);
     double t0 = elapsed();
     double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 * TEMP_END;
@@ -1337,42 +1115,16 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         bool ok = true;
         for (int c : removed)
             if (!(ok = reinsert(c))) break;
-#if PENALTY
-        double newCost = ok ? penCost(cur) : INF;
-#else
         double newCost = ok ? totalCost(cur) : INF;
-#endif
         if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
             accepted++;
             curCost = newCost;
             compact();
-#if PENALTY
-            // only feasible solutions are saved; their penalised cost is their cost
-            long long exM = 0, exC = 0;
-            for (auto &r : cur) {
-                exM += r.sumExcM;
-                exC += r.sumExcC;
-            }
-            curInfM = exM > 0;
-            winAcc++;
-            winM += exM > 0;
-            winC += exC > 0;
-            accM += exM > 0;
-            accC += exC > 0;
-            accInf += exM > 0 || exC > 0;
-            if (exM == 0 && exC == 0 && curCost < bestCost - 1e-6) {
-                improved++;
-                lastImp = iter;
-                bestCost = curCost;
-                bestOut = toRoutes(cur);
-            }
-#else
             if (curCost < bestCost - 1e-6) {
                 improved++;
                 bestCost = curCost;
                 bestOut = toRoutes(cur);
             }
-#endif
         } else {  // undo
             cur.resize(sizeBefore);
             for (size_t x = 0; x < touchedIdx.size(); x++) cur[touchedIdx[x]] = move(touchedBak[x]);
@@ -1380,39 +1132,9 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             for (int ri : touchedIdx)
                 for (int c : cur[ri].seq) routeOf[c] = ri;
         }
-#if PENALTY
-        // every 100 iterations the weights steer the share of accepted solutions with an excess towards 15-25%
-        infStreak = curInfM ? infStreak + 1 : 0;
-        if (iter % 100 == 0) {
-            if (infStreak > 200) {  // idea 029: stuck in the infeasible region, force the way back
-                lamM = min(lamM * 2, lamM0 * 1e6);
-                escalations++;
-                curCost = penCost(cur);
-            } else if (winAcc > 0) {
-                auto adapt = [&](double &lam, double lam0, long long n) {
-                    double fr = (double)n / winAcc;
-                    if (fr > 0.25) lam *= 1.2;
-                    else if (fr < 0.15) lam *= 0.85;
-                    lam = min(max(lam, lam0 / 100), lam0 * 1000);
-                };
-                double oldM = lamM, oldC = lamC;
-                adapt(lamM, lamM0, winM);
-                adapt(lamC, lamC0, winC);
-                if (lamM != oldM || lamC != oldC) curCost = penCost(cur);
-            }
-            winAcc = winM = winC = 0;
-        }
-#endif
     }
     DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
         improved, bestCost, bestOut.size());
-#if PENALTY
-    softMode = false;
-    DBG("PENALTY: lamM %.4g (start %.4g), lamC %.4g (start %.4g); accepted with excess %.1f%% (duration %.1f%%, "
-        "capacity %.1f%%); feasible-best updates %lld, last at iteration %lld of %lld; escalations %lld\n",
-        lamM, lamM0, lamC, lamC0, 100.0 * accInf / max(1LL, accepted), 100.0 * accM / max(1LL, accepted),
-        100.0 * accC / max(1LL, accepted), improved, lastImp, iter, escalations);
-#endif
 }
 
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)
