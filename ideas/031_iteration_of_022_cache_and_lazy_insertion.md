@@ -47,11 +47,25 @@ on t24 and g22 (user time, alternating runs).
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `f4629f5` (step 1 only; steps 2 and 3 were measured on uncommitted code and dropped), logged run
+  `031` in `a1e0190`.
+- **Results:** decision-identical (18/18 `cmp`: t04–t24 seeds 1–3, g20/g21/g22 seed 1, `FIXED_ITERS=3000`;
+  `CHECK_REBUILD` + `CHECK_FAST` pass on t24, g22, t12). User time of `FIXED_ITERS=15000` runs (mean of 3,
+  alternating, single copy):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Variant | t24 | g22 | t18 |
+|---|---:|---:|---:|
+| base `8bec36d` | 3.86 s | 6.77 s | 1.50 s |
+| step 1 shared-day counting (kept) | 3.75 s (−3%) | 5.98 s (−12%) | 1.35 s (−10%) |
+| step 1 + 2 (transposed matrix + leg arrays) | 4.01 s | 6.09 s | 1.44 s |
+| step 1 + 2b (transposed matrix only) | 3.94 s | 6.13 s | 1.36 s |
+| step 1 + 3 (lazy delay propagation) | 3.81 s | 5.85 s | 1.40 s |
 
-- **Verdict:** worked | failed | partial
+  Logged run (seed 12345): t04 2,536,421.96 / t06 34,410,823 / t12 25,266,775 / t18 70,510,670 / t24
+  209,448,840, sum 4.7917.
+- **Verdict:** partial (step 1 kept: exact, −3 to −12%; steps 2 and 3 do not pay on the M5).
 - **Lessons:**
+  - The insertion loop is throughput-bound, not latency-bound: about 2·10⁹ (day, slot) evaluations per t24 run,
+    ~4 ns each. The column misses of the matrix are hidden by the M5's caches (the judge's may differ, but we
+    cannot measure it), and the delay propagation is short on average. No 2× is left in micro-optimisation of
+    `bestInsertImpl`; a big speedup would need fewer evaluated slots (an algorithmic change).

@@ -40,11 +40,15 @@ Pre-test: SP optimum vs best of the run, per test. Unknown (that is the question
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
-
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Commit:** `39ca7b3` (`POOL_DUMP`, non-EVAL; `tools/sp_pool.py`), solver part reverted in `50e397a`.
+- **Results:** pools of one full run each (seed 1, full speed): t12 211k routes, t18 192k, g21 98k, t24 58k,
+  g22 35k. Exact SP with HiGHS 1.16 (1 thread):
+  - t24: optimum over the pool 213,947,470 vs the run's best 214,011,970: **−0.030%** (36 s, 28 routes).
+  - t18: no feasible solution and no bound in 400 s (192k columns); t12/g21/g22 stopped unfinished.
+  - Bugs on the way: an unbounded separate LP ran 25 min; a matrix without its own dimensions was treated
+    as empty (objective 0); `setSolution` (warm start) makes highspy 1.16 report "Optimal" with objective 0.
+- **Verdict:** failed (no potential: the recombination of one trajectory's routes is worth 0.03% on t24, and
+  an exact SP is intractable on the K-limited pools).
+- **Lessons:** the routes of a single SA trajectory form one basin; set partitioning over them finds almost
+  nothing the SA did not. Smoke-test offline tools on a tiny case and check the value against a known
+  solution before launching long runs.

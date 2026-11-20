@@ -137,37 +137,40 @@ Single tools:
 - Generated instances (017): `tools/gen_suite.sh` writes 8 instances like judge tests 1, 7, 11, 17, 20–23 to
   `gen/` (not committed, reproducible); `python3 tools/gen.py --help` for single ones. G = 1 there: compare
   costs only.
-- **Judge-speed emulation (since 012):** non-EVAL builds multiply `elapsed()` by the environment variable
-  `SLOW` (default 1). `SLOW=4 tools/compare.sh ...` behaves like the judge machine (calibrated on t24: the 007
-  code gives 225.0M on the judge, 221–227M at `SLOW` 3–5 locally). Evaluate ideas at **both** `SLOW=4` and
-  `SLOW=1`: the judge's large tests run at about a quarter of our speed.
+- **No judge-speed emulation any more (2026-11-20, user's decision, `44162ac`):** the `SLOW` factor of 012 is
+  removed; the judge is not slower than the local machine (judge t24 213.5M vs local 213.1M for `2b6bb46`).
+  Evaluate at full speed. Older idea files cite `SLOW=4` results; read them as "¼ of the compute".
+- Offline analysis tools that need extra Python packages (e.g. `tools/sp_pool.py`, HiGHS) use a scratch
+  virtualenv (`python3.13 -m venv`, pip outside the Bash sandbox, which breaks pip's TLS); never in the repo.
 - Git commits/pushes need the SSH agent, which the Bash sandbox blocks: run them with the sandbox disabled.
 
 `task/megjelenito.py` is the official visualiser/checker:
 `python3 task/megjelenito.py task/t04_bekescsaba.in out.txt [--nap Q] [--png file.png]` (needs numpy, matplotlib).
 
-### Benchmark protocol (since 2026-11-20 evening, user's decision)
+### Benchmark protocol (since 2026-11-20 night, user's decision)
 
 CPU is the bottleneck, so each idea gets the cheapest measurement that can decide it:
 
+0. **Smoke test first, fail fast.** Before any run of minutes, a ~10 s version (one test, one seed, or a tiny
+   limit) must show sane, non-zero numbers (feasible output, cost near the known values). An idea that does
+   not work is recorded and dropped at once: no rescue iterations of a dead direction.
 1. **Exact speedups** (same decisions, only faster): no seed runs. `FIXED_ITERS` identity check (`cmp` of the
-   stdout, t04–t24, seeds 1–3) plus a timing check of fixed-iteration runs (user time, alternating, single
-   copy). The cost effect follows from the known time curve (half the time ≈ +2–2.5% on t24, +2–5% on the big
-   generated types).
-2. **Screening at `SLOW=4` only** (a `SLOW=4` run takes 2.5 s real, a `SLOW=1` run 10 s): 15 seeds, only the
-   tests the idea targets plus t24/t18 as the "does it hurt the big ones" guard. t04, t06, g01 (converged or
-   insensitive) only in the final no-harm check. 120 runs take ~75 s.
+   stdout, t04–t24 seeds 1–3, g20/g21/g22 seed 1; e.g. `build/x031/same.sh BIN`) plus a timing check of
+   fixed-iteration runs (`FIXED_ITERS=15000`, user time, alternating, single copy). The cost effect follows from
+   the time curve (half the compute ≈ −3 judge points, 030).
+2. **Screening** at full speed: 10 seeds, the target tests plus t24/t18 as the guard (big generated types
+   g20–g23 for compute-related ideas). t04, t06, g01 (converged or insensitive) only in a final no-harm check.
 3. **Read the paired statistics** of `python3 tools/score.py FILE` (per-seed cost change vs the first binary,
-   mean ± standard error, t, iteration ratio): |t| ≥ 2 is a signal, below it noise. Early stop: an idea that is
-   worse with t ≥ 2 on a target test after the screening is dropped without confirmation.
-4. **Confirmation** (fresh seeds): 20 seeds at `SLOW=4` + 10 seeds at `SLOW=1`, on the target tests, t18 and
-   t24, plus one no-harm pass of t06/t12 at `SLOW=4`. Keep only if no test is worse with t ≥ 2 and the target
-   or the time-bound tests improve.
-5. Only one idea's timed runs at a time (see "Two ideas in flight"). Whoever runs timed benchmarks holds the
-   lock directory `build/bench.lock` of the main checkout (absolute path, also from worktrees): acquire with
+   mean ± standard error, t, iteration ratio): |t| ≥ 2 is a signal, below it noise. Worse with t ≥ 2 on a
+   target test → dropped.
+4. **Confirmation** (fresh seeds): 10–20 seeds on the target tests, t18 and t24, plus one no-harm pass of
+   t06/t12. Keep only if no test is worse with t ≥ 2 and the target tests improve.
+5. Only one idea's timed runs at a time. Whoever runs timed benchmarks holds the lock directory
+   `build/bench.lock` of the main checkout (absolute path, also from worktrees): acquire with
    `until mkdir /Users/gmiszori/Documents/personal-projects/algopro-challenge-2026/build/bench.lock 2>/dev/null;
    do sleep 30; done` (as a background command or Monitor), release with `rmdir` right after the last timed
    run. Never wait with `pgrep -f PATTERN` loops: they match their own command line and never end.
+6. **Commit and push regularly, without asking** (user's decision, 2026-11-20): after every meaningful step.
 
 ### Roles in the ideas workflow (since idea 006)
 
@@ -293,21 +296,34 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 028 | [Split crossover pre-test](ideas/028_iteration_of_022_split_crossover_pretest.md) | failed | Child + burst +1.4 to +5.2% worse than the better parent + burst (142/144); no population |
 | 029 | [Soft duration only, escalation](ideas/029_iteration_of_027_soft_duration_only.md) | failed | No stuck runs any more, but neutral everywhere (all t within ±1.4) at −5 to −23% iterations |
 | 030 | [Visible thread probe](ideas/030_iteration_of_026_visible_probe.md) | worked | Judge: one shared core (busy 2nd thread halves us), hc = 2: parallel workers dead; half compute = −3.0 points (89.11) |
+| 031 | [Exact insertion speedups](ideas/031_iteration_of_022_cache_and_lazy_insertion.md) | partial | Shared-day counting kept (exact, −3% t24, −12% g22, −10% t18); transposed matrix and lazy propagation do not pay |
+| 032 | [Route pool + set partitioning (pre-test)](ideas/032_iteration_of_031_route_pool_set_partitioning.md) | failed | Exact SP over one run's pool: t24 −0.03% only; t18 (192k routes) intractable in 400 s |
+| 033 | [Diagnostic: forced start route count](ideas/033_iteration_of_031_forced_route_count.md) | failed | t12 with 8–11 start routes ends at 25.30–25.69M (default 25.43M): not a route-count trap |
+| 034 | [Fewer candidate routes](ideas/034_iteration_of_031_fewer_candidate_routes.md) | proposed | Winner is among the first 5 candidates in 99–100% (t12/t18/t24), 92% (g22): `CAND_ROUTES` 4/6/10 vs 20 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
-**Next candidates** (after 012; not yet written as idea files). Target: the judge's large tests (11–25),
-which run at ~1/4 of our speed (`SLOW=4`). Cheaper-but-cruder moves and parameter tuning do not help there
-(012); better recreate decisions or exact speedups might:
-1. (013 failed: regret insertion.) Soft capacity/duration has little potential (≤ 0.8% of reinsertions
-   blocked on t06/t12/t18, ~4% on t24).
-2. Exact speedups (014, 015 done; constant-factor tuning is nearly exhausted): O(1) duration/τ check of the "later τ" slow path via composed `x → max(x + α, β)` prefix and
-   suffix functions per day (slow path ≈ 25% of the t24 time); incremental rebuild after an insertion (only
-   the customer's days, ≈ 17%); a cache-friendly layout of the d/t matrices (13 MB on t24).
-3. Instance generator (tools/) for the judge test types we do not have locally (e.g. judge 22: urban, many
-   distinct windows, N = 1350, Q = 40, our worst at 0.71).
-4. (030: dead, the judge gives one core.) Multithreading only with a safe fallback (thread start failure → serial; stop on process CPU time as well
-   as wall time): CMS usually counts CPU time over all threads, so it is unlikely to help. Low priority.
+**Where the points are (judge `2b6bb46`, 92.15):** points lost per group of 5 tests: 1–5 0.75, 6–10 1.35,
+11–15 1.18, 16–20 1.90, 21–25 2.66. The small tests are at their optimum (t04 provably ~1% above G). t12
+converges to 25.2–25.7M from every start (025, 033): G is probably unreachable there. The big tests (11–25) are
+compute-bound: half the compute costs 3.0 points (030), 10× compute gives −2 to −4.5% cost (025). The winner
+(1st, 94.12) is ~2 points ahead: about −2% average cost on tests 11–25.
+
+**Dead directions (do not retry without new evidence):** parallel threads (030: one core), soft constraints
+(027/029), crossover (028), set partitioning over the pool (032), route-count starts (033), merging identical
+days (no two days share an active set on any test), micro-optimising `bestInsertImpl` (031: ~4 ns per slot,
+throughput-bound), transposed matrix (031), granular insertion (012), regret (013), adaptive ruin weights (024),
+day/time-window relatedness (018/019), larger ruins (008).
+
+**Next candidates** (target: more iterations per second on tests 11–25, i.e. less work per iteration):
+1. 034: fewer candidate routes per reinsertion (proposed, measured winner ranks support it).
+2. Cheaper removal: `rebuild` + `simulateDays` of every touched route after the ruin and the full route
+   copies of `touch()` (memmove/malloc) are ~20% of the time (031 profile). An incremental removal (like the
+   incremental insertion of 014) and an undo log instead of route copies.
+3. Ruin size distribution: today uniform 1..40. With compute as the lever, smaller ruins are cheaper per
+   iteration; re-test the cap (007/008 were measured on slower code) together with 034.
+4. Pruning across routes: pass the best delta found so far as the bound (already done) but order the candidate
+   routes by a cheap lower bound first, so that more routes are cut by `sumLB` before any slot is evaluated.
 
 ## 8. What worked / what did not
 
@@ -409,3 +425,10 @@ _(Short, cumulative lessons; details live in the idea files.)_
   wall-clock search end, `hardware_concurrency()` = 2). Parallel workers are dead. The same submission measured
   the compute sensitivity directly: ~half the compute → 92.15 → 89.11 (−3.0 points, tests 11–25). Speed of
   the core loop is the main lever (2× ≈ +2–3 points).
+- (032) Set partitioning over the routes of one run finds almost nothing (t24 −0.03%): one SA trajectory is one
+  basin. Exact SP is intractable for the 200k-route pools of the K-limited tests.
+- (033) t12 does not depend on the start's route count (8–11 routes → 25.30–25.69M); with 025 this makes t12
+  converged in practice.
+- (031/032 analysis) Every day has a distinct active customer set on every local and generated test (no
+  day-merging speedup). The winning reinsertion route is the first candidate in 67–83% of the reinsertions
+  on t12/t18/t24 (29% on g22), within the first 5 in 92–100%.
