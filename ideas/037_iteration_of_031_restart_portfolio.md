@@ -38,11 +38,20 @@ t24, g20–g23): worse with R > 1 (to find the N threshold).
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `c01f0e3` (environment `RESTARTS`, non-EVAL, default 1), reverted in `b95b8ac`.
+- **Results:** smoke test g14 seed 1, R = 3: segments 19.52M (8 routes), 16.71M (7), 19.64M (8) → 16.71M.
+  10 seeds, full speed, paired vs R = 1 (change of the mean cost ± se, t):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Test | R = 2 | R = 3 |
+|------|------:|------:|
+| g14 | +0.46 ± 1.66% (t +0.3) | +2.46 ± 2.14% (t +1.2) |
+| g19 | +0.16 ± 0.48% (+0.3) | +0.34 ± 0.46% (+0.7) |
+| g11 | −0.10 ± 0.37% (−0.3) | +0.04 ± 0.17% (+0.3) |
+| t06 | −0.06 ± 0.07% (−0.9) | −0.01 ± 0.09% (−0.1) |
+| t12 | +0.03 ± 0.05% (+0.6) | −0.06 ± 0.08% (−0.7) |
+| t18 | −0.25 ± 0.26% (−1.0) | −0.29 ± 0.29% (−1.0) |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Verdict:** failed (no test improves significantly; g14, the target, gets worse with R = 3).
+- **Lessons:** the bad-basin probability is not fixed: it rises when a run is shorter (2 of 3 short segments
+  ended with 8 routes), which cancels the best-of-R effect. t06/t12/t18 lose nothing with 1/3 of the time,
+  so they are basin-bound, not compute-bound, but independent restarts do not reach a better basin either.
