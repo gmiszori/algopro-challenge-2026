@@ -39,11 +39,21 @@ factor is unknown: screen `TEMP_FACTOR_B` ∈ {6, 10, 15}.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `d3ef852` (`TEMP_ANCHOR`, default 0 decision-identical: 18/18 `cmp`), reverted in `d683f91`.
+- **Results:** smoke test seed 1 sane (all feasible). Screening seeds 401–410, full speed, paired vs
+  `TEMP_ANCHOR=0` (change of the mean cost ± se, t):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Test | factor 6 | factor 10 | factor 15 |
+|------|------:|------:|------:|
+| t24 | −0.02 ± 0.71% (−0.0) | +0.51 ± 0.44% (+1.1) | −0.36 ± 0.57% (−0.6) |
+| g22 | +0.13 ± 0.36% (+0.4) | −0.09 ± 0.42% (−0.2) | −0.39 ± 0.40% (−1.0) |
+| g20 | **+0.73 ± 0.23% (+3.1)** | +0.08 ± 0.25% (+0.3) | +0.02 ± 0.25% (+0.1) |
+| g19 | **+1.82 ± 0.50% (+3.6)** | +0.55 ± 0.80% (+0.7) | +0.37 ± 0.79% (+0.5) |
+| t18 | +0.09 ± 0.53% (+0.2) | −0.19 ± 0.54% (−0.3) | −0.23 ± 0.62% (−0.4) |
+| t12 | −0.26 ± 0.33% (−0.8) | +0.42 ± 0.43% (+1.0) | −0.27 ± 0.22% (−1.2) |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Verdict:** failed (factor 6, i.e. colder, is significantly worse on g19/g20; 10 and 15 are neutral, the
+  mean change of 15 over the six tests is −0.14%).
+- **Lessons:** the start-cost reference does not hurt: the effective temperature varying ~1.5× between
+  instances is inside the flat optimum of the schedule. Colder runs lose on the bimodal/many-window types.
+  The SA temperature is not a lever (006 already sits on the plateau).

@@ -326,6 +326,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 040 | [Car-day ruin](ideas/040_iteration_of_039_car_day_ruin.md) | failed | Removing one route's customers of one day never empties a car-day for good (t12 stays at 190 car-days); smoke test only |
 | 041 | [Routes assembled from per-day solutions (pre-test)](ideas/041_iteration_of_039_assemble_from_day_solutions.md) | failed | t12: assembled start 50.5M, after R&R 25.27M / 190 car-days (same basin); frequent customers (75% of visits) pin the car count |
 | 042 | [Exact speedups: singleton cost cache](ideas/042_iteration_of_031_singleton_cost_cache.md) | partial | Kept the singleton cache (exact, t24 −4.8%, t18 −9.6%, g22 −1.8% time); backup pool, τ retime, reset order: no gain. Judge 90.86 (same decisions as 92.06: ±1 point judge noise) |
+| 043 | [Temperature anchored to the best cost](ideas/043_iteration_of_042_best_anchored_temperature.md) | failed | Factors 10/15 neutral on 6 tests; 6 (colder) worse on g19 (+1.8%, t 3.6) and g20 (+0.7%, t 3.1): the schedule is on a plateau |
 
 Status values: proposed / in progress / worked / partial / failed.
 
