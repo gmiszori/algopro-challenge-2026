@@ -115,8 +115,9 @@ tools/run_all.sh [IDEA] [TEST_GLOB]     # e.g. tools/run_all.sh 002   or   tools
 ```
 - Compiles `src/utvonal.cpp` with the judge flags (minus `-static -s`, which do not link on macOS) into
   `build/utvonal`, and `tools/checker.cpp` into `build/checker`.
-- Runs every `task/t*.in` with a 10 s limit, writes `out/<test>.out` and checks it. Prints a table and the sum
-  of the 5 local scores (the example is excluded).
+- Runs every `task/t*.in` with a 10 s limit, `PAR` tests at a time (default 4 = the performance cores of the
+  M5; more would put time-bounded runs on the slower efficiency cores), writes `out/<test>.out` and checks it.
+  Prints a table and the sum of the 5 local scores (the example is excluded). A full run takes ~20 s.
 - Appends `timestamp,commit,idea,test,feasible,X,GX,score,time_s` to `results/log.csv`. The commit gets a
   `-dirty` suffix if `src/` or `tools/` have uncommitted changes. **Commit before the logged run** so that the
   Evaluation can cite a clean hash.
@@ -129,6 +130,13 @@ Single tools:
 - `python3 tools/official_eval.py INPUT OUTPUT`: the cost according to `task/megjelenito.py` (set
   `MPLCONFIGDIR=$TMPDIR` in the sandbox).
 - Debug build (solver progress on stderr): `g++-16 -std=c++20 -O2 -o build/utvonal_dbg src/utvonal.cpp`.
+- `tools/compare.sh "BIN1 BIN2" "TESTS" "SEEDS" 4`: seed comparison of non-EVAL binaries (the binaries
+  alternate); score its saved output with `python3 build/score.py FILE`.
+- **Judge-speed emulation (since 012):** non-EVAL builds multiply `elapsed()` by the environment variable
+  `SLOW` (default 1). `SLOW=4 tools/compare.sh ...` behaves like the judge machine (calibrated on t24: the 007
+  code gives 225.0M on the judge, 221–227M at `SLOW` 3–5 locally). Evaluate ideas at **both** `SLOW=4` and
+  `SLOW=1`: the judge's large tests run at about a quarter of our speed.
+- Git commits/pushes need the SSH agent, which the Bash sandbox blocks: run them with the sandbox disabled.
 
 `task/megjelenito.py` is the official visualiser/checker:
 `python3 task/megjelenito.py task/t04_bekescsaba.in out.txt [--nap Q] [--png file.png]` (needs numpy, matplotlib).
@@ -216,20 +224,21 @@ Leaderboard on 2026-11-20 15:36: 1. Brandschott 90.35, **2. us (team "Claude") 8
 | 009 | [Occasional removal of big routes](ideas/009_iteration_of_007_big_route_removal.md) | failed | Selection +0.045, fresh seeds −0.047 (t24 +2.3%); default off |
 | 010 | [Effective lower-bound pruning](ideas/010_iteration_of_007_effective_pruning.md) | partial | Exact (identical fixed-iteration costs); iterations t24 ×1.2–1.56, t18 ×1.1; cost neutral locally; kept |
 | 011 | [Short construction phase](ideas/011_iteration_of_010_short_construction.md) | failed | +10% iterations, no measurable effect on fresh seeds (sum −0.007); default kept |
+| 012 | [Judge-speed emulation, granular insertion](ideas/012_iteration_of_010_granular_insertion.md) | failed | `SLOW` emulation kept (reproduces the judge's t24); granular insertion ×1.45 iterations but t24 +1.7% at `SLOW=4`; off |
 
 Status values: proposed / in progress / worked / partial / failed.
 
-**Next candidates** (after 011; not yet written as idea files):
-1. Search moves that target the structure (speed alone gives ≤ ~1% locally now, see 010/011):
-   - worst-day removal: remove the customers of a route on its duration-binding day (every route hits
-     M = 46800 s on some day; that day limits what the route can absorb);
-   - tariff-aware ruin: remove the urban customers of a long, mostly rural route-day (upper bound 7% on t06,
-     ≤ 1.2% elsewhere);
-   - day-overlap relatedness: remove customers that are active on the same days together.
-2. Instance generator (tools/) for robustness checks on all 5 N groups and both K regimes: the judge's large
-   tests (11–24) score 0.71–0.87 while local t18/t24 look much better, so the local set under-represents them.
-3. Speed, if a later idea makes the big tests iteration-bound again: incremental rebuild of only the changed
-   days (rebuild + day simulations ≈ 30% after 010).
+**Next candidates** (after 012; not yet written as idea files). Target: the judge's large tests (11–25),
+which run at ~1/4 of our speed (`SLOW=4`). Cheaper-but-cruder moves and parameter tuning do not help there
+(012); better recreate decisions or exact speedups might:
+1. Regret insertion in the recreate step (insert the customer with the largest best-vs-second-best gap first).
+2. Exact speedups: O(1) duration/τ check of the "later τ" slow path via composed `x → max(x + α, β)` prefix and
+   suffix functions per day (slow path ≈ 25% of the t24 time); incremental rebuild after an insertion (only
+   the customer's days, ≈ 17%); a cache-friendly layout of the d/t matrices (13 MB on t24).
+3. Instance generator (tools/) for the judge test types we do not have locally (e.g. judge 22: urban, many
+   distinct windows, N = 1350, Q = 40, our worst at 0.71).
+4. Multithreading only with a safe fallback (thread start failure → serial; stop on process CPU time as well
+   as wall time): CMS usually counts CPU time over all threads, so it is unlikely to help. Low priority.
 
 ## 8. What worked / what did not
 
@@ -286,3 +295,16 @@ _(Short, cumulative lessons; details live in the idea files.)_
   now alternate.
 - (011) A shorter construction phase (+10% iterations) is not measurable on 10 seeds. Selection runs on 5
   seeds produced false winners three times (008, 009, 011): use them only for screening.
+- (012) **The judge runs our big tests at ~1/4 of local speed.** Scaling `elapsed()` by 3–5 gives the judge's
+  t24 cost (225M vs 214–217M at full speed); t24 cost per halving of the time ≈ +2–2.5%. t06/t12/t18 cost
+  the same on the judge (not iteration-bound). This, not the instance types, explains the judge's 0.71–0.87
+  on tests 11–25. Local full-speed runs hide speed effects: evaluate at `SLOW=4` as well.
+- (012) Granular insertion (only positions next to a geographic neighbour) fails: neighbours in the full
+  sequence are neighbours only on shared days. At `SLOW=4` too, RUIN_MAX 40 beats 20 and 10 (despite
+  ×1.6–2.4 iterations) and TEMP_FACTOR 1.5–6 is flat: quality per iteration matters more than iteration count.
+- (analysis after 012) In every local test the fixed fee is about the price of the free distance
+  (t24: S0 = 100,000 vs 0.426 · 241 km = 102.7k; S1 = 43.7k vs 0.449 · 106 km = 47.6k), so a car-day costs
+  ≈ P · max(Dfree, D): on K = N tests the fleet size is almost free and **total km is the objective**. t24
+  (logged 012off run): fees 101.2M, km 114.6M, lateness 0.8M, unused allowance 0.3M; 28 routes of 24–68
+  customers run every day, many duration-bound on 5–23 days, others leave at T and wait 2–5 h a day.
+
