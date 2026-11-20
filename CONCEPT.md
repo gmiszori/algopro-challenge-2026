@@ -146,6 +146,25 @@ Single tools:
 `task/megjelenito.py` is the official visualiser/checker:
 `python3 task/megjelenito.py task/t04_bekescsaba.in out.txt [--nap Q] [--png file.png]` (needs numpy, matplotlib).
 
+### Benchmark protocol (since 2026-11-20 evening, user's decision)
+
+CPU is the bottleneck, so each idea gets the cheapest measurement that can decide it:
+
+1. **Exact speedups** (same decisions, only faster): no seed runs. `FIXED_ITERS` identity check (`cmp` of the
+   stdout, t04–t24, seeds 1–3) plus a timing check of fixed-iteration runs (user time, alternating, single
+   copy). The cost effect follows from the known time curve (half the time ≈ +2–2.5% on t24, +2–5% on the big
+   generated types).
+2. **Screening at `SLOW=4` only** (a `SLOW=4` run takes 2.5 s real, a `SLOW=1` run 10 s): 15 seeds, only the
+   tests the idea targets plus t24/t18 as the "does it hurt the big ones" guard. t04, t06, g01 (converged or
+   insensitive) only in the final no-harm check. 120 runs take ~75 s.
+3. **Read the paired statistics** of `python3 tools/score.py FILE` (per-seed cost change vs the first binary,
+   mean ± standard error, t, iteration ratio): |t| ≥ 2 is a signal, below it noise. Early stop: an idea that is
+   worse with t ≥ 2 on a target test after the screening is dropped without confirmation.
+4. **Confirmation** (fresh seeds): 20 seeds at `SLOW=4` + 10 seeds at `SLOW=1`, on the target tests, t18 and
+   t24, plus one no-harm pass of t06/t12 at `SLOW=4`. Keep only if no test is worse with t ≥ 2 and the target
+   or the time-bound tests improve.
+5. Only one idea's timed runs at a time (see "Two ideas in flight").
+
 ### Roles in the ideas workflow (since idea 006)
 
 - **Main chat = creative engine.** It analyses the results, decides what to try next and writes the idea file
