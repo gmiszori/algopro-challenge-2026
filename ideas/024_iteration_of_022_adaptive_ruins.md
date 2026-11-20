@@ -52,3 +52,20 @@ Screening at `SLOW=4`: no test worse with t ≥ 2; g23 −1% (like 018); t18/t24
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `e6ca0cf` (macro `ALNS`, default off), reverted afterwards. No logged run.
+- **Results:** default decision-identical (15/15 `cmp`); `ALNS=1` outputs feasible (t12, t24). Screening
+  (`SLOW=4`, seeds 186–200), paired change vs `ALNS=0` ± se (t), iteration ratio: g21 +0.15 ± 0.23 (+0.6) ×0.90,
+  g22 +1.28 ± 0.73 (+1.8) ×0.89, g23 −1.17 ± 0.86 (−1.4) ×0.78, t12 +0.49 ± 0.53 (+0.9) ×0.86, t18 −0.44 ± 0.59
+  (−0.7) ×0.83, **t24 +0.97 ± 0.46 (+2.1)** ×0.85. Final weights (seed 186; related, string, random, route, worst,
+  day-related): e.g. t24 6.7 / 6.0 / 12.0 / 7.9 / 10.8 / 6.2, t18 5.6 / 5.4 / 10.5 / 12.5 / 8.9 / 4.5; the
+  day-related ruin ends lowest or near lowest everywhere, random / route / worst gain.
+- **Verdict:** failed (t24 worse with t = 2.1, nothing clearly better; dropped after the screening).
+- **Lessons:**
+  - With 75–80% of the iterations accepted, the "accepted although worse" reward (+13) dominates the scores,
+    so ALNS shifts weight to the most disruptive operators (random, route) — the wrong signal for an SA that
+    is already hot. The hand-set mix of 003/007 is better.
+  - The initial weights (0.15–0.40) are forgotten after the first segment (scores up to ~33): a spec flaw, but
+    not the reason for the result.
+  - Worst removal and the day-related ruin cost 10–22% of the iterations; g23 again profits from day-related
+    removal (−1.2%, t = −1.4) but nothing else does.
