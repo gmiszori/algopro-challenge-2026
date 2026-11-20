@@ -1,0 +1,132 @@
+# AlgoPro Challenge 2026 – `utvonal` (route planning)
+
+Solo entry for the AlgoPro Challenge 2026 (https://challenge.algopro.hu).
+Online round: 2026-11-20 12:00 – 2026-11-29 24:00. Final (top 10): 2026-12-05, Budapest, **offline, no AI, no
+internet** – only our earlier solutions and own knowledge. Keep the code and these notes understandable without AI.
+
+> The authoritative statement is the Hungarian PDF `task/utvonal.hu.pdf`. The summary below is a translation;
+> if anything seems off, check the PDF.
+
+## 1. Problem summary
+
+A depot (id 0, at the origin) and N customers (1..N). Asymmetric distance `d[i][j]` (m) and travel time `t[i][j]`
+(s) for every pair, both satisfying the triangle inequality. Coordinates `(x, y)` are informational only.
+
+We must serve Q days. On day q customer i needs `e[q][i]` units delivered from the depot and `f[q][i]` units
+picked up and brought back. A customer not listed on a day has no demand that day. Every customer appears on at
+least one day.
+
+**Customer data (same every day):** time window `[a_i, b_i]`, priority `w_i`, tariff category `r_i`
+(0 = rural/vidéki, 1 = urban/városi; urban = same county as the depot, Budapest + Pest counted as one).
+
+**Solution:** at most K routes. Each route = integer departure time τ ≥ T and a sequence of customers. Every
+customer is on exactly one route. **The routes are the same on every day.** On day q, customers with no demand
+are skipped (the order of the others is kept); a route with no remaining customer does not run that day.
+
+**Running a route on a day:**
+1. Leaves the depot at τ loaded with Σ e of that day's remaining customers.
+2. Visits them in order. Arrival ρ → service starts at `s_i = max(ρ, a_i)` (waits if early). Unload e, load f;
+   service takes V seconds, then departs.
+3. Returns to the depot.
+
+**Hard constraints (every day, every running route), violation → 0 points for the test:**
+- τ ≥ T,
+- return to the depot ≤ τ + M (waiting included),
+- load ≤ C at departure and after each customer.
+
+**Cost of a day** = Σ over running routes of `S_k + P_k · max(0, D − D_k)` + Σ late penalties `w_i · (s_i − b_i)`
+for `s_i > b_i`. `D` = total distance of that route that day (depot→…→depot). `k` = 1 (urban tariff) if the route
+visits at least one urban customer that day, else 0. `P_k` is given as a 32-bit float.
+Total cost X = sum over all days. **Score per test = min(1, (G/X)^3)**, G = target cost in the input (+10% over
+G ≈ 75%, +20% ≈ 58%).
+
+**Input:** `N Q K C M V T` / `S0 D0 P0` / `S1 D1 P1` / `G` / N lines `r a b w x y` / (N+1)×(N+1) `d` matrix /
+(N+1)×(N+1) `t` matrix / Q blocks: `L` then L lines `i e f` (ascending i, e+f > 0).
+
+**Output:** `R` (1 ≤ R ≤ K), then R lines: `τ m c_1 … c_m`.
+
+**Guarantees:** a feasible solution exists. Most tests have K = N and `t0i + V + ti0 ≤ M` for all i (so singleton
+routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N/40⌋, 10).
+
+## 2. Judge / limits
+
+- Single source file, ≤ 100 KB, standard library only. Language: **C++20**.
+- Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
+- **Time limit 10 s per test, memory 1 GiB.** Solver should stop itself at ~9 s (safety margin).
+- Unlimited submissions, ≥ 2 minutes apart. Leaderboard = 25 preliminary tests (best submission). Qualification
+  = **last submission** re-run on a different but similar hidden test set (5 groups × 20 points, N ranges
+  25–50, 100–200, 400–600, 800–1000, 1200–1500). → Do not overfit to the 5 local tests.
+
+## 3. Local data and observations
+
+Local tests: `task/t00_pelda.in` (example, with `.out`), `t04`, `t06`, `t12`, `t18`, `t24` (numbers = preliminary
+test ids). Preliminary test table: see the PDF page 5.
+
+| Test | N | Q | K | urban/N | visits/day | deliver/day | pickup/day | G/Q |
+|------|--:|--:|--:|--:|--:|--:|--:|--:|
+| t04 Békéscsaba | 25 | 21 | N | 14/25 | 2 | 7 | 56 | 120k |
+| t06 Budapest | 138 | 26 | N | 65/138 | 48 | 813 | 493 | 1.29M |
+| t12 Budapest | 467 | 27 | 11 | 402/467 | 54 | 851 | 459 | 0.90M |
+| t18 Budapest | 911 | 31 | 22 | 173/911 | 114 | 1206 | 420 | 2.27M |
+| t24 Kecskemét | 1263 | 39 | N | 76/1263 | 504 | 7409 | 1416 | 5.38M |
+
+Common parameters in all local tests: C = 1000, M = 46800 (13 h), V = 300, T = 9000 (2:30).
+S0 ≈ 100000, D0 ≈ 215–274 km, P0 ≈ 0.36–0.43 /m; S1 ≈ 44–53k, D1 ≈ 87–106 km, P1 ≈ 0.45–0.49 /m.
+Time windows are 3–6 h wide with only 3–26 distinct windows per test; w ∈ [3, 155].
+
+Takeaways:
+- **The fixed cost per running car per day dominates.** Main lever: few cars running per day (consolidation).
+  Distance beyond the free allowance and lateness are secondary but not negligible.
+- Singleton routes are hopeless (t24: ~504 cars/day vs ~50–60 implied by G).
+- Capacity (delivery load at departure, and the pickup build-up) is likely binding on big tests (t24: ~7400
+  units/day with C = 1000 → ≥ 8 cars/day on deliveries alone).
+- A route runs on a day if *any* of its customers is active → grouping customers whose active days overlap
+  matters; routes must be feasible on the worst day.
+
+## 4. Architecture
+
+```
+CLAUDE.md          session instructions (points here)
+CONCEPT.md         this file
+ideas/NNN_*.md     one idea per file (immutable except Evaluation), template: ideas/TEMPLATE.md
+src/utvonal.cpp    the single-file submission (reads stdin, writes stdout)
+tools/             local checker/scorer, run_all script, test generator
+results/log.csv    one line per evaluated run (commit, test, cost, G/X, score, time)
+task/              original materials, never modified
+```
+
+Conventions in `src/utvonal.cpp`: `#ifdef EVAL` = judge build (no debug output); locally debug info goes to
+stderr. A global timer stops the search at ~9 s.
+
+_(To be extended as the solver takes shape.)_
+
+## 5. How to build and evaluate
+
+_(Filled in by idea 001.)_
+
+`task/megjelenito.py` is the official visualiser/checker:
+`python3 task/megjelenito.py task/t04_bekescsaba.in out.txt [--nap Q] [--png file.png]` (needs numpy, matplotlib).
+
+## 6. Current best
+
+| Test | Cost X | G/X | Score | Idea / commit |
+|------|-------:|----:|------:|---------------|
+| t04 | – | – | – | – |
+| t06 | – | – | – | – |
+| t12 | – | – | – | – |
+| t18 | – | – | – | – |
+| t24 | – | – | – | – |
+
+Best judge (preliminary) score: –
+
+## 7. Ideas index
+
+| # | Idea | Status | Result (one line) |
+|---|------|--------|-------------------|
+| 001 | [Foundation: checker, scorer, feasible baseline](ideas/001_foundation_baseline.md) | proposed | – |
+
+Status values: proposed / in progress / worked / partial / failed.
+
+## 8. What worked / what did not
+
+_(Short, cumulative lessons; details live in the idea files.)_
