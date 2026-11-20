@@ -42,11 +42,19 @@ g14: no 8-route outcome, mean −1 to −2%, sd halved; g19 better or equal; t24
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `33dd724` (`ELIM_P`, default 0 decision-identical: 18/18 `cmp`; also the generator type `grouped` and
+  g14/g19 in `tools/gen_suite.sh`), solver part reverted in `e006b12`.
+- **Results:** smoke test g14 seed 1: 16.35M, 7 routes, 425 attempts / 2 accepted (the default run of that seed
+  had 17.69M with 8 routes before). Then 10 seeds, full speed, `ELIM_P=0.005` vs 0:
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Test | Mean default | Mean 036 | Change | t |
+|------|------:|------:|------:|---:|
+| g14 | 16.78M (sd 3.4%) | 16.99M (sd 4.2%) | +1.43 ± 2.08% | +0.7 |
+| g19 | 29.60M (sd 2.1%) | 29.39M (sd 1.9%) | −0.68 ± 0.73% | −0.9 |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+  The bad outcomes remain (036 seed 1 18.63M). Structure of 12 default g14 runs: 7 routes / 224 car-days /
+  fees 14,147,040 in 10 runs (km 2.1–2.4M, one 3.3M), 8 routes in two runs (fees 15.2M, 16.9M).
+- **Verdict:** failed (single seeds are not reproducible in time-limited runs; over 10 seeds no effect).
+- **Lessons:** g14/g19 ("grouped") are bimodal: ~30% of the runs end 6–13% worse, either with one route too
+  many or with a bad assignment (+1M km). The basin is decided in the first ~3 s (trajectories). One
+  targeted move does not fix it: a variance problem, not a missing move (→ 037 restarts).

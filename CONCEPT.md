@@ -313,6 +313,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 033 | [Diagnostic: forced start route count](ideas/033_iteration_of_031_forced_route_count.md) | failed | t12 with 8–11 start routes ends at 25.30–25.69M (default 25.43M): not a route-count trap |
 | 034 | [Fewer candidate routes](ideas/034_iteration_of_031_fewer_candidate_routes.md) | failed | 4 vs 20 candidates: +4% iterations on t24, ±10% noise on g22; later candidates are already pruned cheaply |
 | 035 | [Sampled-day insertion in the hot phase](ideas/035_iteration_of_031_sampled_day_insertion.md) | failed | Every 3rd day of c in the first half: only +8% (t24) / +18% (g22) iterations; dropped after the smoke test |
+| 036 | [Improvement-only route elimination](ideas/036_iteration_of_031_route_elimination.md) | failed | g14 +1.4 ± 2.1%, g19 −0.7 ± 0.7%; the bimodal bad outcomes of the new grouped type remain |
 
 Status values: proposed / in progress / worked / partial / failed.
 
