@@ -44,6 +44,7 @@ _Filled in after implementation. This is the only section that may be edited lat
   t24 3.38 → 3.14 s (**−7.1%**), t18 1.02 → 0.92 s (**−9.8%**), g22 5.96 → 5.25 s (**−11.9%**).
   Logged run `046` (seed 12345): t04 2536421.96 / t06 34284383.11 / t12 25467450.84 / t18 70687360.18 / t24
   214773243.08, sum 4.7083.
+  Judge (2026-11-21, `184b939`): **92.71** (best so far; 14 0.960, 19 0.917, 23 0.897; 22 still 0.781).
 - **Verdict:** worked (exact, −7 to −12% time).
 - **Lessons:** with the gapped layout (045), removal and insertion are both incremental: a route change costs
   the changed days only. Cumulative exact speedup 042 + 045 + 046 vs `9125c35`: t24 3.75 → 3.14 s (−16%),

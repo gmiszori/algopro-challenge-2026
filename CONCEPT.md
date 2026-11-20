@@ -260,6 +260,11 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
+**2026-11-21: `184b939` (ideas 042 + 044 + 045 + 046 on top of 031), judge 92.71** (`results/judge/184b939.txt`; the
+best judge score so far and the last submission). Same decisions as `40e9b9b` (92.06, 90.86 in two draws)
+with ~1.4× the search compute (exact speedups −16 to −32% time per iteration, construction 1.0 → 0.15 s).
+Judge draws of one algorithm vary by ±1 point; compare versions locally (seed means, compute curve).
+
 **Last submission (2026-11-20 22:5x): the probe `0765f5c` (idea 030, judge 89.11), not a candidate.** Since
 2026-11-20 (user's decision) probes are not followed by an automatic resubmission: the user resubmits the best
 version manually before the round ends.
