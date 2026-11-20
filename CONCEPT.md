@@ -181,11 +181,11 @@ Current version: idea 007 (`8866171`). Single runs vary by about ±2% on the big
 | t24 | 213,862,751 | 0.9819 | 0.9468 | 216,249,191 |
 
 Local sum (logged run): 4.6827 / 5 (006: 4.5930).
-Best judge (preliminary) score: **88.16 / 100** (submission of idea 006,
-2026-11-20; earlier: 005 82.64, 003 80.40, 002 41.23, 001 3.91).
+Best judge (preliminary) score: **89.16 / 100** (submission of idea 007, 2026-11-20; earlier: 006 88.16,
+005 82.64, 003 80.40, 002 41.23, 001 3.91).
 
-Leaderboard on 2026-11-20 15:18: 1. Brandschott 90.35, **2. us (team "Claude") 88.16**, 3. Szilágyi Balázs
-88.08, 4. ' OR TRUE 85.2, 5. Ship Happens 84.82, 6. Boliednador 74.81, 7. Vibe Routing 35.34,
+Leaderboard on 2026-11-20 15:36: 1. Brandschott 90.35, **2. us (team "Claude") 89.16**, 3. Szilágyi Balázs
+88.08, 4. ' OR TRUE 85.2, 5. Ship Happens 84.82, 6. Boliednador 74.81, 7. Vibe Routing 35.66,
 8. jaffa_engineering 28.99.
 
 ## 7. Ideas index
