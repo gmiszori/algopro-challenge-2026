@@ -617,7 +617,7 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #define RUIN_MAX 40  // ruin removes 1 .. min(N, RUIN_MAX) customers (5-seed test, idea 007)
 #endif
 #ifndef RUIN_DIV
-#define RUIN_DIV 10  // ruin cap is max(RUIN_MAX, N / RUIN_DIV), 0 = RUIN_MAX only (5-seed test, idea 008)
+#define RUIN_DIV 0  // ruin cap is max(RUIN_MAX, N / RUIN_DIV), 0 = RUIN_MAX only (10 not better, idea 008)
 #endif
 #ifndef CAND_ROUTES
 #define CAND_ROUTES 20  // reinsert scans at most this many routes of the neighbours (idea 007)
