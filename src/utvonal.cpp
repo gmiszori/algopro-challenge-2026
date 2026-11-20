@@ -256,19 +256,33 @@ static bool rebuild(GRoute &r) {
     return true;
 }
 
-// Inserts the customers in the given order; each one goes to the cheapest feasible position of any route.
-// If openWhenCheaper, a new singleton route is also a candidate (while fewer than K routes exist); otherwise a
-// route is opened only if the customer fits nowhere. Returns false if some customer could not be placed.
 // Cheapest insertion of customer c into route r. Returns the cost increase (INF if no feasible position or
 // nothing below `bound`) and the position in bestP.
+// Inserting at position p of the full sequence means inserting at slot cnt[q] of each day q of c. Each
+// (day, slot) is simulated at most once for pass 1 and once per tau for pass 2 (slot cache).
 static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP) {
-    static vector<int> tmp, cnt;
-    static vector<long long> newE;
+    static vector<int> tmp, cnt, off;
+    static vector<char> slotState;  // 0 unknown, 1 feasible, 2 infeasible
+    static vector<long long> slotE, slotTau;
+    static vector<double> slotCost;
     static vector<pair<long long, double>> restMemo;  // (tau, cost of the days where c is inactive)
-    cnt.assign(Q, 0);
-    newE.resize(Q);
-    restMemo.clear();
     const vector<int> &cd = daysOf[c];
+    const int nd = (int)cd.size();
+    cnt.assign(Q, 0);
+    off.resize(nd + 1);
+    off[0] = 0;
+    for (int k = 0; k < nd; k++) off[k + 1] = off[k] + (int)r.dayseq[cd[k]].size() + 1;
+    slotState.assign(off[nd], 0);
+    slotE.resize(off[nd]);
+    slotTau.assign(off[nd], -1);
+    slotCost.resize(off[nd]);
+    restMemo.clear();
+    auto build = [&](int k, int slot) {
+        const vector<int> &ds = r.dayseq[cd[k]];
+        tmp.assign(ds.begin(), ds.begin() + slot);
+        tmp.push_back(c);
+        tmp.insert(tmp.end(), ds.begin() + slot, ds.end());
+    };
     int m = (int)r.seq.size();
     double best = INF;
     bestP = -1;
@@ -281,20 +295,26 @@ static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP
         restCur += r.dcost[q];
     }
     for (int p = 0; p <= m; p++) {
-        if (p > 0)
-            for (int q : daysOf[r.seq[p - 1]]) cnt[q]++;
+        if (p > 0) {
+            int prevC = r.seq[p - 1];
+            for (int q : daysOf[prevC]) cnt[q]++;
+            if ((activeMask[prevC] & activeMask[c]) == 0) continue;  // same day sequences as position p - 1
+        }
         double lim = min(bound, best);
         // pass 1 on c's days
         long long tau = tauRest;
         bool ok = true;
-        for (size_t k = 0; k < cd.size() && ok; k++) {
-            int q = cd[k];
-            const vector<int> &ds = r.dayseq[q];
-            tmp.assign(ds.begin(), ds.begin() + cnt[q]);
-            tmp.push_back(c);
-            tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
-            ok = dayPass1(tmp.data(), (int)tmp.size(), q, newE[k]);
-            if (ok) tau = max(tau, tauLow(newE[k]));
+        for (int k = 0; k < nd; k++) {
+            int idx = off[k] + cnt[cd[k]];
+            if (slotState[idx] == 0) {
+                build(k, cnt[cd[k]]);
+                slotState[idx] = dayPass1(tmp.data(), (int)tmp.size(), cd[k], slotE[idx]) ? 1 : 2;
+            }
+            if (slotState[idx] == 2) {
+                ok = false;
+                break;
+            }
+            tau = max(tau, tauLow(slotE[idx]));
         }
         if (!ok) continue;
         // cost of the other days at the new tau (tau never decreases on insertion)
@@ -315,12 +335,14 @@ static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP
         }
         double total = rest;
         bool pruned = false;
-        for (int q : cd) {
-            const vector<int> &ds = r.dayseq[q];
-            tmp.assign(ds.begin(), ds.begin() + cnt[q]);
-            tmp.push_back(c);
-            tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
-            total += dayCost(tau, tmp.data(), (int)tmp.size(), q);
+        for (int k = 0; k < nd; k++) {
+            int idx = off[k] + cnt[cd[k]];
+            if (slotTau[idx] != tau) {
+                build(k, cnt[cd[k]]);
+                slotCost[idx] = dayCost(tau, tmp.data(), (int)tmp.size(), cd[k]);
+                slotTau[idx] = tau;
+            }
+            total += slotCost[idx];
             if (total - r.total >= lim) {
                 pruned = true;
                 break;
@@ -683,6 +705,9 @@ static vector<Route> solve() {
 // ---------------------------------------------------------------- main
 
 int main() {
+#ifndef EVAL
+    if (getenv("SEED")) rng.seed((unsigned)atoi(getenv("SEED")));  // for comparisons over several runs
+#endif
     readInput();
     DBG("N=%d Q=%d K=%d C=%d M=%d V=%d T=%d G=%lld (read %.2fs)\n", N, Q, K, C, M, V, T, G, elapsed());
     vector<Route> routes = solve();
