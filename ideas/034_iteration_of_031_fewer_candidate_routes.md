@@ -34,11 +34,19 @@ g23, `tools/compare.sh` + `tools/score.py`, PAR 4. Keep the best value only if n
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** none (macro values only, code of `44162ac`).
+- **Results:** smoke test (seed 1, full speed, one run per value; all feasible):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| `CAND_ROUTES` | t24 cost | t24 iterations | g22 cost | g22 iterations |
+|---:|---:|---:|---:|---:|
+| 4 | 215.97M | 31,664 | 73.13M | 21,105 |
+| 6 | 213.85M | 30,139 | 73.45M | 18,056 |
+| 10 | 213.70M | 30,370 | 74.17M | 19,263 |
+| 20 | 215.90M | 30,302 | 73.23M | 19,579 |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Verdict:** failed (the premise is false: 4 instead of 20 candidates gives only +4% iterations on t24 and
+  ±10% noise on g22, so there is no compute to win; the screening was not run).
+- **Lessons:** the later candidate routes are already cut cheaply by the lower bound `sumLB`; the cost of an
+  iteration is the slot evaluation in the first few candidates, which are needed (they hold 92–100% of the
+  winners). Fewer iterations per second is not where the cost lies: the insertion work per removed customer is
+  essentially fixed by the design.

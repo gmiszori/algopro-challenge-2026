@@ -311,7 +311,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 031 | [Exact insertion speedups](ideas/031_iteration_of_022_cache_and_lazy_insertion.md) | partial | Shared-day counting kept (exact, −3% t24, −12% g22, −10% t18); transposed matrix and lazy propagation do not pay |
 | 032 | [Route pool + set partitioning (pre-test)](ideas/032_iteration_of_031_route_pool_set_partitioning.md) | failed | Exact SP over one run's pool: t24 −0.03% only; t18 (192k routes) intractable in 400 s |
 | 033 | [Diagnostic: forced start route count](ideas/033_iteration_of_031_forced_route_count.md) | failed | t12 with 8–11 start routes ends at 25.30–25.69M (default 25.43M): not a route-count trap |
-| 034 | [Fewer candidate routes](ideas/034_iteration_of_031_fewer_candidate_routes.md) | proposed | Winner is among the first 5 candidates in 99–100% (t12/t18/t24), 92% (g22): `CAND_ROUTES` 4/6/10 vs 20 |
+| 034 | [Fewer candidate routes](ideas/034_iteration_of_031_fewer_candidate_routes.md) | failed | 4 vs 20 candidates: +4% iterations on t24, ±10% noise on g22; later candidates are already pruned cheaply |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -328,7 +328,7 @@ throughput-bound), transposed matrix (031), granular insertion (012), regret (01
 day/time-window relatedness (018/019), larger ruins (008).
 
 **Next candidates** (target: more iterations per second on tests 11–25, i.e. less work per iteration):
-1. 034: fewer candidate routes per reinsertion (proposed, measured winner ranks support it).
+1. (034 failed: fewer candidate routes give no iterations.)
 2. Cheaper removal: `rebuild` + `simulateDays` of every touched route after the ruin and the full route
    copies of `touch()` (memmove/malloc) are ~20% of the time (031 profile). An incremental removal (like the
    incremental insertion of 014) and an undo log instead of route copies.
