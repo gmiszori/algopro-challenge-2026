@@ -556,7 +556,9 @@ static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP
 static bool construct(const vector<int> &order, bool openWhenCheaper, vector<GRoute> &routes) {
     routes.clear();
     for (int c : order) {
+#ifndef FIXED_ITERS
         if (elapsed() > TIME_LIMIT) return false;
+#endif
         double bestDelta = INF;
         int bestR = -1, bestP = -1;
         for (int ri = 0; ri < (int)routes.size(); ri++) {
@@ -801,12 +803,18 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     long long iter = 0, accepted = 0, improved = 0;
     double temp = temp0;
     while (true) {
+#ifdef FIXED_ITERS
+        // deterministic mode for exactness tests: a fixed iteration count, temperature by iteration fraction
+        if (iter >= FIXED_ITERS) break;
+        if ((iter & 15) == 0) temp = temp0 * pow(tempEnd / temp0, (double)iter / FIXED_ITERS);
+#else
         if ((iter & 15) == 0) {
             double now = elapsed();
             if (now >= endTime) break;
             double frac = (now - t0) / max(1e-9, endTime - t0);
             temp = temp0 * pow(tempEnd / temp0, frac);
         }
+#endif
         iter++;
         sizeBefore = cur.size();
         isTouched.assign(sizeBefore, 0);
@@ -879,7 +887,11 @@ static vector<Route> solve() {
     double lastDur = 0;
     for (int attempt = 0;; attempt++) {
         double limit = bestCost < INF ? constructEnd : searchEnd;
+#ifdef FIXED_ITERS
+        if (attempt >= 5) break;  // the 3 fixed orders + 2 noisy ones, regardless of time
+#else
         if (attempt > 0 && elapsed() + 1.2 * lastDur > limit) break;
+#endif
         double t0 = elapsed();
         vector<int> order;
         if (attempt < (int)orders.size()) {
