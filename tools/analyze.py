@@ -82,4 +82,5 @@ def main():
               f"D/Df {np.mean([x[3]/x[4] for x in rs]):4.2f} dur {sum(x[5]>=0.95*M for x in rs):2d} load {sum(x[7]>=0.95*C for x in rs):2d} "
               f"wait {np.mean([x[6] for x in rs])/3600:4.1f}h urb {np.mean([x[11] for x in rs]):.2f}")
 
-main()
+if __name__ == '__main__':
+    main()
