@@ -1406,112 +1406,6 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
 
 // Multi-start construction until CONSTRUCT_END, then ruin and recreate until the time limit.
 // Returns an empty vector if nothing feasible was found.
-#ifndef EVAL
-// Diagnostic (not for the judge): exact first-improvement local search on the final solution with moves the R&R
-// does not have directly: intra-route 2-opt (segment reversal), Or-opt (move a segment of 1-3 customers, also
-// reversed), inter-route 2-opt* (exchange the tails of two routes). Prints the gain of each move type.
-static void polishDiagnostic(vector<Route> &routes) {
-    double t0 = elapsed();
-    int R = (int)routes.size();
-    vector<double> cost(R);
-    for (int i = 0; i < R; i++) cost[i] = routeCost(routes[i].seq, routes[i].tau);
-    double start = 0;
-    for (double c : cost) start += c;
-    double gain2opt = 0, gainOr = 0, gainStar = 0;
-    long long evals = 0;
-    bool any = true;
-    for (int pass = 0; any && pass < 20; pass++) {
-        any = false;
-        for (int ri = 0; ri < R; ri++) {
-            bool improved = true;
-            while (improved) {
-                improved = false;
-                vector<int> &s = routes[ri].seq;
-                int m = (int)s.size();
-                for (int i = 0; i < m && !improved; i++)
-                    for (int j = i + 1; j < m && !improved; j++) {
-                        vector<int> t = s;
-                        reverse(t.begin() + i, t.begin() + j + 1);
-                        int tau;
-                        double c = routeCost(t, tau);
-                        evals++;
-                        if (c < cost[ri] - 1e-6) {
-                            gain2opt += cost[ri] - c;
-                            cost[ri] = c;
-                            s = t;
-                            routes[ri].tau = tau;
-                            improved = any = true;
-                        }
-                    }
-                for (int len = 1; len <= 3 && !improved; len++)
-                    for (int i = 0; i + len <= m && !improved; i++)
-                        for (int rev = 0; rev < 2 && !improved; rev++) {
-                            vector<int> seg(s.begin() + i, s.begin() + i + len), rest;
-                            if (rev) {
-                                if (len == 1) continue;
-                                reverse(seg.begin(), seg.end());
-                            }
-                            rest.insert(rest.end(), s.begin(), s.begin() + i);
-                            rest.insert(rest.end(), s.begin() + i + len, s.end());
-                            for (int p = 0; p <= (int)rest.size() && !improved; p++) {
-                                if (p == i && !rev) continue;
-                                vector<int> t = rest;
-                                t.insert(t.begin() + p, seg.begin(), seg.end());
-                                int tau;
-                                double c = routeCost(t, tau);
-                                evals++;
-                                if (c < cost[ri] - 1e-6) {
-                                    gainOr += cost[ri] - c;
-                                    cost[ri] = c;
-                                    s = t;
-                                    routes[ri].tau = tau;
-                                    improved = any = true;
-                                }
-                            }
-                        }
-            }
-        }
-        // 2-opt*: route a = a[0..i) + b[j..), route b = b[0..j) + a[i..)
-        for (int ra = 0; ra < R; ra++)
-            for (int rb = ra + 1; rb < R; rb++) {
-                bool improved = true;
-                while (improved) {
-                    improved = false;
-                    vector<int> &A = routes[ra].seq, &B = routes[rb].seq;
-                    for (int i = 0; i <= (int)A.size() && !improved; i++)
-                        for (int j = 0; j <= (int)B.size() && !improved; j++) {
-                            if ((i == 0 && j == 0) || (i == (int)A.size() && j == (int)B.size())) continue;
-                            vector<int> na(A.begin(), A.begin() + i), nb(B.begin(), B.begin() + j);
-                            na.insert(na.end(), B.begin() + j, B.end());
-                            nb.insert(nb.end(), A.begin() + i, A.end());
-                            if (na.empty() || nb.empty()) continue;
-                            int ta, tb;
-                            double ca = routeCost(na, ta);
-                            evals++;
-                            if (ca >= INF) continue;
-                            double cb = routeCost(nb, tb);
-                            evals++;
-                            if (ca + cb < cost[ra] + cost[rb] - 1e-6) {
-                                gainStar += cost[ra] + cost[rb] - ca - cb;
-                                cost[ra] = ca;
-                                cost[rb] = cb;
-                                A = na;
-                                B = nb;
-                                routes[ra].tau = ta;
-                                routes[rb].tau = tb;
-                                improved = any = true;
-                            }
-                        }
-                }
-            }
-        double now = 0;
-        for (double c : cost) now += c;
-        fprintf(stderr, "POLISH pass %d: %.0f -> %.0f (%.3f%%): 2-opt %.0f, or-opt %.0f, 2-opt* %.0f, %lld evals, %.1fs\n",
-                pass, start, now, 100 * (now - start) / start, gain2opt, gainOr, gainStar, evals, elapsed() - t0);
-    }
-}
-#endif
-
 static vector<Route> solve() {
     vector<int> base(N);
     iota(base.begin(), base.end(), 1);
@@ -1619,9 +1513,6 @@ static vector<Route> solve() {
     if (bestCost >= INF) return {};
     vector<Route> out;
     ruinAndRecreate(best, searchEnd, out);
-#ifndef EVAL
-    if (getenv("POLISH")) polishDiagnostic(out);
-#endif
     return out;
 }
 
