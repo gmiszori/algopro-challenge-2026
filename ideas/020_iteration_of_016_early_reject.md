@@ -47,3 +47,28 @@ generated instances −0.5–1% at `SLOW=4`; small tests unchanged.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `ad40408` (macro `EARLY_REJECT`, default 1), reverted in `b3881f6`. No logged run.
+- **Results:** `EARLY_REJECT=0` decision-identical (15/15 `cmp`). `CHECK_ABORT` (seed 1, `SLOW=1`): aborts in
+  25–51% of the iterations (t06 51%, t12 25%, t18 26%, t24 29%, g17 39%, g22 28%); wrong aborts 0 except t18
+  (1.8% of the aborts) and t24 (2.8%) — rural route-days switched to the cheaper urban tariff.
+
+  Screening (`SLOW=4`, seeds 81–95): g17 −0.35% ± 0.67, g22 −0.42% ± 0.51, t18 +1.00% ± 0.87, t24 −0.47% ± 0.54.
+  Confirmation (paired change ± se, iteration ratio):
+
+| Test | `SLOW=4`, seeds 96–115 | `SLOW=1`, seeds 96–105 | Iterations |
+|---|---|---|--:|
+| t06 | −0.15% ± 0.06 | – | ×1.24 |
+| t12 | −0.19% ± 0.29 | – | ×1.03 |
+| t18 | +0.04% ± 0.48 | −0.48% ± 0.53 | ×1.08 |
+| t24 | +0.10% ± 0.42 | +0.39% ± 0.41 | ×1.19 |
+| g17 | −0.42% ± 0.43 | −0.08% ± 0.50 | ×1.28 |
+| g22 | −0.21% ± 0.41 | −0.03% ± 0.58 | ×1.06 |
+
+- **Verdict:** partial (more iterations, no measurable cost gain on the time-bound tests); reverted under the
+  benchmark protocol (keep only if the target or time-bound tests improve).
+- **Lessons:**
+  - ×1.2 iterations on t24 should be worth ~−0.5% by the time curve, measured +0.1/+0.4%: the wrong aborts
+    (rejecting rare tariff-switch improvements) or the changed random stream may cancel it. An exact bound
+    (allow for the tariff-switch saving of the remaining urban customers) could be tried later.
+  - Iterations are rejected mostly late in the recreate (t18: 26% aborts but only +8% iterations).
