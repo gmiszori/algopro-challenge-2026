@@ -1430,10 +1430,6 @@ static vector<Route> solve() {
         vector<GRoute> start(R);
         vector<char> seen(N + 1, 0);
         int count = 0;
-        // idea 041: INIT_REPAIR builds each route by appending its customers in file order, skipping those that
-        // make it infeasible; skipped and missing customers get a cheapest insertion below
-        const bool repair = getenv("INIT_REPAIR") != nullptr;
-        vector<int> missing;
         for (auto &r : start) {
             int m = 0;
             if (fscanf(f, "%lld %d", &r.tau, &m) != 2) {
@@ -1449,57 +1445,12 @@ static vector<Route> solve() {
                 seen[c] = 1;
                 count++;
             }
-            if (repair) {
-                vector<int> want = r.seq;
-                r.seq.clear();
-                for (int c : want) {
-                    r.seq.push_back(c);
-                    if (!rebuild(r)) {
-                        r.seq.pop_back();
-                        missing.push_back(c);
-                    }
-                }
-                rebuild(r);
-            } else if (!rebuild(r)) {
+            if (!rebuild(r)) {
                 fprintf(stderr, "INIT: infeasible route\n");
                 exit(1);
             }
         }
         fclose(f);
-        if (repair) {
-            for (int c = 1; c <= N; c++)
-                if (!seen[c]) missing.push_back(c);
-            start.erase(remove_if(start.begin(), start.end(), [](const GRoute &r) { return r.seq.empty(); }),
-                        start.end());
-            DBG("INIT_REPAIR: %d routes, %zu customers to insert, cost before %.0f\n", (int)start.size(),
-                missing.size(), totalCost(start));
-            for (int c : missing) {
-                double bestDelta = INF;
-                int bestR = -1, bestP = -1;
-                for (int ri = 0; ri < (int)start.size(); ri++) {
-                    int p;
-                    double delta = bestInsertInRoute(start[ri], c, bestDelta, p);
-                    if (delta < bestDelta) {
-                        bestDelta = delta;
-                        bestR = ri;
-                        bestP = p;
-                    }
-                }
-                GRoute nr;
-                nr.seq = {c};
-                if ((int)start.size() < K && rebuild(nr) && (bestR < 0 || nr.total < bestDelta)) {
-                    start.push_back(move(nr));
-                } else if (bestR >= 0) {
-                    start[bestR].seq.insert(start[bestR].seq.begin() + bestP, c);
-                    rebuild(start[bestR]);
-                } else {
-                    fprintf(stderr, "INIT_REPAIR: customer %d fits nowhere\n", c);
-                    exit(1);
-                }
-            }
-            count = N;
-            R = (int)start.size();
-        }
         if (count != N) {
             fprintf(stderr, "INIT: %d of %d customers present\n", count, N);
             exit(1);
