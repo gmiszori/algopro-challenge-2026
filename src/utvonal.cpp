@@ -76,13 +76,64 @@ static long long S[2], Dfree[2];
 static double P[2];
 static long long G;
 static vector<int> rcat, A, B, W;           // index 0 = depot
-static vector<int> dist, ttime;             // (N+1)^2, row-major
+// Distance/time matrices (idea 015). MATRIX_LAYOUT: 0 = two separate matrices in id order, 1 = one interleaved
+// matrix {d, t} in id order, 2 = interleaved, rows and columns in the order of a Hilbert curve over the customer
+// coordinates (customers near each other in space are near each other in memory). Ids are unchanged everywhere
+// else; only the matrix index goes through pos[]. All layouts give identical values (decisions bit-identical).
+// Default 1: under 4 concurrent runs (cache pressure) it saves 6-7% time on t18/t24 and is not slower alone;
+// layout 2 is ~4% slower alone and lowers the iterations on the small tests (extra pos[] lookups).
+#ifndef MATRIX_LAYOUT
+#define MATRIX_LAYOUT 1
+#endif
+struct DT { int d, t; };
+static vector<int> dist, ttime;             // layout 0: (N+1)^2, row-major
+static vector<DT> mat;                      // layouts 1, 2: (N+1)^2, row-major
+static vector<int> pos;                     // layout 2: matrix index of customer i (depot = 0)
+static int n1;                              // N + 1
 static vector<vector<int>> E, F;            // E[q][i], F[q][i]
 static vector<uint64_t> activeMask;         // bit q set if customer i has demand on day q
 static vector<vector<int>> daysOf;          // daysOf[i] = days where i is active
 
-static inline int D(int i, int j) { return dist[(size_t)i * (N + 1) + j]; }
-static inline int TT(int i, int j) { return ttime[(size_t)i * (N + 1) + j]; }
+#if MATRIX_LAYOUT == 0
+static inline int D(int i, int j) { return dist[(size_t)i * n1 + j]; }
+static inline int TT(int i, int j) { return ttime[(size_t)i * n1 + j]; }
+#elif MATRIX_LAYOUT == 1
+static inline int D(int i, int j) { return mat[(size_t)i * n1 + j].d; }
+static inline int TT(int i, int j) { return mat[(size_t)i * n1 + j].t; }
+#else
+static inline int D(int i, int j) { return mat[(size_t)pos[i] * n1 + pos[j]].d; }
+static inline int TT(int i, int j) { return mat[(size_t)pos[i] * n1 + pos[j]].t; }
+
+// Index of the cell (x, y) on the Hilbert curve over a 2^16 x 2^16 grid (standard iterative xy2d).
+static unsigned long long hilbertIndex(unsigned x, unsigned y) {
+    unsigned long long d = 0;
+    for (unsigned s = 1u << 15; s > 0; s >>= 1) {
+        unsigned rx = (x & s) > 0, ry = (y & s) > 0;
+        d += (unsigned long long)s * s * ((3 * rx) ^ ry);
+        if (ry == 0) {  // rotate the quadrant
+            if (rx == 1) { x = (1u << 16) - 1 - x; y = (1u << 16) - 1 - y; }
+            swap(x, y);
+        }
+    }
+    return d;
+}
+
+// pos[]: depot first, then the customers sorted by Hilbert index of their scaled coordinates (ties by id).
+// A wrong hint only costs speed, never correctness (the matrix is read through the same pos[] everywhere).
+static void spatialOrder(const vector<long long> &X, const vector<long long> &Y) {
+    pos.assign(N + 1, 0);
+    long long x0 = LLONG_MAX, x1 = LLONG_MIN, y0 = LLONG_MAX, y1 = LLONG_MIN;
+    for (int i = 1; i <= N; i++) {
+        x0 = min(x0, X[i]); x1 = max(x1, X[i]); y0 = min(y0, Y[i]); y1 = max(y1, Y[i]);
+    }
+    double sx = x1 > x0 ? 65535.0 / (double)(x1 - x0) : 0.0, sy = y1 > y0 ? 65535.0 / (double)(y1 - y0) : 0.0;
+    vector<pair<unsigned long long, int>> key;
+    for (int i = 1; i <= N; i++)
+        key.push_back({hilbertIndex((unsigned)((X[i] - x0) * sx), (unsigned)((Y[i] - y0) * sy)), i});
+    sort(key.begin(), key.end());  // ties by id
+    for (int k = 0; k < N; k++) pos[key[k].second] = k + 1;
+}
+#endif
 
 static void readInput() {
     readAll();
@@ -94,15 +145,32 @@ static void readInput() {
     }
     G = readInt();
     rcat.assign(N + 1, 0); A.assign(N + 1, 0); B.assign(N + 1, 0); W.assign(N + 1, 0);
+    vector<long long> X(N + 1, 0), Y(N + 1, 0);  // coordinates: informational, used only as a memory-locality hint
     for (int i = 1; i <= N; i++) {
         rcat[i] = readInt(); A[i] = readInt(); B[i] = readInt(); W[i] = readInt();
-        readInt(); readInt();  // coordinates: informational only
+        X[i] = readInt(); Y[i] = readInt();
     }
-    size_t n1 = N + 1;
-    dist.resize(n1 * n1);
-    ttime.resize(n1 * n1);
+    n1 = N + 1;
+#if MATRIX_LAYOUT == 0
+    dist.resize((size_t)n1 * n1);
+    ttime.resize((size_t)n1 * n1);
     for (auto &x : dist) x = readInt();
     for (auto &x : ttime) x = readInt();
+#else
+    mat.resize((size_t)n1 * n1);
+#if MATRIX_LAYOUT == 2
+    spatialOrder(X, Y);
+#define MIDX(i) ((size_t)pos[i])
+#else
+#define MIDX(i) ((size_t)(i))
+#endif
+    // the input gives the d matrix, then the t matrix (row i, column j) -> cell (MIDX(i), MIDX(j))
+    for (size_t i = 0; i < n1; i++)
+        for (size_t j = 0; j < n1; j++) mat[MIDX(i) * n1 + MIDX(j)].d = (int)readInt();
+    for (size_t i = 0; i < n1; i++)
+        for (size_t j = 0; j < n1; j++) mat[MIDX(i) * n1 + MIDX(j)].t = (int)readInt();
+#undef MIDX
+#endif
     E.assign(Q, vector<int>(N + 1, 0));
     F.assign(Q, vector<int>(N + 1, 0));
     activeMask.assign(N + 1, 0);
