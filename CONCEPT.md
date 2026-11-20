@@ -171,8 +171,10 @@ Single tools:
 submit unless src/ and tools/ are committed and pushed and `results/log.csv` has a fully feasible run of the
 same code. Rules: 2 minutes between submissions (5.9); the **last** submission decides qualification (5.4);
 ties are broken by the time of the last submission, earlier is better (6.1); "methodically exploiting the
-judge's answers" leads to disqualification (7.1). So: submit only versions that won the local confirmation,
-no probe submissions, and never choose parameters by judge results.
+judge's answers" leads to disqualification (7.1). **Since 2026-11-20 evening (user's decision) probe
+submissions are allowed**, e.g. a promising version before its local confirmation is complete. Still: never
+choose parameters by judge results (7.1; single judge runs are noise of ±4–6% per big test anyway), decide by
+local seed means, and before the round ends make the last submission the most robust validated version.
 
 ### Robustness rule (generalise, do not fit the local tests)
 
