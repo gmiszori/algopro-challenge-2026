@@ -1424,6 +1424,48 @@ static vector<Route> solve() {
     orders.push_back(o);
 
     const double constructEnd = CONSTRUCT_END, searchEnd = SEARCH_END;
+#ifndef EVAL
+    if (getenv("INIT")) {  // idea 025: warm start from a solution file, no construction
+        FILE *f = fopen(getenv("INIT"), "r");
+        int R = 0;
+        if (!f || fscanf(f, "%d", &R) != 1) {
+            fprintf(stderr, "INIT: cannot read %s\n", getenv("INIT"));
+            exit(1);
+        }
+        vector<GRoute> start(R);
+        vector<char> seen(N + 1, 0);
+        int count = 0;
+        for (auto &r : start) {
+            int m = 0;
+            if (fscanf(f, "%lld %d", &r.tau, &m) != 2) {
+                fprintf(stderr, "INIT: bad route line\n");
+                exit(1);
+            }
+            r.seq.resize(m);
+            for (int &c : r.seq) {
+                if (fscanf(f, "%d", &c) != 1 || c < 1 || c > N || seen[c]) {
+                    fprintf(stderr, "INIT: bad or duplicated customer\n");
+                    exit(1);
+                }
+                seen[c] = 1;
+                count++;
+            }
+            if (!rebuild(r)) {
+                fprintf(stderr, "INIT: infeasible route\n");
+                exit(1);
+            }
+        }
+        fclose(f);
+        if (count != N) {
+            fprintf(stderr, "INIT: %d of %d customers present\n", count, N);
+            exit(1);
+        }
+        DBG("INIT: %d routes, cost %.0f (%.2fs)\n", R, totalCost(start), elapsed());
+        vector<Route> out;
+        ruinAndRecreate(start, searchEnd, out);
+        return out;
+    }
+#endif
     vector<GRoute> best;
     double bestCost = INF;
     double lastDur = 0;
