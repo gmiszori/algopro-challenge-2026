@@ -34,7 +34,9 @@ run_one() {
     NAME="$(basename "$IN" .in)"
     OUT="out/$NAME.out"
     T0="$(perl -MTime::HiRes=time -e 'printf "%.3f", time')"
-    timeout 10 build/utvonal < "$IN" > "$OUT"
+    # The solver stops itself at 9.95 s; macOS adds 0.1-0.2 s of launch overhead under parallel load (more on
+    # the first run of a new binary), so the local guard is 11 s. Check the time column against 10 s.
+    timeout 11 build/utvonal < "$IN" > "$OUT"
     RC=$?
     T1="$(perl -MTime::HiRes=time -e 'printf "%.3f", time')"
     TIME="$(echo "$T1 - $T0" | bc -l | xargs printf "%.2f")"

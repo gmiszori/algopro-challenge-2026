@@ -19,7 +19,7 @@ static double elapsed() { return SLOW_F * chrono::duration<double>(chrono::stead
 #ifndef GRAN
 #define GRAN 0  // idea 012: in reinsert, only positions next to one of the GRAN nearest neighbours (0 = all)
 #endif
-static const double SEARCH_END = 9.5;  // the search stops here: 0.5 s headroom below the judge limit of 10 s
+static const double SEARCH_END = 9.95;  // the search stops here; the judge limit is 10 s (user's decision)
 
 #ifdef EVAL
 #define DBG(...) ((void)0)
@@ -1365,9 +1365,10 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if (iter >= FIXED_ITERS) break;
         if ((iter & 15) == 0) temp = temp0 * pow(tempEnd / temp0, (double)iter / FIXED_ITERS);
 #else
+        // the clock is read every iteration so that the search ends close to endTime (9.95 s leaves little room)
+        double now = elapsed();
+        if (now >= endTime) break;
         if ((iter & 15) == 0) {
-            double now = elapsed();
-            if (now >= endTime) break;
             double frac = (now - t0) / max(1e-9, endTime - t0);
             temp = temp0 * pow(tempEnd / temp0, frac);
         }
