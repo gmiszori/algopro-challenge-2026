@@ -262,7 +262,8 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (002) Multi-start (noisy farthest-first orders) helps: −13% t06, −15% t12, −5% t18, 0% t24 (only 104 starts
   fit). Construction noise is large → local search should pay off.
 - (002) The first run of a freshly built binary on macOS can take 0.3–1.5 s longer (seen 8.79 s and a 10 s
-  timeout on the tiny example). Keep the 1 s safety margin.
+  timeout on the tiny example). (Since `6ae65d1` the search ends at 9.95 s by the user's decision; `run_all.sh`
+  guards locally with 11 s because of this macOS overhead: read its time column against 10 s.)
 - (003) Ruin and recreate (related/string/random/route removal, neighbour-restricted cheapest insertion, SA
   with T0 = 0.002·cost/N) is the main engine: judge 41 → 80. Lateness becomes negligible; cost ≈ half fees,
   half km.
