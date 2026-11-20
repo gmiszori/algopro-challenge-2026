@@ -912,7 +912,11 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         improved, bestCost, bestOut.size());
 }
 
-// Multi-start construction for about a second, then ruin and recreate until the time limit.
+#ifndef CONSTRUCT_END
+#define CONSTRUCT_END 1.0  // multi-start construction stops after this many seconds (idea 011)
+#endif
+
+// Multi-start construction until CONSTRUCT_END, then ruin and recreate until the time limit.
 // Returns an empty vector if nothing feasible was found.
 static vector<Route> solve() {
     vector<int> base(N);
@@ -926,7 +930,7 @@ static vector<Route> solve() {
     sort(o.begin(), o.end(), [](int x, int y) { return make_pair(B[x], A[x]) < make_pair(B[y], A[y]); });
     orders.push_back(o);
 
-    const double constructEnd = 1.0, searchEnd = TIME_LIMIT - 0.5;
+    const double constructEnd = CONSTRUCT_END, searchEnd = TIME_LIMIT - 0.5;
     vector<GRoute> best;
     double bestCost = INF;
     double lastDur = 0;
