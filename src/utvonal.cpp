@@ -537,6 +537,41 @@ static void checkRebuild(const GRoute &r) {
 }
 #endif
 
+// Removes the marked customers (isRem) from route r and updates r like rebuild() would, but incrementally
+// (idea 046): only the days on which a removed customer was active change their sequence and Eq; if tau stays,
+// only those days are simulated again, the others keep their data in place (gapped layout, idea 045).
+static void removeMarked(GRoute &r, const vector<char> &isRem) {
+    uint64_t mask = 0;
+    size_t w = 0;
+    for (size_t i = 0; i < r.seq.size(); i++) {
+        int c = r.seq[i];
+        if (isRem[c]) mask |= activeMask[c];
+        else r.seq[w++] = c;
+    }
+    r.seq.resize(w);
+    for (uint64_t m = mask; m; m &= m - 1) {
+        int q = __builtin_ctzll(m);
+        int *ds = r.dseq.data() + r.offV[q], L = r.lenV[q], k = 0;
+        for (int j = 0; j < L; j++)
+            if (!isRem[ds[j]]) ds[k++] = ds[j];
+        r.lenV[q] = k;
+        dayPass1(ds, k, q, r.Eq[q]);  // removal keeps the day feasible
+    }
+    long long tau = T;
+    for (int q = 0; q < Q; q++) tau = max(tau, tauLow(r.Eq[q]));
+    if (tau != r.tau) {  // every day changes
+        r.tau = tau;
+        simulateDays(r);
+    } else {
+        for (uint64_t m = mask; m; m &= m - 1) simulateDay(r, __builtin_ctzll(m));
+        r.total = 0;  // summed in day order, exactly as in simulateDays
+        for (int q = 0; q < Q; q++) r.total += r.dcost[q];
+    }
+#ifdef CHECK_REBUILD
+    checkRebuild(r);
+#endif
+}
+
 // Inserts c at position pos of route r (the position must be feasible, as found by the insertion search) and
 // updates r like rebuild() would, but incrementally: the new return-time constants of c's days come from the
 // time maps in O(1); if tau does not change, the other days keep their schedule and their place in the arrays
@@ -1095,14 +1130,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         ruin(removed, isRem);
         // remove them from their routes
         for (int c : removed) touch(routeOf[c]);
-        for (int ri : touchedIdx) {
-            GRoute &r = cur[ri];
-            vector<int> keep;
-            for (int c : r.seq)
-                if (!isRem[c]) keep.push_back(c);
-            r.seq = move(keep);
-            rebuild(r);
-        }
+        for (int ri : touchedIdx) removeMarked(cur[ri], isRem);
         for (int c : removed) {
             routeOf[c] = -1;
             isRem[c] = 0;
