@@ -19,7 +19,7 @@ static double elapsed() { return SLOW_F * chrono::duration<double>(chrono::stead
 #ifndef GRAN
 #define GRAN 0  // idea 012: in reinsert, only positions next to one of the GRAN nearest neighbours (0 = all)
 #endif
-static const double SEARCH_END = 10.0;  // the search stops here; the judge limit is 10 s (experiment, user's decision)
+static const double SEARCH_END = 9.95;  // the search stops here; the judge limit is 10 s (user's decision)
 
 #ifdef EVAL
 #define DBG(...) ((void)0)
