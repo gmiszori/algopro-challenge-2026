@@ -100,3 +100,40 @@ time; the whole measurement ~ 8 × 3 × (10/4·... ) — keep it under ~20 min; 
 per instance: mean cost at each speed, iterations, and the output of the structure analysis for one run at
 `SLOW=1` (car-days per day, routes, fees / km / lateness split, waiting, duration-bound car-days). Also check
 that every output is feasible with `build/checker`.
+
+## Evaluation
+
+_Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `14c6318` (tools/gen.py, tools/gen_suite.sh, compare.sh accepts .in paths, tools/score.py).
+- **Results:** generation 18 s for the whole suite (g21/g23 5 s each). Properties match the local data
+  (d/euclid 1.27–1.30, depot speeds ~47 km/h urban / ~84 km/h rural, e mean 15, f = 0 in ~98%); `many`
+  windows give 170 distinct windows, `standard` 10, `rare` 70% one-day customers. All 8 outputs feasible.
+
+  Current solver (`bc02d65`, non-EVAL), seeds 1–3, mean cost / iterations:
+
+| Instance | `SLOW=4` | `SLOW=1` | `SLOW=0.25` | 4→1 | 1→0.25 |
+|---|---|---|---|--:|--:|
+| g01 (N=40) | 9.971M / 52k | 9.971M / 216k | 9.971M / 870k | 0.00% | 0.00% |
+| g07 (110, K=10, M=10 h) | 7.961M / 25k | 7.977M / 101k | 7.939M / 409k | +0.21% | −0.48% |
+| g11 (520, scattered) | 71.77M / 14.1k | 70.31M / 56k | 70.21M / 234k | −2.03% | −0.15% |
+| g17 (830, urban) | 42.68M / 9.5k | 41.81M / 42k | 39.67M / 163k | −2.04% | −5.11% |
+| g20 (980, urban, many windows) | 54.30M / 4.7k | 52.84M / 22k | 51.91M / 106k | −2.69% | −1.76% |
+| g21 (1420, K=35) | 167.81M / 8.1k | 159.20M / 37k | 156.80M / 154k | −5.13% | −1.51% |
+| g22 (1350, urban, many windows) | 78.74M / 3.3k | 75.37M / 15k | 73.04M / 74k | −4.29% | −3.09% |
+| g23 (1430, rural, rare) | 88.49M / 16.3k | 85.64M / 67k | 84.72M / 270k | −3.22% | −1.08% |
+
+  Structure (`SLOW=1`, seed 1, `tools/analyze.py`): routes / car-days per day / lateness share / car-days
+  ≥ 95% of M / mean waiting: g11 12 / 11.3 / 2.6% / 10% / 3.4 h; g17 14 / 13.7 / 1.1% / 3% / 4.6 h; g20 12 /
+  11.3 / 2.9% / 26% / 4.8 h; g21 27 / 24.8 / 2.6% / 11% / 3.5 h; **g22 15 / 13.9 / 3.0% / 41% / 4.5 h** (mean
+  duration 11.5 h, 16–31+ stops per car-day); g23 12 / 11.8 / 1.4% / 13% / 2.7 h. Load almost never binds.
+
+- **Verdict:** worked (tool). The prediction "g22 ≥ 4% better with 4× time" is not met (−3.1%), but every big
+  generated type is strongly time-bound: 4× less time (`SLOW` 1 → 4) costs 2–5%, more than on t24 (~3%).
+- **Lessons:**
+  - At judge speed the big types run only 3–16k iterations; g22/g20 (many windows) are the slowest per
+    iteration (long routes: 16–31+ stops per car-day). Speed per iteration remains a lever on big N.
+  - Many distinct windows make routes duration-bound (41% of g22's car-days at ≥ 95% of M) with 4.5 h mean
+    waiting, and lateness reaches ~3% of the cost (vs < 1% locally): with a common τ every day, the waiting
+    is set by the windows of the day with the earliest needs.
+  - Our generated instances are not calibrated to G, so they only compare versions (relative costs).

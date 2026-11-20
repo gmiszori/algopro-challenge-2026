@@ -52,3 +52,7 @@ On the generated suite (017): the rare-visit instance (g23) improves.
   (1, 0), (0, 1), (0.5, 1); `tools/compare.sh` on t06, t12, t18, t24 with seeds 61–65, once with `SLOW=4` and
   once with `SLOW=1`; `python3 tools/score.py` on the saved outputs. Also report the mean iterations per config.
   Commit the code (defaults = current behaviour) before the runs.
+
+## Evaluation
+
+_Filled in after implementation. This is the only section that may be edited later._

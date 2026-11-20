@@ -132,7 +132,11 @@ Single tools:
   `MPLCONFIGDIR=$TMPDIR` in the sandbox).
 - Debug build (solver progress on stderr): `g++-16 -std=c++20 -O2 -o build/utvonal_dbg src/utvonal.cpp`.
 - `tools/compare.sh "BIN1 BIN2" "TESTS" "SEEDS" 4`: seed comparison of non-EVAL binaries (the binaries
-  alternate); score its saved output with `python3 build/score.py FILE`.
+  alternate; a test is a name in `task/` or a path to a `.in` file); score its saved output with
+  `python3 tools/score.py FILE` (mean cost, seed sd, score for local tests, cost relative to the first binary).
+- Generated instances (017): `tools/gen_suite.sh` writes 8 instances like judge tests 1, 7, 11, 17, 20–23 to
+  `gen/` (not committed, reproducible); `python3 tools/gen.py --help` for single ones. G = 1 there: compare
+  costs only.
 - **Judge-speed emulation (since 012):** non-EVAL builds multiply `elapsed()` by the environment variable
   `SLOW` (default 1). `SLOW=4 tools/compare.sh ...` behaves like the judge machine (calibrated on t24: the 007
   code gives 225.0M on the judge, 221–227M at `SLOW` 3–5 locally). Evaluate ideas at **both** `SLOW=4` and
@@ -239,7 +243,8 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 014 | [Exact speedups (flat days, O(1) later-τ, incremental insert)](ideas/014_iteration_of_010_exact_speedups.md) | worked | Bit-identical; t24 ×1.29, t18 ×1.13 iterations; with the 9.5 s search end judge 89.16 → 90.68 |
 | 015 | [Cache-friendly matrices](ideas/015_iteration_of_014_cache_friendly_matrices.md) | partial | Exact; interleaved d/t kept (−6.5% time with 4 concurrent copies, neutral alone); Hilbert order slower |
 | 016 | [Code review and cleanup](ideas/016_iteration_of_015_code_cleanup.md) | worked | Dead code of 008/009/012/013/015 removed (1592 → 1229 lines), decision-identical, same speed; P read as double |
-| 017 | [Instance generator for the missing test types](ideas/017_iteration_of_016_instance_generator.md) | in progress | `tools/gen.py` + 8-instance suite like judge 1, 7, 11, 17, 20–23 |
+| 017 | [Instance generator for the missing test types](ideas/017_iteration_of_016_instance_generator.md) | worked | `tools/gen.py` + 8-instance suite (`gen/`); big generated types lose 2–5% at `SLOW=4`; many windows → 41% duration-bound car-days |
+| 018 | [Day-aware relatedness](ideas/018_iteration_of_016_day_related_ruin.md) | in progress | Related ruin / candidate routes by neighbours that share a day |
 
 Status values: proposed / in progress / worked / partial / failed.
 
