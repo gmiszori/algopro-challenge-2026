@@ -162,6 +162,13 @@ Single tools:
 - **Main chat = evaluator.** It reads the report and writes the `Evaluation` section (numbers, verdict,
   lessons). It decides whether the idea stays or is reverted (failed ideas are reverted in code, the commit
   hash is kept). It updates CONCEPT.md (current best, ideas index, lessons), then thinks about the next idea.
+- **Two ideas in flight (since 2026-11-20, user's decision).** At any time at most two ideas are active: one
+  being benchmarked and the next one being written. Coding runs in parallel (the second implementer works in
+  its own git worktree, Agent `isolation: "worktree"`); benchmarking does not: timed runs share the 4
+  P-cores, so only one idea's timed runs (screening, confirmation, logged run) run at a time, and the second
+  implementer waits for them to finish before its own timed runs (short `FIXED_ITERS` exactness runs are
+  fine). More ideas in flight only build a queue: the CPU, not the coding, is the bottleneck (~25–45 min of
+  timed runs per idea).
 
 ### Submissions
 
