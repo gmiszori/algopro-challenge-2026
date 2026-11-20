@@ -46,12 +46,13 @@ def check_repo():
     if not git("branch", "-r", "--contains", head):
         die("HEAD is not pushed")
     short = git("rev-parse", "--short", "HEAD")
-    # the logged run must be of the code at HEAD: find the last commit that changed src/
+    # the logged run must be of the code at HEAD: any commit since the last change of src/ has the same code
     code = git("log", "-1", "--format=%h", "--", "src")
+    same = set(git("log", "--format=%h", f"{code}~1..HEAD").split())
     last = {}
     with open(LOG) as f:
         for row in csv.DictReader(f):
-            if row["commit"] == code:
+            if row["commit"] in same:
                 last[row["test"]] = row["feasible"]
     tests = sorted(os.path.basename(p)[:-3] for p in os.listdir(os.path.join(ROOT, "task")) if re.match(r"t\d+.*\.in$", p))
     missing = [t for t in tests if t not in last]
