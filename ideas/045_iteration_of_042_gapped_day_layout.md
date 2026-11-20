@@ -44,11 +44,11 @@ Spare capacity per day: `2 + len / 8` stops.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
-
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Commit:** `67cb2bb`.
+- **Results:** `CHECK_REBUILD` + `CHECK_FAST` (`FIXED_ITERS=1500`) clean on t24, t18, g22, t12, t04;
+  `same.sh` 18/18 identical. User time of `FIXED_ITERS=15000` runs (mean of 5, alternating, vs `cfd3ce2`):
+  t24 3.64 → 3.36 s (**−7.7%**), t18 1.22 → 1.01 s (**−17%**), g22 6.10 → 5.64 s (**−7.5%**).
+- **Verdict:** worked (exact, −8 to −17% time).
+- **Lessons:** the memmove of the packed layout cost more than the profile's 7% suggested on t18 (long route
+  sequences with short days: every insertion moved almost the whole route). Memory traffic per insertion,
+  not arithmetic, was the cost; spare capacity per day removes it with one rebuild on overflow.
