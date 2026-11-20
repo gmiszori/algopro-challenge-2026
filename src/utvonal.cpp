@@ -235,8 +235,10 @@ static vector<Route> singletons() {
 
 // ---------------------------------------------------------------- construction: cheapest insertion
 
-// Per-route state: the sequence, for every day the subsequence of that day's active customers (dayseq[q]),
-// its return-time constant (Eq[q]) and its cost at the current tau (dcost[q]).
+// Per-route state: the sequence, for every day the subsequence of that day's active customers, its
+// return-time constant (Eq[q]) and its cost at the current tau (dcost[q]). The day sequences are stored flat in
+// one array: day q is dseq[offV[q] .. offV[q + 1]) (use day() and dayLen()), so that copying a route needs no
+// allocation per day.
 // For the incremental insertion evaluation, every day is also simulated at the current tau: for stop j of
 // day q (flat index offV[q] + j) the service start st and departure dep and the load after it; for slot j
 // (insertion before stop j, flat index offS[q] + j, j = 0..len) the max load before the slot (preMax, departure
@@ -245,7 +247,7 @@ static vector<Route> singletons() {
 struct GRoute {
     long long tau;
     vector<int> seq;
-    vector<vector<int>> dayseq;
+    vector<int> dseq;
     vector<long long> Eq;
     vector<double> dcost;
     double total;
@@ -255,15 +257,14 @@ struct GRoute {
     vector<char> urban;
 };
 
-// Simulates every day at r.tau and fills dcost, total and the incremental-evaluation arrays.
+// Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
+static inline const int *day(const GRoute &r, int q) { return r.dseq.data() + r.offV[q]; }
+static inline int dayLen(const GRoute &r, int q) { return r.offV[q + 1] - r.offV[q]; }
+
+// Simulates every day at r.tau and fills dcost, total and the incremental-evaluation arrays. Needs dseq, offV.
 static void simulateDays(GRoute &r) {
-    r.offV.resize(Q + 1);
     r.offS.resize(Q + 1);
-    r.offV[0] = r.offS[0] = 0;
-    for (int q = 0; q < Q; q++) {
-        r.offV[q + 1] = r.offV[q] + (int)r.dayseq[q].size();
-        r.offS[q + 1] = r.offS[q] + (int)r.dayseq[q].size() + 1;
-    }
+    for (int q = 0; q <= Q; q++) r.offS[q] = r.offV[q] + q;  // one slot more than stops per day
     r.st.resize(r.offV[Q]);
     r.dep.resize(r.offV[Q]);
     r.loadAfter.resize(r.offV[Q]);
@@ -277,11 +278,12 @@ static void simulateDays(GRoute &r) {
     r.urban.assign(Q, 0);
     r.total = 0;
     for (int q = 0; q < Q; q++) {
-        const vector<int> &ds = r.dayseq[q];
-        int L = (int)ds.size(), v = r.offV[q], b = r.offS[q];
+        const int *ds = day(r, q);
+        int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
         long long load = 0;
         bool urban = false;
-        for (int c : ds) {
+        for (int j = 0; j < L; j++) {
+            int c = ds[j];
             load += E[q][c];
             urban |= rcat[c] == 1;
         }
@@ -326,14 +328,21 @@ static void simulateDays(GRoute &r) {
 
 // Recomputes everything from seq. Returns false if the route is infeasible.
 static bool rebuild(GRoute &r) {
-    r.dayseq.assign(Q, {});
+    static vector<int> fill;
     r.Eq.assign(Q, NEG);
     r.dcost.assign(Q, 0.0);
+    // count pass: offV[q + 1] = number of stops on day q, then prefix sums; fill pass in sequence order
+    r.offV.assign(Q + 1, 0);
     for (int c : r.seq)
-        for (int q : daysOf[c]) r.dayseq[q].push_back(c);
+        for (int q : daysOf[c]) r.offV[q + 1]++;
+    for (int q = 0; q < Q; q++) r.offV[q + 1] += r.offV[q];
+    r.dseq.resize(r.offV[Q]);
+    fill.assign(r.offV.begin(), r.offV.end() - 1);
+    for (int c : r.seq)
+        for (int q : daysOf[c]) r.dseq[fill[q]++] = c;
     r.tau = T;
     for (int q = 0; q < Q; q++) {
-        if (!dayPass1(r.dayseq[q].data(), (int)r.dayseq[q].size(), q, r.Eq[q])) return false;
+        if (!dayPass1(day(r, q), dayLen(r, q), q, r.Eq[q])) return false;
         r.tau = max(r.tau, tauLow(r.Eq[q]));
     }
     simulateDays(r);
@@ -343,8 +352,8 @@ static bool rebuild(GRoute &r) {
 // Increase of the lateness cost of day q of route r if it departs at r.tau + delta (delta >= 0) instead of
 // r.tau. The delay is propagated until waiting absorbs it.
 static long long lateIncrease(const GRoute &r, int q, long long delta) {
-    const vector<int> &ds = r.dayseq[q];
-    int L = (int)ds.size(), v = r.offV[q];
+    const int *ds = day(r, q);
+    int L = dayLen(r, q), v = r.offV[q];
     long long inc = 0, tm = r.tau + delta;
     int prev = 0;
     for (int j = 0; j < L; j++) {
@@ -366,8 +375,8 @@ enum { FAST_OK = 1, FAST_LATER_TAU = 2, FAST_INFEASIBLE = 3 };
 // or FAST_LATER_TAU (the duration limit is violated at the current tau, a later tau might work; cost is then
 // set to the cost at the current tau, a lower bound of the cost at any later tau).
 static int fastSlot(const GRoute &r, int q, int k, int c, double &cost) {
-    const vector<int> &ds = r.dayseq[q];
-    int L = (int)ds.size(), v = r.offV[q], b = r.offS[q];
+    const int *ds = day(r, q);
+    int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
     long long e = E[q][c], f = F[q][c];
     if (r.preMax[b + k] + e > C) return FAST_INFEASIBLE;
     if ((k == 0 ? r.load0[q] : r.loadAfter[v + k - 1]) + f > C) return FAST_INFEASIBLE;
@@ -420,7 +429,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, c
     cnt.assign(Q, 0);
     off.resize(nd + 1);
     off[0] = 0;
-    for (int k = 0; k < nd; k++) off[k + 1] = off[k] + (int)r.dayseq[cd[k]].size() + 1;
+    for (int k = 0; k < nd; k++) off[k + 1] = off[k] + dayLen(r, cd[k]) + 1;
     slotState.assign(off[nd], 0);
     slotE.resize(off[nd]);
     slotTau.assign(off[nd], -1);
@@ -434,7 +443,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, c
     for (int k = 0; k < nd; k++) {
         int q = cd[k];
         int t = rcat[c];
-        if (r.dayseq[q].empty())  // c alone on that day
+        if (dayLen(r, q) == 0)  // c alone on that day
             lbAbs[k] = (double)S[t] + P[t] * (double)max(0LL, (long long)D(0, c) + D(c, 0) - Dfree[t]);
         else if (rcat[c] == 0 || r.urban[q])  // no tariff switch possible
             lbAbs[k] = r.dcost[q];
@@ -443,10 +452,10 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, c
         sumLB += lbAbs[k] - r.dcost[q];
     }
     auto build = [&](int k, int slot) {
-        const vector<int> &ds = r.dayseq[cd[k]];
-        tmp.assign(ds.begin(), ds.begin() + slot);
+        const int *ds = day(r, cd[k]);
+        tmp.assign(ds, ds + slot);
         tmp.push_back(c);
-        tmp.insert(tmp.end(), ds.begin() + slot, ds.end());
+        tmp.insert(tmp.end(), ds + slot, ds + dayLen(r, cd[k]));
     };
     int m = (int)r.seq.size();
     double best = INF;
@@ -556,13 +565,13 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, c
             if (rest < 0) {
                 long long inc = 0;
                 for (int q = 0; q < Q; q++)
-                    if (!(activeMask[c] >> q & 1) && !r.dayseq[q].empty()) inc += lateIncrease(r, q, tau - r.tau);
+                    if (!(activeMask[c] >> q & 1) && dayLen(r, q) > 0) inc += lateIncrease(r, q, tau - r.tau);
                 rest = restCur + (double)inc;
 #ifdef CHECK_FAST
                 double slowRest = 0;
                 for (int q = 0; q < Q; q++)
                     if (!(activeMask[c] >> q & 1))
-                        slowRest += dayCost(tau, r.dayseq[q].data(), (int)r.dayseq[q].size(), q);
+                        slowRest += dayCost(tau, day(r, q), dayLen(r, q), q);
                 if (fabs(slowRest - rest) > 1e-6 * max(1.0, fabs(slowRest))) {
                     fprintf(stderr, "CHECK_FAST rest mismatch: %.6f vs %.6f\n", rest, slowRest);
                     abort();
