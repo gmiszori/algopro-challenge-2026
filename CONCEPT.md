@@ -228,7 +228,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 012 | [Judge-speed emulation, granular insertion](ideas/012_iteration_of_010_granular_insertion.md) | failed | `SLOW` emulation kept (reproduces the judge's t24); granular insertion ×1.45 iterations but t24 +1.7% at `SLOW=4`; off |
 | 013 | [Regret insertion](ideas/013_iteration_of_010_regret_insertion.md) | failed | ×2.2–3.3 time per iteration, worse at both speeds (t24 +2%); off |
 | 014 | [Exact speedups (flat days, O(1) later-τ, incremental insert)](ideas/014_iteration_of_010_exact_speedups.md) | worked | Bit-identical; t24 ×1.29, t18 ×1.13 iterations; with the 9.5 s search end judge 89.16 → 90.68 |
-| 015 | [Cache-friendly matrices](ideas/015_iteration_of_014_cache_friendly_matrices.md) | proposed | |
+| 015 | [Cache-friendly matrices](ideas/015_iteration_of_014_cache_friendly_matrices.md) | partial | Exact; interleaved d/t kept (−6.5% time with 4 concurrent copies, neutral alone); Hilbert order slower |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -237,7 +237,7 @@ which run at ~1/4 of our speed (`SLOW=4`). Cheaper-but-cruder moves and paramete
 (012); better recreate decisions or exact speedups might:
 1. (013 failed: regret insertion.) Soft capacity/duration has little potential (≤ 0.8% of reinsertions
    blocked on t06/t12/t18, ~4% on t24).
-2. Exact speedups (014 done; 015 matrices in progress): O(1) duration/τ check of the "later τ" slow path via composed `x → max(x + α, β)` prefix and
+2. Exact speedups (014, 015 done; constant-factor tuning is nearly exhausted): O(1) duration/τ check of the "later τ" slow path via composed `x → max(x + α, β)` prefix and
    suffix functions per day (slow path ≈ 25% of the t24 time); incremental rebuild after an insertion (only
    the customer's days, ≈ 17%); a cache-friendly layout of the d/t matrices (13 MB on t24).
 3. Instance generator (tools/) for the judge test types we do not have locally (e.g. judge 22: urban, many

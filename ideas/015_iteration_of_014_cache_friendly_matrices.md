@@ -62,11 +62,33 @@ Keep every decision identical, but change how `D(i, j)` and `TT(i, j)` are store
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `467577c` (macro `MATRIX_LAYOUT`, default 1 = interleaved, ids unchanged), log `4f4c296`.
+- **Results:** logged run of `467577c` (search end 9.95 s):
 
 | Test | Cost X | G/X | Score | Time (s) |
 |------|-------:|----:|------:|---------:|
+| t00 (example) | 110.00 | 0.9091 | 0.751315 | 9.97 |
+| t04 | 2,536,421.96 | 0.9896 | 0.969073 | 9.97 |
+| t06 | 34,284,382.90 | 0.9800 | 0.941302 | 10.16 |
+| t12 | 25,573,814.80 | 0.9541 | 0.868526 | 10.16 |
+| t18 | 72,466,903.12 | 0.9701 | 0.912950 | 10.16 |
+| t24 | 215,219,436.62 | 0.9757 | 0.928995 | 10.16 |
 
-- **Verdict:** worked | failed | partial
+  (10.16 s = macOS launch overhead under parallel load; the solver stops at 9.95 s.)
+
+  Exactness: layouts 1 and 2, `FIXED_ITERS=3000`, stdout byte-identical to layout 0 (t00–t24, seeds 1–3).
+
+  FIXED_ITERS user time, mean of 2 repetitions (single copy / 4 concurrent copies): t24 layout 0 4.06 / 5.28,
+  layout 1 4.01 / 4.93 (−6.6%), layout 2 4.19 / 4.76 (−9.8%); t18 layout 0 3.67 / 4.30, layout 1 3.66 / 4.02
+  (−6.5%), layout 2 3.81 / 4.09.
+
+  Deciding run, seeds 26–35, layout 0 / 1 / 2: `SLOW=4` sums 3.505 / 3.506 / 3.485, `SLOW=1` 3.688 / 3.671 /
+  3.664; all per-test differences ≤ 0.8% (noise); iterations of layout 1 equal to layout 0, layout 2 +4% on
+  t24 but −4–6% on t06/t12/t18.
+
+- **Verdict:** partial. Layout 1 is exact, not slower alone and −6.5% time under cache pressure (4 copies);
+  kept as a cheap insurance for a loaded judge machine. Layout 2 (Hilbert order) is slower alone (the `pos[]`
+  indirection) and not kept. Target (−15% under pressure) missed.
 - **Lessons:**
+  - The matrices are not the main memory bottleneck on the M5; the remaining time is the fast path's own
+    work. Exact constant-factor tuning is close to exhausted: further gains need fewer evaluations.
