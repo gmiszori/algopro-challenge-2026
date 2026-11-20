@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""Submit src/utvonal.cpp to the judge (CMS) and report the result. Standard library only.
+
+Usage:
+  tools/submit.py            submit the committed HEAD version, wait for the result, print it
+  tools/submit.py --dry-run  run the safety checks and log in, but do not submit
+  tools/submit.py --status   print the result of the latest submission on the judge (no submit)
+
+Credentials come from the environment: ALGOPRO_USER, ALGOPRO_PASSWORD (never store them in the repo).
+
+Safety checks before a submission (the last submission decides qualification, rules 5.4 and 6.1):
+  - src/ and tools/ have no uncommitted changes and HEAD is pushed to origin;
+  - results/log.csv has a run of the HEAD commit in which every local test is feasible
+    (for a test logged several times, the last line counts);
+  - at least 2 minutes since our last submission (rule 5.9; also enforced by the judge).
+Policy (rule 7.1 forbids methodically exploiting the judge's answers): only submit versions that already won
+the local seed comparison; never use the judge's per-test results to choose parameters.
+Every submission is appended to results/submissions.csv.
+"""
+import csv, html.parser, http.cookiejar, json, os, re, subprocess, sys, time, urllib.parse, urllib.request, uuid
+
+BASE = "https://cms.algopro.hu/algopro-challenge-2026"
+TASK = "utvonal"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCE = os.path.join(ROOT, "src", "utvonal.cpp")
+LOG = os.path.join(ROOT, "results", "log.csv")
+SUBLOG = os.path.join(ROOT, "results", "submissions.csv")
+MIN_GAP = 125  # seconds between submissions (judge: 120)
+
+
+def die(msg):
+    print("submit: " + msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+# ---------------------------------------------------------------- safety checks
+
+def check_repo():
+    if git("status", "--porcelain", "--", "src", "tools"):
+        die("src/ or tools/ has uncommitted changes")
+    head = git("rev-parse", "HEAD")
+    if not git("branch", "-r", "--contains", head):
+        die("HEAD is not pushed")
+    short = git("rev-parse", "--short", "HEAD")
+    # the logged run must be of the code at HEAD: find the last commit that changed src/
+    code = git("log", "-1", "--format=%h", "--", "src")
+    last = {}
+    with open(LOG) as f:
+        for row in csv.DictReader(f):
+            if row["commit"] == code:
+                last[row["test"]] = row["feasible"]
+    tests = sorted(os.path.basename(p)[:-3] for p in os.listdir(os.path.join(ROOT, "task")) if re.match(r"t\d+.*\.in$", p))
+    missing = [t for t in tests if t not in last]
+    if missing:
+        die(f"no logged run of the code commit {code} for: {' '.join(missing)} (run tools/run_all.sh)")
+    bad = [t for t in tests if last[t] != "1"]
+    if bad:
+        die(f"logged run of {code} is infeasible on: {' '.join(bad)} (rerun those tests)")
+    return short, code
+
+
+def check_gap():
+    if not os.path.exists(SUBLOG):
+        return
+    with open(SUBLOG) as f:
+        rows = list(csv.DictReader(f))
+    if rows:
+        wait = MIN_GAP - (time.time() - float(rows[-1]["unix_time"]))
+        if wait > 0:
+            die(f"last submission was less than {MIN_GAP} s ago; wait {wait:.0f} s")
+
+
+# ---------------------------------------------------------------- HTTP
+
+class Session:
+    def __init__(self):
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+
+    def get(self, url):
+        with self.opener.open(url, timeout=60) as r:
+            return r.geturl(), r.read().decode("utf-8", "replace")
+
+    def post(self, url, data, headers=None):
+        req = urllib.request.Request(url, data=data, headers=headers or {})
+        with self.opener.open(req, timeout=60) as r:
+            return r.geturl(), r.read().decode("utf-8", "replace")
+
+    def xsrf(self):
+        for c in self.jar:
+            if c.name == "_xsrf":
+                return c.value
+        return None
+
+
+class Forms(html.parser.HTMLParser):
+    """Collects the forms of a page: action, enctype, hidden inputs, file inputs and select options."""
+
+    def __init__(self):
+        super().__init__()
+        self.forms, self.cur, self.select = [], None, None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "form":
+            self.cur = {"action": a.get("action", ""), "enctype": a.get("enctype", ""), "hidden": {}, "files": [],
+                        "selects": {}}
+            self.forms.append(self.cur)
+        elif self.cur is not None and tag == "input":
+            if a.get("type") == "hidden":
+                self.cur["hidden"][a.get("name")] = a.get("value", "")
+            elif a.get("type") == "file":
+                self.cur["files"].append(a.get("name"))
+        elif self.cur is not None and tag == "select":
+            self.select = a.get("name")
+            self.cur["selects"][self.select] = []
+        elif self.cur is not None and tag == "option" and self.select:
+            self.cur["selects"][self.select].append(a.get("value"))
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self.cur = None
+        elif tag == "select":
+            self.select = None
+
+
+def forms_of(page):
+    p = Forms()
+    p.feed(page)
+    return p.forms
+
+
+def login(s):
+    user, pw = os.environ.get("ALGOPRO_USER"), os.environ.get("ALGOPRO_PASSWORD")
+    if not user or not pw:
+        die("set ALGOPRO_USER and ALGOPRO_PASSWORD in the environment")
+    url, page = s.get(BASE)
+    f = [f for f in forms_of(page) if f["action"].endswith("/login")]
+    if not f:
+        return  # already logged in
+    data = dict(f[0]["hidden"])
+    data.update({"username": user, "password": pw, "next": "/algopro-challenge-2026"})
+    url, page = s.post(urllib.parse.urljoin(BASE + "/", "login"), urllib.parse.urlencode(data).encode())
+    if "login_error" in url or any(x["action"].endswith("/login") for x in forms_of(page)):
+        die("login failed")
+
+
+def submissions_page(s):
+    return s.get(f"{BASE}/tasks/{TASK}/submissions")
+
+
+def submission_ids(page):
+    return [int(x) for x in re.findall(r'data-submission="(\d+)"', page)] or \
+        [int(x) for x in re.findall(rf"/tasks/{TASK}/submissions/(\d+)", page)]
+
+
+def submit(s):
+    url, page = submissions_page(s)
+    forms = [f for f in forms_of(page) if "multipart" in f["enctype"] and f["files"]]
+    if not forms:
+        die("submit form not found on the task page")
+    form = forms[0]
+    fields = dict(form["hidden"])
+    if "language" in form["selects"]:
+        langs = [l for l in form["selects"]["language"] if l]
+        cpp = [l for l in langs if "C++20" in l] or [l for l in langs if "C++" in l]
+        if not cpp:
+            die(f"no C++ language among {langs}")
+        fields["language"] = cpp[0]
+    before = set(submission_ids(page))
+    boundary = uuid.uuid4().hex
+    body = b""
+    for k, v in fields.items():
+        body += f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+    src = open(SOURCE, "rb").read()
+    body += (f'--{boundary}\r\nContent-Disposition: form-data; name="{form["files"][0]}"; filename="utvonal.cpp"\r\n'
+             f"Content-Type: text/x-c++src\r\n\r\n").encode() + src + b"\r\n"
+    body += f"--{boundary}--\r\n".encode()
+    action = urllib.parse.urljoin(url, form["action"])
+    url, page = s.post(action, body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    new = [i for i in submission_ids(page) if i not in before]
+    if not new:
+        msg = re.findall(r'class="alert[^"]*"[^>]*>(.*?)</div>', page, re.S)
+        die("submission not accepted: " + (" ".join(re.sub(r"<[^>]+>|\s+", " ", m) for m in msg) or "unknown"))
+    return max(new), fields.get("language", "")
+
+
+class Rows(html.parser.HTMLParser):
+    """Text of every table row."""
+
+    def __init__(self):
+        super().__init__()
+        self.rows, self.row, self.cell = [], None, None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = ""
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.row is not None and self.cell is not None:
+            self.row.append(" ".join(self.cell.split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            if self.row:
+                self.rows.append(self.row)
+            self.row = None
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell += data
+
+
+def wait_result(s, sid):
+    for _ in range(120):  # up to 20 minutes
+        _, txt = s.get(f"{BASE}/tasks/{TASK}/submissions/{sid}")
+        try:
+            st = json.loads(txt)
+        except ValueError:
+            die("unexpected status answer: " + txt[:200])
+        if st.get("status") in (2, 5) or "score" in str(st.get("status_text", "")).lower():
+            return st
+        time.sleep(10)
+    die(f"submission {sid}: no result after 20 minutes")
+
+
+def details(s, sid):
+    _, page = s.get(f"{BASE}/tasks/{TASK}/submissions/{sid}/details")
+    p = Rows()
+    p.feed(page)
+    return p.rows
+
+
+def report(s, sid):
+    st = wait_result(s, sid)
+    score = st.get("public_score", st.get("score"))
+    print(f"submission {sid}: {st.get('status_text', '')} score {score}")
+    for row in details(s, sid):
+        print("  " + " | ".join(row))
+    return st, score
+
+
+def main():
+    args = sys.argv[1:]
+    s = Session()
+    if "--status" in args:
+        login(s)
+        ids = submission_ids(submissions_page(s)[1])
+        if not ids:
+            die("no submissions yet")
+        report(s, max(ids))
+        return
+    short, code = check_repo()
+    check_gap()
+    login(s)
+    if "--dry-run" in args:
+        print(f"dry run: checks passed for code commit {code} (HEAD {short}), login ok")
+        return
+    sid, lang = submit(s)
+    now = time.time()
+    new = not os.path.exists(SUBLOG)
+    with open(SUBLOG, "a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["timestamp", "unix_time", "commit", "submission", "language", "score"])
+        w.writerow([time.strftime("%Y-%m-%dT%H:%M:%S"), f"{now:.0f}", code, sid, lang, ""])
+    print(f"submitted code commit {code} as submission {sid} ({lang})")
+    st, score = report(s, sid)
+    with open(SUBLOG) as f:
+        rows = list(csv.reader(f))
+    rows[-1][-1] = str(score)
+    with open(SUBLOG, "w", newline="") as f:
+        csv.writer(f).writerows(rows)
+
+
+if __name__ == "__main__":
+    main()
