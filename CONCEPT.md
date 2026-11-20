@@ -277,7 +277,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 016 | [Code review and cleanup](ideas/016_iteration_of_015_code_cleanup.md) | worked | Dead code of 008/009/012/013/015 removed (1592 → 1229 lines), decision-identical, same speed; P read as double |
 | 017 | [Instance generator for the missing test types](ideas/017_iteration_of_016_instance_generator.md) | worked | `tools/gen.py` + 8-instance suite (`gen/`); big generated types lose 2–5% at `SLOW=4`; many windows → 41% duration-bound car-days |
 | 018 | [Day-aware relatedness](ideas/018_iteration_of_016_day_related_ruin.md) | failed | Fresh seeds: g23 (rural, rare) −1.2%, others noise; −5–25% iterations; local sum ±; reverted |
-| 019 | [Time-window relatedness](ideas/019_iteration_of_016_time_window_relatedness.md) | in progress | Shaw-type ruin by place + window |
+| 019 | [Time-window relatedness](ideas/019_iteration_of_016_time_window_relatedness.md) | failed | Screening: worse on the targets g20/g22 (up to +1.5%, t = +3.6); reverted |
 | 020 | [Early reject of a doomed recreate](ideas/020_iteration_of_016_early_reject.md) | partial | Iterations ×1.03–1.29 but no measurable cost change (t24 +0.1/+0.4%, wrong aborts at tariff switches); reverted |
 | 021 | [Giant tour + optimal split start](ideas/021_iteration_of_016_giant_tour_split_start.md) | partial | Split start: t18 −2.3% (t = −3.8), start cost −18%; useless for K = N (too many routes) |
 | 022 | [Split start only for K < N](ideas/022_iteration_of_021_split_start_k_limited.md) | worked | K = N identical; t18 −2.5% / −1.6%, g21 −2.4% (`SLOW=4`); judge 91.62 → **92.15** |

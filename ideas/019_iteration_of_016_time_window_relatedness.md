@@ -44,3 +44,25 @@ Screening: g22 and g20 −1% or better at `SLOW=4` and `SLOW=1`; local tests neu
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `ecb21ae` (macros `TWREL_P`, `TW_LAMBDA`, default off; `nbrTW` built only when `TWREL_P > 0`),
+  reverted afterwards. No logged run.
+- **Results:** default decision-identical (15/15 `cmp`). λ = median depot speed × `TW_LAMBDA`: 20.6 m/s on
+  t24, 13.5 m/s on g22. Screening by the new protocol (`SLOW=4` only, seeds 136–150; 018 was reverted, so the
+  018 interplay of the notes did not apply), paired change vs default ± se (t), iteration ratio:
+
+| Test | (0.5, 0.3) | (0.5, 1) | (1, 0.3) |
+|---|---|---|---|
+| g20 | +0.77 ± 0.27 (+2.9) ×0.96 | +0.42 ± 0.34 (+1.2) ×0.94 | +0.15 ± 0.24 (+0.6) ×0.98 |
+| g22 | +0.41 ± 0.52 (+0.8) ×0.98 | +1.55 ± 0.64 (+2.4) ×0.98 | +1.54 ± 0.43 (+3.6) ×0.93 |
+| t12 | −0.23 ± 0.35 (−0.7) | +0.47 ± 0.58 (+0.8) | +0.48 ± 0.38 (+1.2) |
+| t18 | +0.17 ± 0.55 (+0.3) | +0.62 ± 0.69 (+0.9) | +0.24 ± 0.50 (+0.5) |
+| t24 | +0.59 ± 0.67 (+0.9) | +0.49 ± 0.54 (+0.9) | +0.69 ± 0.35 (+2.0) |
+
+- **Verdict:** failed (worse on the target instances g20/g22 with t up to +3.6; dropped after the screening,
+  no confirmation, per the early-stop rule).
+- **Lessons:**
+  - Time-window relatedness does not help the many-window type: removing customers with similar windows
+    together does not lead the greedy recreate to time-coherent routes; the geographic related ruin is better.
+  - The analysis "waiting + duration-bound → group by time" (017) did not translate into a ruin operator;
+    if the waiting is the problem, it has to be attacked in the insertion/acceptance (or it is inherent).
