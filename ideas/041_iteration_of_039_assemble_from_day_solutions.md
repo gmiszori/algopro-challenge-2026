@@ -57,7 +57,7 @@ every day) probably no gain, as the many multi-day customers conflict.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** `COMMIT` (`INIT_REPAIR`, non-EVAL; `tools/assemble_days.py`), solver part reverted in `REVERT`.
+- **Commit:** `711f9be` (`INIT_REPAIR`, non-EVAL; `tools/assemble_days.py`), solver part reverted in `9125c35`.
 - **Results:** t12, day solutions of 039: 7 slots; 85 of the 106 multi-day customers are in different cars on
   different days. Assembled start after repair: 8 routes, 50,473,306 (7 customers re-inserted). R&R from it
   (seed 1, 10 s): **25,273,623, 190 car-days**: the same basin as every insertion start (25.2–25.7M, 190).
