@@ -888,6 +888,15 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
+// Time-window relatedness (idea 019): nbrTW[i] = the NBR customers minimising d[i][j] + d[j][i] +
+// lambda * (|a_i - a_j| + |b_i - b_j|); lambda = TW_LAMBDA * the median depot speed (m/s). Built only if TWREL_P > 0.
+#ifndef TWREL_P
+#define TWREL_P 0.0
+#endif
+#ifndef TW_LAMBDA
+#define TW_LAMBDA 1.0
+#endif
+static vector<vector<int>> nbrTW;
 
 static void buildNeighbors() {
     nbr.assign(N + 1, {});
@@ -899,6 +908,22 @@ static void buildNeighbors() {
         int L = min(NBR, (int)v.size());
         partial_sort(v.begin(), v.begin() + L, v.end());
         for (int k = 0; k < L; k++) nbr[i].push_back(v[k].second);
+    }
+    if (TWREL_P > 0) {  // idea 019
+        vector<double> sp;
+        for (int i = 1; i <= N; i++) sp.push_back((double)D(0, i) / max(1, TT(0, i)));
+        nth_element(sp.begin(), sp.begin() + sp.size() / 2, sp.end());
+        double lam = TW_LAMBDA * sp[sp.size() / 2];
+        DBG("idea 019: lambda = %.4f (median depot speed %.4f m/s)\n", lam, sp[sp.size() / 2]);
+        nbrTW.assign(N + 1, {});
+        for (int i = 1; i <= N; i++) {
+            vector<pair<long long, int>> w;
+            for (int j = 1; j <= N; j++)
+                if (j != i) w.push_back({(long long)(D(i, j) + D(j, i)) + llround(lam * (abs(A[i] - A[j]) + abs(B[i] - B[j]))), j});
+            int L = min(NBR, (int)w.size());
+            partial_sort(w.begin(), w.begin() + L, w.end());
+            for (int k = 0; k < L; k++) nbrTW[i].push_back(w[k].second);
+        }
     }
 }
 
@@ -948,8 +973,9 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
     double u = urand();
     if (u < 0.40) {  // related: seed + nearest neighbours
         int s = 1 + irand(N);
+        const vector<int> &lst = (TWREL_P > 0 && urand() < TWREL_P) ? nbrTW[s] : nbr[s];  // idea 019
         take(s);
-        for (int j : nbr[s]) {
+        for (int j : lst) {
             if ((int)removed.size() >= k) break;
             if (urand() < 0.7) take(j);
         }
