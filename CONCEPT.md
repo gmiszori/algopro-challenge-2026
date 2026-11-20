@@ -134,7 +134,7 @@ Single tools:
 | t18 | 275,368,875 | 0.2553 | 0.0166 | 001 / e52945a |
 | t24 | 2,707,587,470 | 0.0776 | 0.0005 | 001 / e52945a |
 
-Local sum: 0.4281 / 5. Best judge (preliminary) score: – (not submitted yet)
+Local sum: 0.4281 / 5. Best judge (preliminary) score: **3.91 / 100** (idea 001, e52945a). Leaderboard best on 2026-11-20: 59 / 100.
 
 ## 7. Ideas index
 

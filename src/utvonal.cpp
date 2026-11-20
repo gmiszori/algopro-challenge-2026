@@ -115,52 +115,60 @@ static void readInput() {
 // ---------------------------------------------------------------- route evaluator
 
 static const double INF = 1e30;
+static const long long NEG = LLONG_MIN / 4;
 
-// Cost of one route on one day, given the customers active that day in visiting order.
-// Returns INF if a hard constraint (duration or capacity) is violated, 0 if the list is empty.
-static double dayCost(int tau, const int *seq, int len, int q) {
-    if (len == 0) return 0.0;
+// Pass 1 of a day evaluation, independent of tau. With waiting, the return time is max(tau + Dq, Eq):
+// every leg is x -> max(x + t, a) + V, and compositions keep this form. Checks capacity and Dq <= M.
+// Returns false if the day is infeasible for every tau; otherwise sets Eq (NEG for an empty day).
+static bool dayPass1(const int *seq, int len, int q, long long &Eq) {
+    Eq = NEG;
+    if (len == 0) return true;
     const vector<int> &e = E[q], &f = F[q];
     long long load = 0;
-    bool urban = false;
+    for (int k = 0; k < len; k++) load += e[seq[k]];
+    if (load > C) return false;
+    long long c1 = 0, c2 = NEG;
+    int prev = 0;
     for (int k = 0; k < len; k++) {
-        load += e[seq[k]];
-        urban |= rcat[seq[k]] == 1;
+        int j = seq[k];
+        int t = TT(prev, j);
+        c1 += t;
+        c2 = max(c2 + t, (long long)A[j]) + V;
+        c1 += V;
+        load += f[j] - e[j];
+        if (load > C) return false;
+        prev = j;
     }
-    if (load > C) return INF;
+    c1 += TT(prev, 0);
+    c2 += TT(prev, 0);
+    if (c1 > M) return false;
+    Eq = c2;
+    return true;
+}
+
+// Smallest feasible tau for a day with return-time constant Eq.
+static inline long long tauLow(long long Eq) { return Eq == NEG ? T : max((long long)T, Eq - M); }
+
+// Pass 2: cost of one route on one day at departure time tau (0 for an empty day). Assumes pass 1 succeeded
+// and tau >= tauLow(Eq), so no constraint is checked here.
+static double dayCost(long long tau, const int *seq, int len, int q) {
+    if (len == 0) return 0.0;
+    bool urban = false;
     long long tm = tau, d = 0, pen = 0;
     int prev = 0;
     for (int k = 0; k < len; k++) {
         int j = seq[k];
+        urban |= rcat[j] == 1;
         tm += TT(prev, j);
         d += D(prev, j);
         if (tm < A[j]) tm = A[j];
         if (tm > B[j]) pen += (long long)W[j] * (tm - B[j]);
         tm += V;
-        load += f[j] - e[j];
-        if (load > C) return INF;
         prev = j;
     }
-    tm += TT(prev, 0);
     d += D(prev, 0);
-    if (tm - tau > M) return INF;
     int k = urban ? 1 : 0;
     return (double)S[k] + P[k] * (double)max(0LL, d - Dfree[k]) + (double)pen;
-}
-
-// Total cost of a route over all days (INF if infeasible on any day).
-static double routeCost(int tau, const vector<int> &seq) {
-    static vector<int> tmp;
-    double total = 0;
-    for (int q = 0; q < Q; q++) {
-        tmp.clear();
-        for (int c : seq)
-            if (activeMask[c] >> q & 1) tmp.push_back(c);
-        double c = dayCost(tau, tmp.data(), (int)tmp.size(), q);
-        if (c >= INF) return INF;
-        total += c;
-    }
-    return total;
 }
 
 struct Route {
@@ -168,17 +176,39 @@ struct Route {
     vector<int> seq;
 };
 
+// Optimal tau and total cost of a sequence over all days; cost INF if infeasible.
+static double routeCost(const vector<int> &seq, int &tauOut) {
+    vector<vector<int>> ds(Q);
+    for (int c : seq)
+        for (int q : daysOf[c]) ds[q].push_back(c);
+    long long tau = T;
+    for (int q = 0; q < Q; q++) {
+        long long Eq;
+        if (!dayPass1(ds[q].data(), (int)ds[q].size(), q, Eq)) return INF;
+        tau = max(tau, tauLow(Eq));
+    }
+    double total = 0;
+    for (int q = 0; q < Q; q++) total += dayCost(tau, ds[q].data(), (int)ds[q].size(), q);
+    tauOut = (int)tau;
+    return total;
+}
+
+// Cost of a solution at the given taus (used for the final report); INF if infeasible.
 static double solutionCost(const vector<Route> &routes) {
     double total = 0;
     for (auto &r : routes) {
-        double c = routeCost(r.tau, r.seq);
-        if (c >= INF) return INF;
-        total += c;
+        int tau = 0;
+        double c = routeCost(r.seq, tau);
+        if (c >= INF || tau > r.tau) return INF;
+        vector<vector<int>> ds(Q);
+        for (int x : r.seq)
+            for (int q : daysOf[x]) ds[q].push_back(x);
+        for (int q = 0; q < Q; q++) total += dayCost(r.tau, ds[q].data(), (int)ds[q].size(), q);
     }
     return total;
 }
 
-// ---------------------------------------------------------------- baseline: singletons
+// ---------------------------------------------------------------- fallback: singletons
 
 static bool singletonsFeasible() {
     if (K < N) return false;
@@ -193,145 +223,192 @@ static vector<Route> singletons() {
     return routes;
 }
 
-// ---------------------------------------------------------------- baseline: greedy insertion
+// ---------------------------------------------------------------- construction: cheapest insertion
 
-// Per-route state kept during the greedy: the customer sequence, the departure time and, for every day,
-// the sequence restricted to that day's active customers (dayseq[q]) with its cost (dcost[q]).
+// Per-route state: the sequence, for every day the subsequence of that day's active customers (dayseq[q]),
+// its return-time constant (Eq[q]) and its cost at the current tau (dcost[q]).
 struct GRoute {
-    int tau;
+    long long tau;
     vector<int> seq;
     vector<vector<int>> dayseq;
+    vector<long long> Eq;
     vector<double> dcost;
+    double total;
 };
 
-static void rebuildDays(GRoute &r) {
+// Recomputes everything from seq. Returns false if the route is infeasible.
+static bool rebuild(GRoute &r) {
     r.dayseq.assign(Q, {});
+    r.Eq.assign(Q, NEG);
     r.dcost.assign(Q, 0.0);
     for (int c : r.seq)
         for (int q : daysOf[c]) r.dayseq[q].push_back(c);
-    for (int q = 0; q < Q; q++) r.dcost[q] = dayCost(r.tau, r.dayseq[q].data(), (int)r.dayseq[q].size(), q);
-}
-
-// Inserts the customers in the given order; each one goes to the cheapest feasible (route, position, tau).
-// A new route is opened only if no existing route can take the customer and fewer than K routes exist.
-// Returns false if some customer could not be placed.
-static bool greedyInsertion(const vector<int> &order, vector<Route> &out) {
-    vector<GRoute> routes;
-    vector<int> tmp;
-    vector<int> cnt(Q);
-    for (int c : order) {
-        if (elapsed() > TIME_LIMIT) return false;
-        double bestDelta = INF;
-        int bestR = -1, bestP = -1, bestTau = 0;
-        for (int ri = 0; ri < (int)routes.size(); ri++) {
-            GRoute &r = routes[ri];
-            int m = (int)r.seq.size();
-            double oldTotal = 0;
-            for (int q = 0; q < Q; q++) oldTotal += r.dcost[q];
-            // Candidate departure times: the current one, T, and a few shifts.
-            int first = r.seq[0];
-            int cands[] = {r.tau, T, max(T, A[c] - TT(0, c)), max(T, A[first] - TT(0, first)),
-                           max(T, r.tau - 1800), r.tau + 1800};
-            int nc = 0;
-            int uniq[6];
-            for (int x : cands) {
-                bool seen = false;
-                for (int k = 0; k < nc; k++) seen |= uniq[k] == x;
-                if (!seen) uniq[nc++] = x;
-            }
-            for (int ti = 0; ti < nc; ti++) {
-                int tau = uniq[ti];
-                // Cost of the days on which c is not active (their sequences do not change).
-                double rest = 0;
-                for (int q = 0; q < Q && rest < INF; q++) {
-                    if (activeMask[c] >> q & 1) continue;
-                    rest += tau == r.tau ? r.dcost[q]
-                                         : dayCost(tau, r.dayseq[q].data(), (int)r.dayseq[q].size(), q);
-                }
-                if (rest >= INF) continue;
-                // Scan positions; cnt[q] = number of day-q customers before position p.
-                fill(cnt.begin(), cnt.end(), 0);
-                for (int p = 0; p <= m; p++) {
-                    if (p > 0)
-                        for (int q : daysOf[r.seq[p - 1]]) cnt[q]++;
-                    double total = rest;
-                    for (int q : daysOf[c]) {
-                        const vector<int> &ds = r.dayseq[q];
-                        tmp.assign(ds.begin(), ds.begin() + cnt[q]);
-                        tmp.push_back(c);
-                        tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
-                        total += dayCost(tau, tmp.data(), (int)tmp.size(), q);
-                        if (total >= INF) break;
-                    }
-                    if (total >= INF) continue;
-                    double delta = total - oldTotal;
-                    if (delta < bestDelta) {
-                        bestDelta = delta;
-                        bestR = ri;
-                        bestP = p;
-                        bestTau = tau;
-                    }
-                }
-            }
-        }
-        if (bestR < 0) {
-            if ((int)routes.size() >= K) return false;
-            GRoute r;
-            r.tau = max(T, A[c] - TT(0, c));
-            r.seq = {c};
-            rebuildDays(r);
-            bool ok = true;
-            for (double x : r.dcost) ok &= x < INF;
-            if (!ok) return false;
-            routes.push_back(move(r));
-        } else {
-            GRoute &r = routes[bestR];
-            r.seq.insert(r.seq.begin() + bestP, c);
-            r.tau = bestTau;
-            rebuildDays(r);
-        }
+    r.tau = T;
+    for (int q = 0; q < Q; q++) {
+        if (!dayPass1(r.dayseq[q].data(), (int)r.dayseq[q].size(), q, r.Eq[q])) return false;
+        r.tau = max(r.tau, tauLow(r.Eq[q]));
     }
-    out.clear();
-    for (auto &r : routes) out.push_back({r.tau, r.seq});
+    r.total = 0;
+    for (int q = 0; q < Q; q++) {
+        r.dcost[q] = dayCost(r.tau, r.dayseq[q].data(), (int)r.dayseq[q].size(), q);
+        r.total += r.dcost[q];
+    }
     return true;
 }
 
-static vector<Route> greedySolve() {
+// Inserts the customers in the given order; each one goes to the cheapest feasible position of any route.
+// If openWhenCheaper, a new singleton route is also a candidate (while fewer than K routes exist); otherwise a
+// route is opened only if the customer fits nowhere. Returns false if some customer could not be placed.
+static bool construct(const vector<int> &order, bool openWhenCheaper, vector<GRoute> &routes) {
+    routes.clear();
+    vector<int> tmp;
+    vector<int> cnt(Q);
+    vector<long long> newE(Q);
+    vector<pair<long long, double>> restMemo;  // (tau, cost of the days where c is inactive)
+    for (int c : order) {
+        if (elapsed() > TIME_LIMIT) return false;
+        double bestDelta = INF;
+        int bestR = -1, bestP = -1;
+        const vector<int> &cd = daysOf[c];
+        for (int ri = 0; ri < (int)routes.size(); ri++) {
+            GRoute &r = routes[ri];
+            int m = (int)r.seq.size();
+            // tau lower bound from the days on which c is inactive, and their cost at the current tau
+            long long tauRest = T;
+            double restCur = 0;
+            for (int q = 0; q < Q; q++) {
+                if (activeMask[c] >> q & 1) continue;
+                tauRest = max(tauRest, tauLow(r.Eq[q]));
+                restCur += r.dcost[q];
+            }
+            restMemo.clear();
+            fill(cnt.begin(), cnt.end(), 0);
+            for (int p = 0; p <= m; p++) {
+                if (p > 0)
+                    for (int q : daysOf[r.seq[p - 1]]) cnt[q]++;
+                // pass 1 on c's days
+                long long tau = tauRest;
+                bool ok = true;
+                for (size_t k = 0; k < cd.size() && ok; k++) {
+                    int q = cd[k];
+                    const vector<int> &ds = r.dayseq[q];
+                    tmp.assign(ds.begin(), ds.begin() + cnt[q]);
+                    tmp.push_back(c);
+                    tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
+                    ok = dayPass1(tmp.data(), (int)tmp.size(), q, newE[k]);
+                    if (ok) tau = max(tau, tauLow(newE[k]));
+                }
+                if (!ok) continue;
+                // cost of the other days at the new tau (tau never decreases on insertion)
+                double rest;
+                if (tau == r.tau) {
+                    rest = restCur;
+                } else {
+                    rest = -1;
+                    for (auto &pm : restMemo)
+                        if (pm.first == tau) rest = pm.second;
+                    if (rest < 0) {
+                        rest = 0;
+                        for (int q = 0; q < Q; q++)
+                            if (!(activeMask[c] >> q & 1))
+                                rest += dayCost(tau, r.dayseq[q].data(), (int)r.dayseq[q].size(), q);
+                        restMemo.push_back({tau, rest});
+                    }
+                }
+                double total = rest;
+                for (int q : cd) {
+                    const vector<int> &ds = r.dayseq[q];
+                    tmp.assign(ds.begin(), ds.begin() + cnt[q]);
+                    tmp.push_back(c);
+                    tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
+                    total += dayCost(tau, tmp.data(), (int)tmp.size(), q);
+                    if (total - r.total >= bestDelta) break;
+                }
+                double delta = total - r.total;
+                if (delta < bestDelta) {
+                    bestDelta = delta;
+                    bestR = ri;
+                    bestP = p;
+                }
+            }
+        }
+        bool canOpen = (int)routes.size() < K;
+        GRoute nr;
+        bool openOk = false;
+        if (canOpen && (openWhenCheaper || bestR < 0)) {
+            nr.seq = {c};
+            openOk = rebuild(nr) && (bestR < 0 || nr.total < bestDelta);
+        }
+        if (openOk) {
+            routes.push_back(move(nr));
+        } else if (bestR >= 0) {
+            GRoute &r = routes[bestR];
+            r.seq.insert(r.seq.begin() + bestP, c);
+            rebuild(r);
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+static double totalCost(const vector<GRoute> &routes) {
+    double t = 0;
+    for (auto &r : routes) t += r.total;
+    return t;
+}
+
+static vector<Route> toRoutes(const vector<GRoute> &routes) {
+    vector<Route> out;
+    for (auto &r : routes) out.push_back({(int)r.tau, r.seq});
+    return out;
+}
+
+// Multi-start construction until the time limit. Returns an empty vector if nothing feasible was found.
+static vector<Route> solve() {
     vector<int> base(N);
     iota(base.begin(), base.end(), 1);
     vector<vector<int>> orders;
-    // 1) by time window (a, then b)
     auto o = base;
+    sort(o.begin(), o.end(), [](int x, int y) { return TT(0, x) > TT(0, y); });  // farthest first
+    orders.push_back(o);
     sort(o.begin(), o.end(), [](int x, int y) { return make_pair(A[x], B[x]) < make_pair(A[y], B[y]); });
     orders.push_back(o);
-    // 2) by deadline (b, then a)
     sort(o.begin(), o.end(), [](int x, int y) { return make_pair(B[x], A[x]) < make_pair(B[y], A[y]); });
     orders.push_back(o);
-    // 3) by decreasing travel time from the depot
-    sort(o.begin(), o.end(), [](int x, int y) { return TT(0, x) > TT(0, y); });
-    orders.push_back(o);
+
+    mt19937 rng(12345);
     vector<Route> best;
     double bestCost = INF;
-    mt19937 rng(12345);
-    for (int attempt = 0; elapsed() < TIME_LIMIT; attempt++) {
-        if (attempt >= (int)orders.size()) {
-            if (bestCost < INF) break;  // fallback: random orders only while nothing feasible was found
-            o = base;
-            shuffle(o.begin(), o.end(), rng);
-            orders.push_back(o);
+    double lastDur = 0;
+    for (int attempt = 0;; attempt++) {
+        if (attempt > 0 && elapsed() + 1.2 * lastDur > TIME_LIMIT - 0.5) break;
+        double t0 = elapsed();
+        vector<int> order;
+        if (attempt < (int)orders.size()) {
+            order = orders[attempt];
+        } else {
+            // farthest first with multiplicative noise
+            vector<pair<double, int>> key;
+            uniform_real_distribution<double> noise(0.7, 1.3);
+            for (int i = 1; i <= N; i++) key.push_back({-TT(0, i) * noise(rng), i});
+            sort(key.begin(), key.end());
+            for (auto &kv : key) order.push_back(kv.second);
         }
-        vector<Route> sol;
-        if (!greedyInsertion(orders[attempt], sol)) {
-            DBG("greedy order %d: failed (%.2fs)\n", attempt, elapsed());
+        vector<GRoute> routes;
+        bool ok = construct(order, true, routes);
+        if (!ok && bestCost >= INF) ok = construct(order, false, routes);
+        lastDur = elapsed() - t0;
+        if (!ok) {
+            DBG("start %d: failed (%.2fs)\n", attempt, elapsed());
             continue;
         }
-        double cost = solutionCost(sol);
-        DBG("greedy order %d: %zu routes, cost %.0f (%.2fs)\n", attempt, sol.size(), cost, elapsed());
+        double cost = totalCost(routes);
+        DBG("start %d: %zu routes, cost %.0f (%.2fs)\n", attempt, routes.size(), cost, elapsed());
         if (cost < bestCost) {
             bestCost = cost;
-            best = sol;
+            best = toRoutes(routes);
         }
-        if (attempt == 0 && elapsed() > TIME_LIMIT / 3) break;  // no time for the alternatives
     }
     return best;
 }
@@ -341,16 +418,15 @@ static vector<Route> greedySolve() {
 int main() {
     readInput();
     DBG("N=%d Q=%d K=%d C=%d M=%d V=%d T=%d G=%lld (read %.2fs)\n", N, Q, K, C, M, V, T, G, elapsed());
-    vector<Route> routes;
+    vector<Route> routes = solve();
     if (singletonsFeasible()) {
+        vector<Route> s = singletons();
+        if (routes.empty() || solutionCost(s) < solutionCost(routes)) routes = s;
+    }
+    if (routes.empty()) {
+        DBG("no feasible solution found, writing singletons\n");
         routes = singletons();
-    } else {
-        routes = greedySolve();
-        if (routes.empty()) {
-            DBG("no feasible solution found, writing singletons\n");
-            routes = singletons();
-            if ((int)routes.size() > K) routes.resize(K);  // invalid anyway; keep the format right
-        }
+        if ((int)routes.size() > K) routes.resize(K);  // invalid anyway; keep the format right
     }
     double cost = solutionCost(routes);
     DBG("routes=%zu cost=%.0f G/X=%.4f score=%.6f time=%.2fs\n", routes.size(), cost, (double)G / cost,
