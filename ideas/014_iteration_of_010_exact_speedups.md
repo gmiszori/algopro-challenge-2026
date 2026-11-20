@@ -111,11 +111,39 @@ t18, t24, and t04) must hold exactly, and the relevant `CHECK_*` build must run 
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** A `1899ec5`, B `aac5224`, C `cc00b69`, log `d2aa11e`.
+- **Results:** logged run of `cc00b69`:
 
 | Test | Cost X | G/X | Score | Time (s) |
 |------|-------:|----:|------:|---------:|
+| t00 (example) | 110.00 | 0.9091 | 0.751315 | 8.52 |
+| t04 | 2,536,421.96 | 0.9896 | 0.969073 | 8.52 |
+| t06 | 34,374,223.18 | 0.9775 | 0.933940 | 8.68 |
+| t12 | 25,629,538.81 | 0.9520 | 0.862873 | 8.68 |
+| t18 | 72,102,342.89 | 0.9750 | 0.926868 | 8.68 |
+| t24 | 212,905,735.13 | 0.9864 | 0.959612 | 8.69 |
 
-- **Verdict:** worked | failed | partial
+  Sum 4.6524. Exactness: after each of A, B, C the stdout of all `FIXED_ITERS=3000` runs (t04–t24, seeds 1–3) is
+  byte-identical to the baseline; `CHECK_FAST` (O(1) Eq vs `dayPass1`, later-τ cost vs `build` + `dayCost`),
+  `CHECK_PRUNE`, `CHECK_REBUILD` (every array vs a full rebuild): no abort on all 6 tests.
+
+  FIXED_ITERS user time, baseline → final: t24 (15k) 5.33 → 4.02 s (×0.75; B 5.45 → 4.43, C → 4.04), t18 (30k)
+  ×0.86, t12 ×0.91, t06 ×0.985. Iterations (deciding run, `SLOW=1`): t06 ×0.99, t12 ×1.09, t18 ×1.13, t24 ×1.29.
+
+  Deciding run, seeds 16–25, base → 014: `SLOW=4` t06 +0.03%, t12 +0.81%, t18 −1.44%, t24 −0.22% (sum 3.474 →
+  3.495); `SLOW=1` t06 0.00%, t12 +0.49%, t18 −0.69%, t24 −0.17% (sum 3.619 → 3.629).
+
+  Profile after 014 (t24): `bestInsertImpl` (fast path, inlined) 59%, `simulateDay` 12%, memmove (route copies
+  in `touch`/undo) 10%; `dayPass1`/`dayCost`/`build` in the slow path are gone, `rebuild` 606 → 86 samples.
+
+  **Confirmation for submission** (main chat; 014 + search end 9.5 s, commit `b2739b7`, vs the submitted 007,
+  fresh seeds 36–45, t18/t24 also 46–55): `SLOW=4` t06 +0.01%, t12 −0.1%, t18 −0.4% (20 seeds), t24 −1.15%
+  (20 seeds); `SLOW=1` t06 +0.05%, t12 −0.2%, t18 +0.2%, t24 −1.2%, sum 3.616 → 3.646. Submitted: judge
+  **90.68** (007: 89.16).
+
+- **Verdict:** worked (exact; ×1.29 iterations on t24, ×1.13 on t18), smaller than predicted (×1.5).
 - **Lessons:**
+  - The (α, β) composition makes the later-τ check O(1) and removes all re-simulation from the insertion
+    search; the fast path itself (≈ 60%) is now the bulk of the time.
+  - Decision-identical speedups show up only on t24 in cost (−0.2% alone, −1.2% together with 010 and the
+    longer search); t06/t12 are not iteration-bound at all.

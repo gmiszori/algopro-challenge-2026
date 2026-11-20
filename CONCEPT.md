@@ -188,26 +188,26 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-Current version: idea 010 (`742b76f`; same behaviour at `c43c0c0`, where 011 is a macro left at its default):
-the decisions of 007 (008/009 are macros switched off), with exact faster pruning (t24 iterations ×1.2–1.56).
-The table below is still the 007 measurement. The submitted version is 007 (judge 89.16). Single runs vary by about ±2% on the big tests, so the mean over seeds
-(`tools/compare.sh`, 5 seeds) is the fairer number.
+Current and submitted version: `b2739b7` = the decisions of 007 (008/009/011/012/013 are macros switched off)
+with the exact speedups of 010 and 014, and the search ending at 9.5 s (was 8.5 s; the user's decision, 0.5 s
+headroom). Logged run (`016t`, single seed 12345): t04 2,536,421.96 / t06 34,368,673 / t12 25,704,697 / t18
+72,538,603 / t24 211,301,002, sum 4.6507. Single runs vary by ±2–3% on the big tests: compare seed means
+(`tools/compare.sh`, 10+ fresh seeds, at `SLOW=4` and `SLOW=1`).
 
-| Test | Cost X (logged run) | G/X | Score | Mean cost over 5 seeds |
-|------|-------:|----:|------:|------:|
-| t04 | 2,536,422 | 0.9896 | 0.9691 | 2,536,422 |
-| t06 | 34,351,493 | 0.9781 | 0.9358 | 34,354,519 |
-| t12 | 25,577,320 | 0.9540 | 0.8682 | 25,512,686 |
-| t18 | 71,193,087 | 0.9875 | 0.9628 | 72,608,632 |
-| t24 | 213,862,751 | 0.9819 | 0.9468 | 216,249,191 |
+Seed means of `b2739b7` (seeds 36–45; t18/t24 36–55 at `SLOW=4`):
 
-Local sum (logged run): 4.6827 / 5 (006: 4.5930).
-Best judge (preliminary) score: **89.16 / 100** (submission of idea 007, 2026-11-20; earlier: 006 88.16,
-005 82.64, 003 80.40, 002 41.23, 001 3.91).
+| Test | `SLOW=1` | `SLOW=4` |
+|------|------:|------:|
+| t06 | 34.38M | 34.45M |
+| t12 | 25.50M | 25.66M |
+| t18 | 72.64M | 73.50M |
+| t24 | 215.28M | 221.82M |
 
-Leaderboard on 2026-11-20 15:36: 1. Brandschott 90.35, **2. us (team "Claude") 89.16**, 3. Szilágyi Balázs
-88.08, 4. ' OR TRUE 85.2, 5. Ship Happens 84.82, 6. Boliednador 74.81, 7. Vibe Routing 35.66,
-8. jaffa_engineering 28.99.
+Judge (preliminary) scores: **90.68** (`b2739b7`, 2026-11-20 17:20, `results/judge/b2739b7.txt`); earlier 007
+89.16, 006 88.16, 005 82.64, 003 80.40, 002 41.23, 001 3.91.
+
+Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Balázs 93.79, 2. Brandschott 92.81,
+3. Lazy Ducks 92.06, **4. us 89.16**, 5. ' OR TRUE 88.11, 6. Ship Happens 84.82.
 
 ## 7. Ideas index
 
@@ -226,6 +226,8 @@ Leaderboard on 2026-11-20 15:36: 1. Brandschott 90.35, **2. us (team "Claude") 8
 | 011 | [Short construction phase](ideas/011_iteration_of_010_short_construction.md) | failed | +10% iterations, no measurable effect on fresh seeds (sum −0.007); default kept |
 | 012 | [Judge-speed emulation, granular insertion](ideas/012_iteration_of_010_granular_insertion.md) | failed | `SLOW` emulation kept (reproduces the judge's t24); granular insertion ×1.45 iterations but t24 +1.7% at `SLOW=4`; off |
 | 013 | [Regret insertion](ideas/013_iteration_of_010_regret_insertion.md) | failed | ×2.2–3.3 time per iteration, worse at both speeds (t24 +2%); off |
+| 014 | [Exact speedups (flat days, O(1) later-τ, incremental insert)](ideas/014_iteration_of_010_exact_speedups.md) | worked | Bit-identical; t24 ×1.29, t18 ×1.13 iterations; with the 9.5 s search end judge 89.16 → 90.68 |
+| 015 | [Cache-friendly matrices](ideas/015_iteration_of_014_cache_friendly_matrices.md) | proposed | |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -234,7 +236,7 @@ which run at ~1/4 of our speed (`SLOW=4`). Cheaper-but-cruder moves and paramete
 (012); better recreate decisions or exact speedups might:
 1. (013 failed: regret insertion.) Soft capacity/duration has little potential (≤ 0.8% of reinsertions
    blocked on t06/t12/t18, ~4% on t24).
-2. Exact speedups (014): O(1) duration/τ check of the "later τ" slow path via composed `x → max(x + α, β)` prefix and
+2. Exact speedups (014 done; 015 matrices in progress): O(1) duration/τ check of the "later τ" slow path via composed `x → max(x + α, β)` prefix and
    suffix functions per day (slow path ≈ 25% of the t24 time); incremental rebuild after an insertion (only
    the customer's days, ≈ 17%); a cache-friendly layout of the d/t matrices (13 MB on t24).
 3. Instance generator (tools/) for the judge test types we do not have locally (e.g. judge 22: urban, many
@@ -309,4 +311,10 @@ _(Short, cumulative lessons; details live in the idea files.)_
   ≈ P · max(Dfree, D): on K = N tests the fleet size is almost free and **total km is the objective**. t24
   (logged 012off run): fees 101.2M, km 114.6M, lateness 0.8M, unused allowance 0.3M; 28 routes of 24–68
   customers run every day, many duration-bound on 5–23 days, others leave at T and wait 2–5 h a day.
+- (after 013) Intra-route 2-opt/or-opt (1–3 blocks) on final solutions gains only 0.002–0.018%: the order
+  within a route is already optimal; the gaps are in the assignment of customers to routes and in speed.
+- (judge, `b2739b7`) The judge's speed varies between submissions: same code and seed, local vs judge t24
+  211.3M vs 210.7M this time (007: 213.9M vs 225.0M). `SLOW=4` is the pessimistic case, not a constant;
+  evaluate at both speeds. Single judge results on big tests vary by ±3–6% (chaotic trajectories): never read
+  per-test judge changes as effects of an idea.
 
