@@ -259,77 +259,99 @@ static bool rebuild(GRoute &r) {
 // Inserts the customers in the given order; each one goes to the cheapest feasible position of any route.
 // If openWhenCheaper, a new singleton route is also a candidate (while fewer than K routes exist); otherwise a
 // route is opened only if the customer fits nowhere. Returns false if some customer could not be placed.
+// Cheapest insertion of customer c into route r. Returns the cost increase (INF if no feasible position or
+// nothing below `bound`) and the position in bestP.
+static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP) {
+    static vector<int> tmp, cnt;
+    static vector<long long> newE;
+    static vector<pair<long long, double>> restMemo;  // (tau, cost of the days where c is inactive)
+    cnt.assign(Q, 0);
+    newE.resize(Q);
+    restMemo.clear();
+    const vector<int> &cd = daysOf[c];
+    int m = (int)r.seq.size();
+    double best = INF;
+    bestP = -1;
+    // tau lower bound from the days on which c is inactive, and their cost at the current tau
+    long long tauRest = T;
+    double restCur = 0;
+    for (int q = 0; q < Q; q++) {
+        if (activeMask[c] >> q & 1) continue;
+        tauRest = max(tauRest, tauLow(r.Eq[q]));
+        restCur += r.dcost[q];
+    }
+    for (int p = 0; p <= m; p++) {
+        if (p > 0)
+            for (int q : daysOf[r.seq[p - 1]]) cnt[q]++;
+        double lim = min(bound, best);
+        // pass 1 on c's days
+        long long tau = tauRest;
+        bool ok = true;
+        for (size_t k = 0; k < cd.size() && ok; k++) {
+            int q = cd[k];
+            const vector<int> &ds = r.dayseq[q];
+            tmp.assign(ds.begin(), ds.begin() + cnt[q]);
+            tmp.push_back(c);
+            tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
+            ok = dayPass1(tmp.data(), (int)tmp.size(), q, newE[k]);
+            if (ok) tau = max(tau, tauLow(newE[k]));
+        }
+        if (!ok) continue;
+        // cost of the other days at the new tau (tau never decreases on insertion)
+        double rest;
+        if (tau == r.tau) {
+            rest = restCur;
+        } else {
+            rest = -1;
+            for (auto &pm : restMemo)
+                if (pm.first == tau) rest = pm.second;
+            if (rest < 0) {
+                rest = 0;
+                for (int q = 0; q < Q; q++)
+                    if (!(activeMask[c] >> q & 1))
+                        rest += dayCost(tau, r.dayseq[q].data(), (int)r.dayseq[q].size(), q);
+                restMemo.push_back({tau, rest});
+            }
+        }
+        double total = rest;
+        bool pruned = false;
+        for (int q : cd) {
+            const vector<int> &ds = r.dayseq[q];
+            tmp.assign(ds.begin(), ds.begin() + cnt[q]);
+            tmp.push_back(c);
+            tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
+            total += dayCost(tau, tmp.data(), (int)tmp.size(), q);
+            if (total - r.total >= lim) {
+                pruned = true;
+                break;
+            }
+        }
+        if (pruned) continue;
+        double delta = total - r.total;
+        if (delta < best) {
+            best = delta;
+            bestP = p;
+        }
+    }
+    return best;
+}
+
+// Inserts the customers in the given order; each one goes to the cheapest feasible position of any route.
+// If openWhenCheaper, a new singleton route is also a candidate (while fewer than K routes exist); otherwise a
+// route is opened only if the customer fits nowhere. Returns false if some customer could not be placed.
 static bool construct(const vector<int> &order, bool openWhenCheaper, vector<GRoute> &routes) {
     routes.clear();
-    vector<int> tmp;
-    vector<int> cnt(Q);
-    vector<long long> newE(Q);
-    vector<pair<long long, double>> restMemo;  // (tau, cost of the days where c is inactive)
     for (int c : order) {
         if (elapsed() > TIME_LIMIT) return false;
         double bestDelta = INF;
         int bestR = -1, bestP = -1;
-        const vector<int> &cd = daysOf[c];
         for (int ri = 0; ri < (int)routes.size(); ri++) {
-            GRoute &r = routes[ri];
-            int m = (int)r.seq.size();
-            // tau lower bound from the days on which c is inactive, and their cost at the current tau
-            long long tauRest = T;
-            double restCur = 0;
-            for (int q = 0; q < Q; q++) {
-                if (activeMask[c] >> q & 1) continue;
-                tauRest = max(tauRest, tauLow(r.Eq[q]));
-                restCur += r.dcost[q];
-            }
-            restMemo.clear();
-            fill(cnt.begin(), cnt.end(), 0);
-            for (int p = 0; p <= m; p++) {
-                if (p > 0)
-                    for (int q : daysOf[r.seq[p - 1]]) cnt[q]++;
-                // pass 1 on c's days
-                long long tau = tauRest;
-                bool ok = true;
-                for (size_t k = 0; k < cd.size() && ok; k++) {
-                    int q = cd[k];
-                    const vector<int> &ds = r.dayseq[q];
-                    tmp.assign(ds.begin(), ds.begin() + cnt[q]);
-                    tmp.push_back(c);
-                    tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
-                    ok = dayPass1(tmp.data(), (int)tmp.size(), q, newE[k]);
-                    if (ok) tau = max(tau, tauLow(newE[k]));
-                }
-                if (!ok) continue;
-                // cost of the other days at the new tau (tau never decreases on insertion)
-                double rest;
-                if (tau == r.tau) {
-                    rest = restCur;
-                } else {
-                    rest = -1;
-                    for (auto &pm : restMemo)
-                        if (pm.first == tau) rest = pm.second;
-                    if (rest < 0) {
-                        rest = 0;
-                        for (int q = 0; q < Q; q++)
-                            if (!(activeMask[c] >> q & 1))
-                                rest += dayCost(tau, r.dayseq[q].data(), (int)r.dayseq[q].size(), q);
-                        restMemo.push_back({tau, rest});
-                    }
-                }
-                double total = rest;
-                for (int q : cd) {
-                    const vector<int> &ds = r.dayseq[q];
-                    tmp.assign(ds.begin(), ds.begin() + cnt[q]);
-                    tmp.push_back(c);
-                    tmp.insert(tmp.end(), ds.begin() + cnt[q], ds.end());
-                    total += dayCost(tau, tmp.data(), (int)tmp.size(), q);
-                    if (total - r.total >= bestDelta) break;
-                }
-                double delta = total - r.total;
-                if (delta < bestDelta) {
-                    bestDelta = delta;
-                    bestR = ri;
-                    bestP = p;
-                }
+            int p;
+            double delta = bestInsertInRoute(routes[ri], c, bestDelta, p);
+            if (delta < bestDelta) {
+                bestDelta = delta;
+                bestR = ri;
+                bestP = p;
             }
         }
         bool canOpen = (int)routes.size() < K;
@@ -360,11 +382,252 @@ static double totalCost(const vector<GRoute> &routes) {
 
 static vector<Route> toRoutes(const vector<GRoute> &routes) {
     vector<Route> out;
-    for (auto &r : routes) out.push_back({(int)r.tau, r.seq});
+    for (auto &r : routes)
+        if (!r.seq.empty()) out.push_back({(int)r.tau, r.seq});
     return out;
 }
 
-// Multi-start construction until the time limit. Returns an empty vector if nothing feasible was found.
+// ---------------------------------------------------------------- improvement: ruin and recreate
+
+static mt19937 rng(12345);
+static double urand() { return uniform_real_distribution<double>(0.0, 1.0)(rng); }
+static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
+
+#ifndef TEMP_FACTOR
+#define TEMP_FACTOR 0.002  // start temperature = TEMP_FACTOR * cost / N
+#endif
+static const int NBR = 40;
+static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
+
+static void buildNeighbors() {
+    nbr.assign(N + 1, {});
+    vector<pair<int, int>> v;
+    for (int i = 1; i <= N; i++) {
+        v.clear();
+        for (int j = 1; j <= N; j++)
+            if (j != i) v.push_back({D(i, j) + D(j, i), j});
+        int L = min(NBR, (int)v.size());
+        partial_sort(v.begin(), v.begin() + L, v.end());
+        for (int k = 0; k < L; k++) nbr[i].push_back(v[k].second);
+    }
+}
+
+// Current solution of the search. Empty routes may exist during an iteration; they are removed on acceptance.
+static vector<GRoute> cur;
+static vector<int> routeOf;  // route index of each customer, -1 while removed
+static vector<int> touchedIdx;
+static vector<GRoute> touchedBak;
+static vector<char> isTouched;
+static size_t sizeBefore;
+
+static void touch(int ri) {
+    if (ri >= (int)sizeBefore || isTouched[ri]) return;
+    isTouched[ri] = 1;
+    touchedIdx.push_back(ri);
+    touchedBak.push_back(cur[ri]);
+}
+
+static void reindex() {
+    for (int ri = 0; ri < (int)cur.size(); ri++)
+        for (int c : cur[ri].seq) routeOf[c] = ri;
+}
+
+static void compact() {
+    vector<GRoute> nxt;
+    for (auto &r : cur)
+        if (!r.seq.empty()) nxt.push_back(move(r));
+    cur = move(nxt);
+    reindex();
+}
+
+static int liveRoutes() {
+    int n = 0;
+    for (auto &r : cur) n += !r.seq.empty();
+    return n;
+}
+
+// Picks the customers to remove (they are only marked here).
+static void ruin(vector<int> &removed, vector<char> &isRem) {
+    int k = 1 + irand(min(N, 20));
+    auto take = [&](int c) {
+        if (!isRem[c] && (int)removed.size() < k) {
+            isRem[c] = 1;
+            removed.push_back(c);
+        }
+    };
+    double u = urand();
+    if (u < 0.40) {  // related: seed + nearest neighbours
+        int s = 1 + irand(N);
+        take(s);
+        for (int j : nbr[s]) {
+            if ((int)removed.size() >= k) break;
+            if (urand() < 0.7) take(j);
+        }
+    } else if (u < 0.65) {  // strings around the seed and its neighbours, in up to 3 routes
+        int s = 1 + irand(N);
+        vector<int> rts = {routeOf[s]};
+        vector<int> centers = {s};
+        for (int j : nbr[s]) {
+            if ((int)rts.size() >= 3) break;
+            if (find(rts.begin(), rts.end(), routeOf[j]) == rts.end()) {
+                rts.push_back(routeOf[j]);
+                centers.push_back(j);
+            }
+        }
+        int per = max(1, k / (int)rts.size());
+        for (size_t x = 0; x < rts.size(); x++) {
+            const vector<int> &seq = cur[rts[x]].seq;
+            int m = (int)seq.size();
+            int pos = (int)(find(seq.begin(), seq.end(), centers[x]) - seq.begin());
+            int len = min(per, m);
+            int start = max(0, min(m - len, pos - irand(len)));
+            for (int i = start; i < start + len; i++) take(seq[i]);
+        }
+    } else if (u < 0.80) {  // random
+        while ((int)removed.size() < k) take(1 + irand(N));
+    } else {  // a whole route
+        int ri = irand((int)cur.size());
+        if (cur[ri].seq.size() <= 40) {
+            k = N;
+            for (int c : cur[ri].seq) take(c);
+        } else {
+            int s = 1 + irand(N);
+            take(s);
+        }
+    }
+}
+
+// Reinserts c into the cheapest place among the routes of its neighbours (all routes if none is feasible),
+// or a new route. Returns false if c fits nowhere.
+static bool reinsert(int c) {
+    static vector<int> cand;
+    static vector<int> mark;
+    if (mark.size() != cur.size() + N + 1) mark.assign(cur.size() + N + 1, -1);
+    cand.clear();
+    for (int j : nbr[c]) {
+        int ri = routeOf[j];
+        if (ri >= 0 && mark[ri] != c) {
+            mark[ri] = c;
+            cand.push_back(ri);
+        }
+        if (cand.size() >= 20) break;
+    }
+    double bestDelta = INF;
+    int bestR = -1, bestP = -1;
+    auto scan = [&](int ri) {
+        if (cur[ri].seq.empty()) return;
+        int p;
+        double delta = bestInsertInRoute(cur[ri], c, bestDelta, p);
+        if (delta < bestDelta) {
+            bestDelta = delta;
+            bestR = ri;
+            bestP = p;
+        }
+    };
+    for (int ri : cand) scan(ri);
+    if (bestR < 0)
+        for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri);
+    if (liveRoutes() < K) {
+        GRoute nr;
+        nr.seq = {c};
+        if (rebuild(nr) && nr.total < bestDelta) {
+            int slot = -1;
+            for (int ri = 0; ri < (int)cur.size() && slot < 0; ri++)
+                if (cur[ri].seq.empty()) slot = ri;
+            if (slot < 0) {
+                slot = (int)cur.size();
+                cur.push_back(GRoute());
+                if (mark.size() < cur.size() + N + 1) mark.resize(cur.size() + N + 1, -1);
+            }
+            touch(slot);
+            cur[slot] = move(nr);
+            routeOf[c] = slot;
+            return true;
+        }
+    }
+    if (bestR < 0) return false;
+    touch(bestR);
+    GRoute &r = cur[bestR];
+    r.seq.insert(r.seq.begin() + bestP, c);
+    rebuild(r);
+    routeOf[c] = bestR;
+    return true;
+}
+
+static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
+    cur = start;
+    routeOf.assign(N + 1, -1);
+    compact();
+    buildNeighbors();
+    double curCost = totalCost(cur), bestCost = curCost;
+    bestOut = toRoutes(cur);
+    double t0 = elapsed();
+    double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 / 1000;
+    vector<int> removed;
+    vector<char> isRem(N + 1, 0);
+    long long iter = 0, accepted = 0, improved = 0;
+    double temp = temp0;
+    while (true) {
+        if ((iter & 15) == 0) {
+            double now = elapsed();
+            if (now >= endTime) break;
+            double frac = (now - t0) / max(1e-9, endTime - t0);
+            temp = temp0 * pow(tempEnd / temp0, frac);
+        }
+        iter++;
+        sizeBefore = cur.size();
+        isTouched.assign(sizeBefore, 0);
+        touchedIdx.clear();
+        touchedBak.clear();
+        removed.clear();
+        ruin(removed, isRem);
+        // remove them from their routes
+        for (int c : removed) touch(routeOf[c]);
+        for (int ri : touchedIdx) {
+            GRoute &r = cur[ri];
+            vector<int> keep;
+            for (int c : r.seq)
+                if (!isRem[c]) keep.push_back(c);
+            r.seq = move(keep);
+            rebuild(r);
+        }
+        for (int c : removed) {
+            routeOf[c] = -1;
+            isRem[c] = 0;
+        }
+        // recreate
+        if (urand() < 0.5) {
+            shuffle(removed.begin(), removed.end(), rng);
+        } else {
+            sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
+        }
+        bool ok = true;
+        for (int c : removed)
+            if (!(ok = reinsert(c))) break;
+        double newCost = ok ? totalCost(cur) : INF;
+        if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
+            accepted++;
+            curCost = newCost;
+            compact();
+            if (curCost < bestCost - 1e-6) {
+                improved++;
+                bestCost = curCost;
+                bestOut = toRoutes(cur);
+            }
+        } else {  // undo
+            cur.resize(sizeBefore);
+            for (size_t x = 0; x < touchedIdx.size(); x++) cur[touchedIdx[x]] = move(touchedBak[x]);
+            for (int c : removed) routeOf[c] = -1;
+            for (int ri : touchedIdx)
+                for (int c : cur[ri].seq) routeOf[c] = ri;
+        }
+    }
+    DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
+        improved, bestCost, bestOut.size());
+}
+
+// Multi-start construction for about a second, then ruin and recreate until the time limit.
+// Returns an empty vector if nothing feasible was found.
 static vector<Route> solve() {
     vector<int> base(N);
     iota(base.begin(), base.end(), 1);
@@ -377,12 +640,13 @@ static vector<Route> solve() {
     sort(o.begin(), o.end(), [](int x, int y) { return make_pair(B[x], A[x]) < make_pair(B[y], A[y]); });
     orders.push_back(o);
 
-    mt19937 rng(12345);
-    vector<Route> best;
+    const double constructEnd = 1.0, searchEnd = TIME_LIMIT - 0.5;
+    vector<GRoute> best;
     double bestCost = INF;
     double lastDur = 0;
     for (int attempt = 0;; attempt++) {
-        if (attempt > 0 && elapsed() + 1.2 * lastDur > TIME_LIMIT - 0.5) break;
+        double limit = bestCost < INF ? constructEnd : searchEnd;
+        if (attempt > 0 && elapsed() + 1.2 * lastDur > limit) break;
         double t0 = elapsed();
         vector<int> order;
         if (attempt < (int)orders.size()) {
@@ -407,10 +671,13 @@ static vector<Route> solve() {
         DBG("start %d: %zu routes, cost %.0f (%.2fs)\n", attempt, routes.size(), cost, elapsed());
         if (cost < bestCost) {
             bestCost = cost;
-            best = toRoutes(routes);
+            best = routes;
         }
     }
-    return best;
+    if (bestCost >= INF) return {};
+    vector<Route> out;
+    ruinAndRecreate(best, searchEnd, out);
+    return out;
 }
 
 // ---------------------------------------------------------------- main
