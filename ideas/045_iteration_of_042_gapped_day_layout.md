@@ -48,6 +48,9 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Results:** `CHECK_REBUILD` + `CHECK_FAST` (`FIXED_ITERS=1500`) clean on t24, t18, g22, t12, t04;
   `same.sh` 18/18 identical. User time of `FIXED_ITERS=15000` runs (mean of 5, alternating, vs `cfd3ce2`):
   t24 3.64 → 3.36 s (**−7.7%**), t18 1.22 → 1.01 s (**−17%**), g22 6.10 → 5.64 s (**−7.5%**).
+  Logged run `045` (044 + 045, seed 12345): t04 2,536,421.96 / t06 34,383,639 / t12 25,298,765 / t18
+  70,660,683 / t24 212,550,876, sum **4.7486** (best logged sum so far). Judge (2026-11-21, `67cb2bb`): **91.72**
+  (single draw; 23 0.832, 24 0.897 low, 15 0.973, 19 0.867, 20 0.844 high).
 - **Verdict:** worked (exact, −8 to −17% time).
 - **Lessons:** the memmove of the packed layout cost more than the profile's 7% suggested on t18 (long route
   sequences with short days: every insertion moved almost the whole route). Memory traffic per insertion,
