@@ -169,19 +169,20 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-Current version: idea 005 (`f1f9e67`). Single runs vary by about ±3% on the big tests, so the mean over seeds
-(`tools/compare.sh`) is the fairer number.
+Current version: idea 006 (`98efb56`). Single runs vary by about ±2% on the big tests, so the mean over seeds
+(`tools/compare.sh`, 5 seeds) is the fairer number.
 
-| Test | Cost X (logged run) | G/X | Score | Mean cost over seeds |
+| Test | Cost X (logged run) | G/X | Score | Mean cost over 5 seeds |
 |------|-------:|----:|------:|------:|
 | t04 | 2,536,422 | 0.9896 | 0.9691 | 2,536,422 |
-| t06 | 35,639,254 | 0.9428 | 0.8380 | 34,814,787 (4 seeds) |
-| t12 | 26,004,973 | 0.9383 | 0.8260 | 26,131,766 (3 seeds) |
-| t18 | 78,820,993 | 0.8919 | 0.7095 | 78,022,286 (3 seeds) |
-| t24 | 227,460,287 | 0.9232 | 0.7869 | 229,409,389 (3 seeds) |
+| t06 | 34,284,383 | 0.9800 | 0.9413 | 34,343,968 |
+| t12 | 25,499,691 | 0.9569 | 0.8761 | 25,718,228 |
+| t18 | 73,489,107 | 0.9566 | 0.8754 | 73,750,774 |
+| t24 | 215,051,955 | 0.9765 | 0.9312 | 220,665,804 |
 
-Local sum (logged run): 4.1295 / 5. Best judge (preliminary) score: **82.64 / 100** (latest submission, made
-after idea 005; earlier: 003 80.40, 002 41.23, 001 3.91).
+Local sum (logged run): 4.5930 / 5. Best judge (preliminary) score: **82.64 / 100** (submission after idea 005;
+earlier: 003 80.40, 002 41.23, 001 3.91). Idea 006 recommended for submission on 2026-11-20 (judge score: to be
+filled in).
 
 Leaderboard on 2026-11-20 14:50: 1. Brandschott 89.96, 2. Szilágyi Balázs 88.08, 3. ' OR TRUE 85.2,
 **4. us (team "Claude") 82.64**, 5. Boliednador 74.81, 6. Ship Happens 50.7, 7. jaffa_engineering 28.99,
@@ -196,15 +197,19 @@ Leaderboard on 2026-11-20 14:50: 1. Brandschott 89.96, 2. Szilágyi Balázs 88.0
 | 003 | [Ruin and recreate with simulated annealing](ideas/003_iteration_of_002_ruin_and_recreate.md) | worked | Local sum 2.20 → 4.12, judge 41.23 → 80.40; lateness ≈ 0, t24 not converged |
 | 004 | [Faster insertion: slot cache, duplicate positions](ideas/004_iteration_of_003_fast_insertion.md) | partial | Exact; iterations ×2.4–3.3 on t12/t18 but ×1.4 on t24; cost unchanged within noise |
 | 005 | [Incremental slot evaluation with exact fallback](ideas/005_iteration_of_004_incremental_slot_eval.md) | worked | Iterations t24 ×2.8 (vs 004), t24 −3.4%; t06/t12/t18 unchanged |
+| 006 | [Calibrate the SA temperature](ideas/006_iteration_of_005_sa_temperature.md) | worked | Start temp 0.002 → 6 · cost/N; seed means −1% to −5% on every test, 5-seed score sum 3.24 → 3.52 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
-**Next candidates** (from the 005 analysis; not yet written as idea files):
-1. Day-overlap relatedness in the ruin step: remove customers together that are active on the same days
-   (a route pays its fee on every day it runs; fees are about half of the remaining cost).
-2. Retune the SA temperature (and ruin size) for the faster search of 005.
-3. Route-level moves: close or merge whole routes.
-Rationale: t06/t12/t18 no longer improve with more iterations, so the search design must change.
+**Next candidates** (after 006; not yet written as idea files):
+1. Tariff-aware moves: a route-day turns urban (small free allowance, higher P) if any urban customer is on it
+   that day. In 005's t06 solution a 582 km rural route was urban on 19 of 26 days (≈ +54k per such day vs the
+   rural tariff, ≈ 3% of t06). Ruin operator: remove the urban customers of a mostly rural route (or of an
+   urban long route-day) so that they can move to short urban routes.
+2. Route-level moves: remove whole routes of any size (today only ≤ 40 customers), split a route in two.
+   With the hot SA these can now be accepted; good t18 runs had more routes (15 vs 12).
+3. Day-overlap relatedness in the ruin step (remove customers active on the same days together).
+4. Instance generator for robustness checks beyond the 5 local tests (see the robustness rule).
 
 ## 8. What worked / what did not
 
@@ -233,3 +238,6 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (005) Exact incremental insertion: fast path at the current τ, O(1) infeasibility test via the no-wait
   duration, lower-bound pruning, incremental lateness on a later τ. `CHECK_FAST` verifies it.
 - (004/005) More iterations help t24 but not t06/t12/t18 → next gains must come from the search design.
+- (006) The SA start temperature must be of the order of route-day fees: 6 · cost/N (was 0.002 · cost/N,
+  a near-pure descent). Broad optimum (3–10), gains on every test (t24 −5%, t18 −4%), smaller seed spread.
+  Sweeps on time-bounded runs need ≥ 5 seeds.
