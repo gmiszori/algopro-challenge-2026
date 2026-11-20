@@ -1020,6 +1020,19 @@ static void openRoute(int c, GRoute &nr) {
 
 // Reinserts c into the cheapest place among the routes of its neighbours (all routes if none is feasible),
 // or a new route. Returns false if c fits nowhere.
+// Cost of the singleton route {c} (INF if infeasible). It depends on c only, so it is computed once instead of
+// building and simulating the route {c} in every reinsert (idea 042).
+static double singletonCost(int c) {
+    static vector<double> memo;
+    if (memo.empty()) memo.assign(N + 1, -1);
+    if (memo[c] < 0) {
+        GRoute nr;
+        nr.seq = {c};
+        memo[c] = rebuild(nr) ? nr.total : INF;
+    }
+    return memo[c];
+}
+
 static bool reinsert(int c) {
     static vector<int> cand;
     candRoutes(c, cand);
@@ -1038,13 +1051,12 @@ static bool reinsert(int c) {
     for (int ri : cand) scan(ri);
     if (bestR < 0)
         for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri);
-    if (liveRoutes() < K) {
+    if (liveRoutes() < K && singletonCost(c) < bestDelta) {
         GRoute nr;
         nr.seq = {c};
-        if (rebuild(nr) && nr.total < bestDelta) {
-            openRoute(c, nr);
-            return true;
-        }
+        rebuild(nr);
+        openRoute(c, nr);
+        return true;
     }
     if (bestR < 0) return false;
     touch(bestR);
