@@ -96,11 +96,51 @@ Two parts:
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `ecfbd02` (SLOW emulation, kept), `d531ba5` (macro `GRAN`, default 0 = the 010 behaviour; GRAN
+  not kept). Logged run of `d531ba5` with GRAN off: idea `012off` (first run of the parallel `run_all.sh`,
+  commit `48f677d`).
+- **Results:** logged run (GRAN off, same behaviour as 010):
 
 | Test | Cost X | G/X | Score | Time (s) |
 |------|-------:|----:|------:|---------:|
+| t00 (example) | 110.00 | 0.9091 | 0.751315 | 8.52 |
+| t04 | 2,536,421.96 | 0.9896 | 0.969073 | 8.52 |
+| t06 | 34,402,599.09 | 0.9767 | 0.931631 | 8.58 |
+| t12 | 25,276,770.53 | 0.9653 | 0.899507 | 8.58 |
+| t18 | 72,128,134.18 | 0.9747 | 0.925874 | 8.58 |
+| t24 | 216,650,704.54 | 0.9693 | 0.910705 | 8.58 |
 
-- **Verdict:** worked | failed | partial
+  Exactness: GRAN 0 with `FIXED_ITERS=3000`, seeds 1–3: costs identical to the SLOW commit on t06, t12, t18,
+  t24 (e.g. t24 223,918,714 / 228,564,982 / 220,551,785). `CHECK_PRUNE` + `CHECK_FAST` with GRAN 8/16: no
+  abort; GRAN outputs feasible.
+
+  Selection run, seeds 1–5 (mean cost / mean score; sum over t06, t12, t18, t24):
+
+| Config | SLOW | t06 | t12 | t18 | t24 | Sum |
+|---|--:|--:|--:|--:|--:|--:|
+| GRAN 0 | 4 | 34.36M | 25.72M | 73.92M | 225.79M | 3.457 |
+| GRAN 16 | 4 | 34.43M | 25.63M | 74.01M | 227.99M | 3.433 |
+| GRAN 8 | 4 | 34.47M | 25.60M | 76.50M | 233.72M | 3.297 |
+| GRAN 0 | 1 | 34.40M | 25.77M | 72.86M | 217.42M | 3.583 |
+| GRAN 16 | 1 | 34.35M | 25.43M | 72.07M | 218.55M | 3.634 |
+| GRAN 8 | 1 | 34.38M | 25.62M | 74.16M | 226.62M | 3.447 |
+
+  Deciding run, seeds 6–15, GRAN 0 → 16: `SLOW=4` t06 34.43M → 34.47M, t12 25.61M → 25.54M, t18 73.68M →
+  74.25M, t24 222.92M → 226.83M (+1.7%), sum 3.501 → 3.442 (−0.059). `SLOW=1` t18 72.84M → 73.62M, t24 217.30M
+  → 219.23M (+0.9%), sum 3.622 → 3.572. Iterations with GRAN 16: t24 ×1.41–1.45, t18 ×1.2, t06/t12 ×1.1–1.2.
+  At `SLOW=4` the baseline does ~4.2–4.8k iterations on t24 (18–19k at `SLOW=1`).
+
+  Follow-up screening by the main chat (`SLOW=4`, seeds 1–5, GRAN off): TEMP_FACTOR 6 / 3 / 1.5: sum 3.457 /
+  3.419 / 3.421 (t24 225.8M / 227.3M / 224.9M, t18 73.8M / 74.2M / 75.1M); RUIN_MAX 40 / 20 / 10: sum 3.457 /
+  3.373 / 3.280 (t24 225.8M / 228.9M / 231.4M) although the iterations rise ×1.6 / ×2.4. An `O3,unroll-loops`
+  pragma: same fixed-iteration time and cost.
+
+- **Verdict:** failed (granular insertion); the SLOW emulation worked and stays as the evaluation tool.
+  `SLOW=4` reproduces the judge's t24 cost (225.0M for 007): baseline 222.9–225.8M.
 - **Lessons:**
+  - Restricting insertion positions to geographic neighbours loses good positions: a position next to a
+    neighbour in the full sequence is next to it only on the days both are active. ×1.45 iterations did not
+    make up for it, at either speed.
+  - Even on the slow judge, big ruins win over cheap iterations (RUIN_MAX 40 beats 20 and 10), and the SA
+    temperature is flat. Quality per iteration counts more than iterations: the next gains have to come from
+    better recreate decisions or from exact speedups, not from cheaper, cruder moves or parameter tuning.
