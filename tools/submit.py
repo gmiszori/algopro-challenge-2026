@@ -18,7 +18,7 @@ Policy (rule 7.1 forbids methodically exploiting the judge's answers): only subm
 the local seed comparison; never use the judge's per-test results to choose parameters.
 Every submission is appended to results/submissions.csv.
 """
-import csv, html.parser, http.cookiejar, json, os, re, subprocess, sys, time, urllib.parse, urllib.request, uuid
+import csv, html.parser, http.client, http.cookiejar, json, os, re, subprocess, sys, time, urllib.parse, urllib.request, uuid
 
 BASE = "https://cms.algopro.hu/algopro-challenge-2026"
 TASK = "utvonal"
@@ -84,8 +84,14 @@ class Session:
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
 
     def get(self, url):
-        with self.opener.open(url, timeout=60) as r:
-            return r.geturl(), r.read().decode("utf-8", "replace")
+        for attempt in range(3):
+            with self.opener.open(url, timeout=60) as r:
+                try:
+                    return r.geturl(), r.read().decode("utf-8", "replace")
+                except http.client.IncompleteRead as e:  # the server sometimes cuts the body short
+                    if attempt == 2:
+                        return r.geturl(), e.partial.decode("utf-8", "replace")
+            time.sleep(2)
 
     def post(self, url, data, headers=None):
         req = urllib.request.Request(url, data=data, headers=headers or {})
@@ -169,8 +175,8 @@ def submissions_page(s):
 
 
 def submission_ids(page):
-    return [int(x) for x in re.findall(r'data-submission="(\d+)"', page)] or \
-        [int(x) for x in re.findall(rf"/tasks/{TASK}/submissions/(\d+)", page)]
+    """Submission ids in page order, newest first (the ids themselves are random, not sequential)."""
+    return re.findall(r'data-submission="(\d+)"', page)
 
 
 def submit(s):
@@ -201,7 +207,7 @@ def submit(s):
     if not new:
         msg = re.findall(r'class="alert[^"]*"[^>]*>(.*?)</div>', page, re.S)
         die("submission not accepted: " + (" ".join(re.sub(r"<[^>]+>|\s+", " ", m) for m in msg) or "unknown"))
-    return max(new), fields.get("language", "")
+    return new[0], fields.get("language", "")
 
 
 class Rows(html.parser.HTMLParser):
@@ -251,12 +257,27 @@ def details(s, sid):
     return p.rows
 
 
-def report(s, sid):
+def report(s, sid, save=None):
+    """Prints the total and one line per judge test (cost, target G, G/X, score, time); optionally saves it."""
     st = wait_result(s, sid)
     score = st.get("public_score", st.get("score"))
-    print(f"submission {sid}: {st.get('status_text', '')} score {score}")
+    lines = [f"submission {sid}: {st.get('status_text', '')} score {score}",
+             "test            cost          target     G/X   score   time"]
+    k = 0
     for row in details(s, sid):
-        print("  " + " | ".join(row))
+        m = re.search(r"cost=([\d.]+) target=([\d.]+)", " ".join(row))
+        if m:
+            x, g = float(m.group(1)), float(m.group(2))
+            tm = row[3] if len(row) > 3 else ""
+            lines.append(f"{k:4d} {x:15.2f} {g:15.2f} {g / x:7.4f} {min(1, (g / x) ** 3):7.4f}   {tm}")
+            k += 1
+        elif row and not row[0].startswith("#"):
+            lines.append("  " + " | ".join(row))
+    print("\n".join(lines))
+    if save:
+        os.makedirs(os.path.dirname(save), exist_ok=True)
+        with open(save, "w") as f:
+            f.write("\n".join(lines) + "\n")
     return st, score
 
 
@@ -268,7 +289,7 @@ def main():
         ids = submission_ids(submissions_page(s)[1])
         if not ids:
             die("no submissions yet")
-        report(s, max(ids))
+        report(s, ids[0])
         return
     short, code = check_repo()
     check_gap()
@@ -285,7 +306,7 @@ def main():
             w.writerow(["timestamp", "unix_time", "commit", "submission", "language", "score"])
         w.writerow([time.strftime("%Y-%m-%dT%H:%M:%S"), f"{now:.0f}", code, sid, lang, ""])
     print(f"submitted code commit {code} as submission {sid} ({lang})")
-    st, score = report(s, sid)
+    st, score = report(s, sid, os.path.join(ROOT, "results", "judge", f"{code}.txt"))
     with open(SUBLOG) as f:
         rows = list(csv.reader(f))
     rows[-1][-1] = str(score)

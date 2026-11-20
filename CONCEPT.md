@@ -265,3 +265,9 @@ _(Short, cumulative lessons; details live in the idea files.)_
   i.e. G/X ≈ 0.99 everywhere. Weakest local test: t12 (K = 11, mostly urban), G/X 0.954.
 - (008) Ruin caps 40–140 are a plateau. Winner's curse: the best of several configs on the same seeds looks
   ~0.05 better than it is; confirm winners on fresh seeds (6–10) and apply the 0.03 rule there.
+- (judge, 007 submission, `results/judge/8866171.txt`) Per-test G/X on the 25 preliminary tests: the small and
+  medium tests (1–10) score 0.91–0.97, one test is above G (13: G/X 1.0085, so G can be beaten), but the large
+  ones (mostly 11–24) score only 0.71–0.87. Judge test 24 (= local t24) cost 225.0M on the judge vs
+  213.9–221.9M in every local run of the same code → the judge machine is probably slower, and the big,
+  iteration-bound tests suffer most. Speed on large N is now the biggest lever (not tuning by judge results:
+  this is a diagnosis of the size category, see rule 7.1).
