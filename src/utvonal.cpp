@@ -613,6 +613,15 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef TEMP_END
 #define TEMP_END 1e-3  // end temperature = TEMP_END * start temperature (1e-2, 1e-4 not better)
 #endif
+#ifndef RUIN_MAX
+#define RUIN_MAX 40  // ruin removes 1 .. min(N, RUIN_MAX) customers (5-seed test, idea 007)
+#endif
+#ifndef CAND_ROUTES
+#define CAND_ROUTES 20  // reinsert scans at most this many routes of the neighbours (idea 007)
+#endif
+#ifndef ROUTE_REMOVE_MAX
+#define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
+#endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 
@@ -665,7 +674,7 @@ static int liveRoutes() {
 
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
-    int k = 1 + irand(min(N, 20));
+    int k = 1 + irand(min(N, RUIN_MAX));
     auto take = [&](int c) {
         if (!isRem[c] && (int)removed.size() < k) {
             isRem[c] = 1;
@@ -704,7 +713,7 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
         while ((int)removed.size() < k) take(1 + irand(N));
     } else {  // a whole route
         int ri = irand((int)cur.size());
-        if (cur[ri].seq.size() <= 40) {
+        if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX) {
             k = N;
             for (int c : cur[ri].seq) take(c);
         } else {
@@ -727,7 +736,7 @@ static bool reinsert(int c) {
             mark[ri] = c;
             cand.push_back(ri);
         }
-        if (cand.size() >= 20) break;
+        if ((int)cand.size() >= CAND_ROUTES) break;
     }
     double bestDelta = INF;
     int bestR = -1, bestP = -1;
