@@ -16,9 +16,6 @@ static const double SLOW_F = 1.0;
 static const double SLOW_F = getenv("SLOW") ? atof(getenv("SLOW")) : 1.0;
 #endif
 static double elapsed() { return SLOW_F * chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
-#ifndef GRAN
-#define GRAN 0  // idea 012: in reinsert, only positions next to one of the GRAN nearest neighbours (0 = all)
-#endif
 static const double SEARCH_END = 9.95;  // the search stops here; the judge limit is 10 s (user's decision)
 
 #ifdef EVAL
@@ -76,64 +73,17 @@ static long long S[2], Dfree[2];
 static double P[2];
 static long long G;
 static vector<int> rcat, A, B, W;           // index 0 = depot
-// Distance/time matrices (idea 015). MATRIX_LAYOUT: 0 = two separate matrices in id order, 1 = one interleaved
-// matrix {d, t} in id order, 2 = interleaved, rows and columns in the order of a Hilbert curve over the customer
-// coordinates (customers near each other in space are near each other in memory). Ids are unchanged everywhere
-// else; only the matrix index goes through pos[]. All layouts give identical values (decisions bit-identical).
-// Default 1: under 4 concurrent runs (cache pressure) it saves 6-7% time on t18/t24 and is not slower alone;
-// layout 2 is ~4% slower alone and lowers the iterations on the small tests (extra pos[] lookups).
-#ifndef MATRIX_LAYOUT
-#define MATRIX_LAYOUT 1
-#endif
+// Distance and time in one interleaved matrix {d, t}, (N+1)^2, row-major (idea 015: one cache line serves both
+// lookups; -6.5% time on t18/t24 under 4 concurrent runs, not slower alone).
 struct DT { int d, t; };
-static vector<int> dist, ttime;             // layout 0: (N+1)^2, row-major
-static vector<DT> mat;                      // layouts 1, 2: (N+1)^2, row-major
-static vector<int> pos;                     // layout 2: matrix index of customer i (depot = 0)
+static vector<DT> mat;
 static int n1;                              // N + 1
 static vector<vector<int>> E, F;            // E[q][i], F[q][i]
 static vector<uint64_t> activeMask;         // bit q set if customer i has demand on day q
 static vector<vector<int>> daysOf;          // daysOf[i] = days where i is active
 
-#if MATRIX_LAYOUT == 0
-static inline int D(int i, int j) { return dist[(size_t)i * n1 + j]; }
-static inline int TT(int i, int j) { return ttime[(size_t)i * n1 + j]; }
-#elif MATRIX_LAYOUT == 1
 static inline int D(int i, int j) { return mat[(size_t)i * n1 + j].d; }
 static inline int TT(int i, int j) { return mat[(size_t)i * n1 + j].t; }
-#else
-static inline int D(int i, int j) { return mat[(size_t)pos[i] * n1 + pos[j]].d; }
-static inline int TT(int i, int j) { return mat[(size_t)pos[i] * n1 + pos[j]].t; }
-
-// Index of the cell (x, y) on the Hilbert curve over a 2^16 x 2^16 grid (standard iterative xy2d).
-static unsigned long long hilbertIndex(unsigned x, unsigned y) {
-    unsigned long long d = 0;
-    for (unsigned s = 1u << 15; s > 0; s >>= 1) {
-        unsigned rx = (x & s) > 0, ry = (y & s) > 0;
-        d += (unsigned long long)s * s * ((3 * rx) ^ ry);
-        if (ry == 0) {  // rotate the quadrant
-            if (rx == 1) { x = (1u << 16) - 1 - x; y = (1u << 16) - 1 - y; }
-            swap(x, y);
-        }
-    }
-    return d;
-}
-
-// pos[]: depot first, then the customers sorted by Hilbert index of their scaled coordinates (ties by id).
-// A wrong hint only costs speed, never correctness (the matrix is read through the same pos[] everywhere).
-static void spatialOrder(const vector<long long> &X, const vector<long long> &Y) {
-    pos.assign(N + 1, 0);
-    long long x0 = LLONG_MAX, x1 = LLONG_MIN, y0 = LLONG_MAX, y1 = LLONG_MIN;
-    for (int i = 1; i <= N; i++) {
-        x0 = min(x0, X[i]); x1 = max(x1, X[i]); y0 = min(y0, Y[i]); y1 = max(y1, Y[i]);
-    }
-    double sx = x1 > x0 ? 65535.0 / (double)(x1 - x0) : 0.0, sy = y1 > y0 ? 65535.0 / (double)(y1 - y0) : 0.0;
-    vector<pair<unsigned long long, int>> key;
-    for (int i = 1; i <= N; i++)
-        key.push_back({hilbertIndex((unsigned)((X[i] - x0) * sx), (unsigned)((Y[i] - y0) * sy)), i});
-    sort(key.begin(), key.end());  // ties by id
-    for (int k = 0; k < N; k++) pos[key[k].second] = k + 1;
-}
-#endif
 
 static void readInput() {
     readAll();
@@ -145,32 +95,14 @@ static void readInput() {
     }
     G = readInt();
     rcat.assign(N + 1, 0); A.assign(N + 1, 0); B.assign(N + 1, 0); W.assign(N + 1, 0);
-    vector<long long> X(N + 1, 0), Y(N + 1, 0);  // coordinates: informational, used only as a memory-locality hint
     for (int i = 1; i <= N; i++) {
         rcat[i] = readInt(); A[i] = readInt(); B[i] = readInt(); W[i] = readInt();
-        X[i] = readInt(); Y[i] = readInt();
+        readInt(); readInt();  // coordinates x, y: informational only
     }
     n1 = N + 1;
-#if MATRIX_LAYOUT == 0
-    dist.resize((size_t)n1 * n1);
-    ttime.resize((size_t)n1 * n1);
-    for (auto &x : dist) x = readInt();
-    for (auto &x : ttime) x = readInt();
-#else
     mat.resize((size_t)n1 * n1);
-#if MATRIX_LAYOUT == 2
-    spatialOrder(X, Y);
-#define MIDX(i) ((size_t)pos[i])
-#else
-#define MIDX(i) ((size_t)(i))
-#endif
-    // the input gives the d matrix, then the t matrix (row i, column j) -> cell (MIDX(i), MIDX(j))
-    for (size_t i = 0; i < n1; i++)
-        for (size_t j = 0; j < n1; j++) mat[MIDX(i) * n1 + MIDX(j)].d = (int)readInt();
-    for (size_t i = 0; i < n1; i++)
-        for (size_t j = 0; j < n1; j++) mat[MIDX(i) * n1 + MIDX(j)].t = (int)readInt();
-#undef MIDX
-#endif
+    for (auto &x : mat) x.d = (int)readInt();  // the d matrix, then the t matrix
+    for (auto &x : mat) x.t = (int)readInt();
     E.assign(Q, vector<int>(N + 1, 0));
     F.assign(Q, vector<int>(N + 1, 0));
     activeMask.assign(N + 1, 0);
@@ -668,11 +600,8 @@ static void insertCustomer(GRoute &r, int c, int pos) {
 // sum `run` = sum over c's days of (new cost - old cost), with the days not yet evaluated taken at their lower
 // bound, is a lower bound of the final cost increase at every step (idea 010). REF = reference mode for
 // CHECK_PRUNE: no pruning at all, so that the exact minimum over all positions is returned.
-// nearMark (idea 012, granular insertion): null = all positions; otherwise only the positions next to a customer x
-// with nearMark[x] == 1, and the first and last position, are evaluated. Positions form classes of identical
-// positions (see the duplicate skip below); a class is evaluated iff any of its positions is allowed.
 template <bool REF>
-static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, const char *nearMark) {
+static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<int> cnt, off;
     static vector<long long> slotTau, fastPen;
     static vector<double> slotCost, fastCost;
@@ -727,22 +656,12 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, c
         restCur += r.dcost[q];
     }
     if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
-    static vector<char> clsOk;  // clsOk[p] (p = first position of a class): the class has an allowed position
-    if (nearMark) {
-        clsOk.assign(m + 1, 0);
-        int startP = 0;
-        for (int p = 0; p <= m; p++) {
-            if (p > 0 && (activeMask[r.seq[p - 1]] & activeMask[c])) startP = p;
-            if (p == 0 || p == m || nearMark[r.seq[p - 1]] || nearMark[r.seq[p]]) clsOk[startP] = 1;
-        }
-    }
     for (int p = 0; p <= m; p++) {
         if (p > 0) {
             int prevC = r.seq[p - 1];
             for (int q : daysOf[prevC]) cnt[q]++;
             if ((activeMask[prevC] & activeMask[c]) == 0) continue;  // same day sequences as position p - 1
         }
-        if (nearMark && !clsOk[p]) continue;
         double lim = min(bound, best);
         const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
         // fast path: every day of c feasible at the current tau -> tau stays optimal
@@ -870,11 +789,11 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, c
     return best;
 }
 
-static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP, const char *nearMark = nullptr) {
+static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP) {
 #ifdef CHECK_PRUNE
     int refP;
-    double ref = bestInsertImpl<true>(r, c, bound, refP, nearMark);
-    double got = bestInsertImpl<false>(r, c, bound, bestP, nearMark);
+    double ref = bestInsertImpl<true>(r, c, bound, refP);
+    double got = bestInsertImpl<false>(r, c, bound, bestP);
     // a result at or above `bound` is never used by the callers, anything below it must be the exact minimum
     double tol = 1e-9 * max(1.0, fabs(ref));
     bool bad;
@@ -887,7 +806,7 @@ static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP
     }
     return got;
 #else
-    return bestInsertImpl<false>(r, c, bound, bestP, nearMark);
+    return bestInsertImpl<false>(r, c, bound, bestP);
 #endif
 }
 
@@ -959,17 +878,11 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef RUIN_MAX
 #define RUIN_MAX 40  // ruin removes 1 .. min(N, RUIN_MAX) customers (5-seed test, idea 007)
 #endif
-#ifndef RUIN_DIV
-#define RUIN_DIV 0  // ruin cap is max(RUIN_MAX, N / RUIN_DIV), 0 = RUIN_MAX only (10 not better, idea 008)
-#endif
 #ifndef CAND_ROUTES
 #define CAND_ROUTES 20  // reinsert scans at most this many routes of the neighbours (idea 007)
 #endif
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
-#endif
-#ifndef BIG_ROUTE_P
-#define BIG_ROUTE_P 0.0  // probability that a route above ROUTE_REMOVE_MAX is removed whole anyway (idea 009)
 #endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
@@ -1023,8 +936,7 @@ static int liveRoutes() {
 
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
-    static const int cap = RUIN_DIV > 0 ? max(RUIN_MAX, N / RUIN_DIV) : RUIN_MAX;
-    int k = 1 + irand(min(N, cap));
+    int k = 1 + irand(min(N, RUIN_MAX));
     auto take = [&](int c) {
         if (!isRem[c] && (int)removed.size() < k) {
             isRem[c] = 1;
@@ -1063,119 +975,72 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
         while ((int)removed.size() < k) take(1 + irand(N));
     } else {  // a whole route
         int ri = irand((int)cur.size());
-        if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX || urand() < BIG_ROUTE_P) {
+        if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX) {
             k = N;
             for (int c : cur[ri].seq) take(c);
-        } else {
-            int s = 1 + irand(N);
-            take(s);
+        } else {  // too big: a single random customer instead
+            urand();  // unused draw (left from idea 009), kept so that the random stream stays the same
+            take(1 + irand(N));
         }
     }
 }
 
-// ---- insertion helpers (shared by reinsert and the regret recreate)
+// Candidate routes of reinsert: the distinct live routes of c's neighbours, in neighbour order, at most
+// CAND_ROUTES (idea 007). The dedupe mark of a route is stamped with the customer id and never cleared (only
+// when the array grows), so a route that was a candidate of c in an earlier call is skipped in a later call
+// for c. Measured in idea 013: practically harmless (other customers overwrite the stamps in between); kept
+// because changing it would change every decision.
+static vector<int> candMark;
 
-// Dedupe marks for candRoutes. legacyMark keeps the behaviour of reinsert since idea 007: it is stamped with the
-// customer id and never cleared between calls (only when the array is resized), so a route that was a candidate
-// of c in an earlier call is skipped in the next call for c. The regret recreate needs correct candidate lists
-// (it asks for the same customer repeatedly), so it uses stampMark, which is stamped with a fresh counter value
-// on every call.
-static vector<int> legacyMark, stampMark;
-static int stampCounter = 0;
-
-// The candidate routes of c: the distinct live routes of its neighbours, in neighbour order, at most
-// CAND_ROUTES (idea 007). `legacy` selects the quirky dedupe of reinsert (see above).
-static void candRoutes(int c, vector<int> &cand, bool legacy) {
+static void candRoutes(int c, vector<int> &cand) {
     cand.clear();
-    if (legacy) {
-        if (legacyMark.size() != cur.size() + N + 1) legacyMark.assign(cur.size() + N + 1, -1);
-    } else {
-        stampCounter++;
-        if (stampMark.size() < cur.size()) stampMark.resize(cur.size() + N + 1, 0);
-    }
+    if (candMark.size() != cur.size() + N + 1) candMark.assign(cur.size() + N + 1, -1);
     for (int j : nbr[c]) {
         int ri = routeOf[j];
-        if (ri >= 0) {
-            int &m = legacy ? legacyMark[ri] : stampMark[ri];
-            int stamp = legacy ? c : stampCounter;
-            if (m != stamp) {
-                m = stamp;
-                cand.push_back(ri);
-            }
+        if (ri >= 0 && candMark[ri] != c) {
+            candMark[ri] = c;
+            cand.push_back(ri);
         }
         if ((int)cand.size() >= CAND_ROUTES) break;
     }
 }
 
 // Puts c into a new route nr (the singleton {c}, already rebuilt): an empty slot if there is one, else a new
-// slot at the end. Returns the slot.
-static int openRoute(int c, GRoute &nr) {
+// slot at the end.
+static void openRoute(int c, GRoute &nr) {
     int slot = -1;
     for (int ri = 0; ri < (int)cur.size() && slot < 0; ri++)
         if (cur[ri].seq.empty()) slot = ri;
     if (slot < 0) {
         slot = (int)cur.size();
         cur.push_back(GRoute());
-        if (legacyMark.size() < cur.size() + N + 1) legacyMark.resize(cur.size() + N + 1, -1);
+        if (candMark.size() < cur.size() + N + 1) candMark.resize(cur.size() + N + 1, -1);
     }
     touch(slot);
     cur[slot] = move(nr);
     routeOf[c] = slot;
-    return slot;
-}
-
-// Inserts c at position pos of route ri.
-static void insertAt(int c, int ri, int pos) {
-    touch(ri);
-    insertCustomer(cur[ri], c, pos);
-    routeOf[c] = ri;
 }
 
 // Reinserts c into the cheapest place among the routes of its neighbours (all routes if none is feasible),
 // or a new route. Returns false if c fits nowhere.
 static bool reinsert(int c) {
     static vector<int> cand;
-    candRoutes(c, cand, true);
+    candRoutes(c, cand);
     double bestDelta = INF;
     int bestR = -1, bestP = -1;
-#if GRAN > 0
-    static vector<char> nearMark;
-    if ((int)nearMark.size() != N + 1) nearMark.assign(N + 1, 0);
-    {
-        int k = 0;
-        for (int j : nbr[c]) {
-            if (k++ >= GRAN) break;
-            nearMark[j] = 1;
-        }
-    }
-#endif
-    auto scan = [&](int ri, bool granular) {
+    auto scan = [&](int ri) {
         if (cur[ri].seq.empty()) return;
         int p;
-#if GRAN > 0
-        double delta = bestInsertInRoute(cur[ri], c, bestDelta, p, granular ? nearMark.data() : nullptr);
-#else
-        (void)granular;
         double delta = bestInsertInRoute(cur[ri], c, bestDelta, p);
-#endif
         if (delta < bestDelta) {
             bestDelta = delta;
             bestR = ri;
             bestP = p;
         }
     };
-    for (int ri : cand) scan(ri, true);
+    for (int ri : cand) scan(ri);
     if (bestR < 0)
-        for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri, false);
-#if GRAN > 0
-    {
-        int k = 0;
-        for (int j : nbr[c]) {
-            if (k++ >= GRAN) break;
-            nearMark[j] = 0;
-        }
-    }
-#endif
+        for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri);
     if (liveRoutes() < K) {
         GRoute nr;
         nr.seq = {c};
@@ -1185,232 +1050,9 @@ static bool reinsert(int c) {
         }
     }
     if (bestR < 0) return false;
-    insertAt(c, bestR, bestP);
-    return true;
-}
-
-// ---- regret recreate (idea 013)
-
-#ifndef REGRET_P
-#define REGRET_P 0.0  // probability that an iteration recreates with regret insertion instead of the fixed orders
-#endif
-
-// Regret-2 insertion: instead of inserting the removed customers in a fixed order, always insert next the
-// pending customer that loses most if it waits, regret = (second-best option) - (best option), where an option
-// is "insert into candidate route ri at its cheapest position" or "open a new route". Each pending customer
-// keeps a row of options. After an insertion only the changed route is re-evaluated in the other rows.
-//
-// An entry is EXACT (val = exact cheapest insertion delta in the route, pos valid) or not (the search found
-// nothing below the bound it was given, so the true value is >= that bound, or infeasible). The bound of an
-// entry is the second-best value of its row at that moment, so a non-exact entry can never be among the best
-// two of its row, as long as the best two do not get worse. When one of the best two gets worse (or becomes
-// non-exact) the whole row is recomputed.
-struct RegretEntry {
-    int ri;        // route index
-    double val;    // exact cheapest insertion delta (valid only if exact)
-    int pos;       // position of the cheapest insertion (valid only if exact)
-    bool exact;
-};
-
-struct RegretRow {
-    int c;                       // the pending customer
-    bool done;                   // already inserted
-    vector<RegretEntry> e;       // options in the candidate routes
-    double newCost;              // cost of the singleton route {c}; INF if no new route may be opened
-};
-
-// The two best options of a row among the exact entries and the new route (entry `skip` is ignored): values
-// b1 <= b2 (INF if missing) and their indices i1, i2 (an entry index, -1 = the new route, -2 = none).
-// Ties go to the earlier entry, the new route only wins if strictly cheaper.
-static void rowTop2(const RegretRow &row, int skip, double &b1, double &b2, int &i1, int &i2) {
-    b1 = b2 = INF;
-    i1 = i2 = -2;
-    auto offer = [&](double v, int i) {
-        if (v < b1) {
-            b2 = b1; i2 = i1;
-            b1 = v; i1 = i;
-        } else if (v < b2) {
-            b2 = v; i2 = i;
-        }
-    };
-    for (int k = 0; k < (int)row.e.size(); k++)
-        if (k != skip && row.e[k].exact) offer(row.e[k].val, k);
-    offer(row.newCost, -1);
-}
-
-// Evaluates inserting row.c into route ri, looking only for results below `bound`.
-static RegretEntry regretEntry(const RegretRow &row, int ri, double bound) {
-    RegretEntry en{ri, INF, -1, false};
-    int pos;
-    double v = bestInsertInRoute(cur[ri], row.c, bound, pos);
-    if (v < bound) {
-        en.val = v;
-        en.pos = pos;
-        en.exact = true;
-    }
-    return en;
-}
-
-// (Re)computes the whole row: the candidate routes in neighbour order, each with the current second-best
-// value of the row as bound.
-static void regretRow(RegretRow &row) {
-    static vector<int> cand;
-    candRoutes(row.c, cand, false);
-    row.e.clear();
-    for (int ri : cand) {
-        if (cur[ri].seq.empty()) continue;
-        double b1, b2;
-        int i1, i2;
-        rowTop2(row, -3, b1, b2, i1, i2);
-        row.e.push_back(regretEntry(row, ri, b2));
-    }
-}
-
-// Route ri changed (a customer was inserted, or ri is a newly opened route for customer `changedC`): update
-// the row of a pending customer.
-static void regretUpdate(RegretRow &row, int ri, bool opened, int changedC) {
-    int k = -1;
-    for (int x = 0; x < (int)row.e.size(); x++)
-        if (row.e[x].ri == ri) k = x;
-    double b1, b2;
-    int i1, i2;
-    if (k >= 0) {
-        rowTop2(row, -3, b1, b2, i1, i2);
-        bool wasTop = (i1 == k || i2 == k);
-        double oldVal = row.e[k].val;
-        rowTop2(row, k, b1, b2, i1, i2);  // second-best without this route = the bound for the new value
-        RegretEntry en = regretEntry(row, ri, b2);
-        if (wasTop && (!en.exact || en.val > oldVal)) regretRow(row);  // a best option got worse
-        else row.e[k] = en;
-    } else if (opened && (int)row.e.size() < CAND_ROUTES &&
-               find(nbr[row.c].begin(), nbr[row.c].end(), changedC) != nbr[row.c].end()) {
-        rowTop2(row, -3, b1, b2, i1, i2);
-        row.e.push_back(regretEntry(row, ri, b2));
-    }
-}
-
-#ifdef CHECK_REGRET
-// Debug check after a regret recreate: every customer in exactly one route, routeOf consistent, and the total
-// of every touched or new route equal to a fresh rebuild of a copy.
-static void checkRegret() {
-    vector<int> count(N + 1, 0);
-    for (int ri = 0; ri < (int)cur.size(); ri++)
-        for (int c : cur[ri].seq) {
-            count[c]++;
-            if (routeOf[c] != ri) {
-                fprintf(stderr, "CHECK_REGRET: routeOf[%d] = %d but the customer is in route %d\n", c, routeOf[c], ri);
-                abort();
-            }
-        }
-    for (int c = 1; c <= N; c++)
-        if (count[c] != 1) {
-            fprintf(stderr, "CHECK_REGRET: customer %d is in %d routes\n", c, count[c]);
-            abort();
-        }
-    vector<int> idx = touchedIdx;
-    for (int ri = (int)sizeBefore; ri < (int)cur.size(); ri++) idx.push_back(ri);
-    for (int ri : idx) {
-        GRoute copy = cur[ri];
-        bool ok = rebuild(copy);
-        if (!ok || fabs(copy.total - cur[ri].total) > 1e-9 * max(1.0, fabs(copy.total))) {
-            fprintf(stderr, "CHECK_REGRET: route %d total %.6f vs rebuilt %.6f (ok=%d)\n", ri, cur[ri].total,
-                    copy.total, (int)ok);
-            abort();
-        }
-    }
-}
-#endif
-
-// Recreates with regret insertion. Returns false if some customer fits nowhere (like reinsert).
-static bool regretRecreate(const vector<int> &removed) {
-    static vector<RegretRow> rows;
-    int n = (int)removed.size();
-    rows.resize(n);
-    int live = liveRoutes();
-    for (int i = 0; i < n; i++) {
-        RegretRow &row = rows[i];
-        row.c = removed[i];
-        row.done = false;
-        row.newCost = INF;
-        if (live < K) {
-            GRoute nr;
-            nr.seq = {row.c};
-            if (rebuild(nr)) row.newCost = nr.total;
-        }
-        regretRow(row);
-    }
-    for (int left = n; left > 0; left--) {
-        // pick the pending customer with the largest regret (infinite if it has only one option); ties go to
-        // the smaller best value; a customer without any option is handled first by the full scan of reinsert
-        int pick = -1, pickOpt = -2;
-        bool stuck = false;
-        double pickReg = -1, pickB1 = INF;
-        for (int i = 0; i < n; i++) {
-            if (rows[i].done) continue;
-            double b1, b2;
-            int i1, i2;
-            rowTop2(rows[i], -3, b1, b2, i1, i2);
-            if (b1 >= INF) {
-                pick = i;
-                stuck = true;
-                break;
-            }
-            double reg = b2 >= INF ? INF : b2 - b1;
-            if (pick < 0 || reg > pickReg || (reg == pickReg && b1 < pickB1)) {
-                pick = i;
-                pickOpt = i1;
-                pickReg = reg;
-                pickB1 = b1;
-            }
-        }
-        RegretRow &row = rows[pick];
-        int c = row.c, ri;
-        bool opened;
-        if (stuck) {
-            if (!reinsert(c)) return false;
-            ri = routeOf[c];
-            opened = cur[ri].seq.size() == 1;  // a live route has at least one customer before the insertion
-        } else if (pickOpt == -1) {
-            GRoute nr;
-            nr.seq = {c};
-            rebuild(nr);
-            ri = openRoute(c, nr);
-            opened = true;
-        } else {
-            ri = row.e[pickOpt].ri;
-#ifdef CHECK_REGRET
-            double before = cur[ri].total;
-#endif
-            insertAt(c, ri, row.e[pickOpt].pos);
-#ifdef CHECK_REGRET
-            if (fabs(cur[ri].total - before - row.e[pickOpt].val) > 1e-6 * max(1.0, fabs(row.e[pickOpt].val))) {
-                fprintf(stderr, "CHECK_REGRET: insertion delta %.6f but the entry said %.6f\n",
-                        cur[ri].total - before, row.e[pickOpt].val);
-                abort();
-            }
-#endif
-            opened = false;
-        }
-        row.done = true;
-        if (opened) live++;
-        for (int i = 0; i < n; i++)
-            if (!rows[i].done) regretUpdate(rows[i], ri, opened, c);
-        if (opened && live == K) {  // no new route may be opened any more
-            for (int i = 0; i < n; i++) {
-                RegretRow &o = rows[i];
-                if (o.done || o.newCost >= INF) continue;
-                double b1, b2;
-                int i1, i2;
-                rowTop2(o, -3, b1, b2, i1, i2);
-                bool newWasTop = (i1 == -1 || i2 == -1);
-                o.newCost = INF;
-                if (newWasTop) regretRow(o);
-            }
-        }
-    }
-#ifdef CHECK_REGRET
-    checkRegret();
-#endif
+    touch(bestR);
+    insertCustomer(cur[bestR], c, bestP);
+    routeOf[c] = bestR;
     return true;
 }
 
@@ -1463,19 +1105,14 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             isRem[c] = 0;
         }
         // recreate
-        bool ok = true;
-        if (REGRET_P > 0 && removed.size() > 1 && urand() < REGRET_P) {
-            ok = regretRecreate(removed);  // idea 013
+        if (urand() < 0.5) {  // random order, or the customers with the most active days first
+            shuffle(removed.begin(), removed.end(), rng);
         } else {
-            if (urand() < 0.5) {
-                shuffle(removed.begin(), removed.end(), rng);
-            } else {
-                sort(removed.begin(), removed.end(),
-                     [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
-            }
-            for (int c : removed)
-                if (!(ok = reinsert(c))) break;
+            sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
         }
+        bool ok = true;
+        for (int c : removed)
+            if (!(ok = reinsert(c))) break;
         double newCost = ok ? totalCost(cur) : INF;
         if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
             accepted++;
