@@ -17,9 +17,6 @@ static const double SLOW_F = getenv("SLOW") ? atof(getenv("SLOW")) : 1.0;
 #endif
 static double elapsed() { return SLOW_F * chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
 static const double SEARCH_END = 9.95;  // the search stops here; the judge limit is 10 s (user's decision)
-// Idea 030 probe: the search end encodes the core count and whether a busy second thread shares our core.
-static double searchEndRt = SEARCH_END;
-static atomic<bool> spinStop{false};
 
 #ifdef EVAL
 #define DBG(...) ((void)0)
@@ -1426,7 +1423,7 @@ static vector<Route> solve() {
     sort(o.begin(), o.end(), [](int x, int y) { return make_pair(B[x], A[x]) < make_pair(B[y], A[y]); });
     orders.push_back(o);
 
-    const double constructEnd = CONSTRUCT_END, searchEnd = searchEndRt;
+    const double constructEnd = CONSTRUCT_END, searchEnd = SEARCH_END;
 #ifndef EVAL
     if (getenv("INIT")) {  // idea 025: warm start from a solution file, no construction
         FILE *f = fopen(getenv("INIT"), "r");
@@ -1526,35 +1523,7 @@ static vector<Route> solve() {
 
 // ---------------------------------------------------------------- main
 
-// Idea 030 probe: CPU time of the calling thread in seconds.
-static double threadCpu() {
-    timespec ts;
-    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
-    return ts.tv_sec + ts.tv_nsec * 1e-9;
-}
-
 int main() {
-    // Idea 030 probe: a busy second thread. No thread -> runtime error; CPU time summed -> time-outs;
-    // otherwise the search end is (shared core ? 8.0 : 9.0) + 0.1 * min(cores, 9) seconds.
-    thread spinner;
-    try {
-        spinner = thread([] {
-            volatile unsigned long long x = 0;
-            while (!spinStop.load(memory_order_relaxed)) x = x + 1;
-        });
-    } catch (const system_error &) {
-        return 3;
-    }
-    {
-        auto w0 = chrono::steady_clock::now();
-        double c0 = threadCpu();
-        while (chrono::duration<double>(chrono::steady_clock::now() - w0).count() < 0.3) {
-        }
-        double ratio = (threadCpu() - c0) / chrono::duration<double>(chrono::steady_clock::now() - w0).count();
-        unsigned hc = thread::hardware_concurrency();
-        searchEndRt = (ratio < 0.75 ? 8.0 : 9.0) + 0.1 * min(hc, 9u);
-        DBG("probe: main-thread CPU/wall %.2f, hardware_concurrency %u, search end %.2f\n", ratio, hc, searchEndRt);
-    }
 #ifndef EVAL
     if (getenv("SEED")) rng.seed((unsigned)atoi(getenv("SEED")));  // for comparisons over several runs
 #endif
@@ -1579,8 +1548,6 @@ int main() {
         for (int c : r.seq) out += " " + to_string(c);
         out += "\n";
     }
-    spinStop = true;
-    spinner.join();
     fwrite(out.data(), 1, out.size(), stdout);
     return 0;
 }
