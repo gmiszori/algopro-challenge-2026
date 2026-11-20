@@ -249,6 +249,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 018 | [Day-aware relatedness](ideas/018_iteration_of_016_day_related_ruin.md) | failed | Fresh seeds: g23 (rural, rare) −1.2%, others noise; −5–25% iterations; local sum ±; reverted |
 | 019 | [Time-window relatedness](ideas/019_iteration_of_016_time_window_relatedness.md) | proposed | Shaw-type ruin by place + window |
 | 020 | [Early reject of a doomed recreate](ideas/020_iteration_of_016_early_reject.md) | in progress | Acceptance threshold drawn before the recreate, stop when exceeded |
+| 021 | [Giant tour + optimal split start](ideas/021_iteration_of_016_giant_tour_split_start.md) | in progress | Route-first cluster-second start with an exact DP split |
 
 Status values: proposed / in progress / worked / partial / failed.
 
