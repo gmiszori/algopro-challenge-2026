@@ -322,6 +322,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 036 | [Improvement-only route elimination](ideas/036_iteration_of_031_route_elimination.md) | failed | g14 +1.4 ± 2.1%, g19 −0.7 ± 0.7%; the bimodal bad outcomes of the new grouped type remain |
 | 037 | [Independent restarts, best of R](ideas/037_iteration_of_031_restart_portfolio.md) | failed | R = 2/3 equal segments: no significant change on g11/g14/g19/t06/t12/t18; g14 +2.5% at R = 3 (short runs fall into the bad basin more often) |
 | 038 | [Diagnostic: classical moves on the final solution](ideas/038_iteration_of_031_polish_diagnostic.md) | failed | Exact 2-opt / Or-opt / 2-opt* polish to convergence: t06 0%, t12 −0.006%, t18 −0.008%, g19 −0.011%, t24 −0.14%: the R&R optima are local optima for these moves |
+| 039 | [Diagnostic: the price of consistency](ideas/039_iteration_of_038_price_of_consistency.md) | worked | Days solved alone: −3.7% (t06) to −13.8% (t18), almost all from 13–18% fewer car-days; our routes run every day, the per-day solutions follow the load |
 
 Status values: proposed / in progress / worked / partial / failed.
 
