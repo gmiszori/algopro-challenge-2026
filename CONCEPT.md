@@ -209,6 +209,18 @@ submissions are allowed**, e.g. a promising version before its local confirmatio
 choose parameters by judge results (7.1; single judge runs are noise of ±4–6% per big test anyway), decide by
 local seed means, and before the round ends make the last submission the most robust validated version.
 
+### Submission policy (since 2026-11-20 night, user's decision)
+
+We may submit to the judge as often as the judge allows (every 2 minutes, `tools/submit.py`), without asking
+the user, as long as the contest rules hold:
+- submit versions that won the local comparison, or environment probes (like 030) that reveal nothing about
+  the tests' content;
+- never choose parameters or variants by judge results (rule 7.1, "methodically exploiting the judge's
+  answers"); decisions come from local seed means. Single judge runs on big tests vary ±3–6% anyway;
+- no repeated submissions of the same code to fish for a lucky leaderboard draw;
+- the **last** submission is re-run on the hidden set: the user resubmits the best validated version manually
+  before 2026-11-29 24:00 (probes are not followed by an automatic resubmission).
+
 ### Robustness rule (generalise, do not fit the local tests)
 
 The preliminary leaderboard does not decide qualification: the **last submission** is re-run on a separate
