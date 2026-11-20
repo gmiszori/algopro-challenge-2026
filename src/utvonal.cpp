@@ -884,34 +884,19 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
 #endif
-#ifndef DAYREL_P
-#define DAYREL_P 0.0  // probability that a related ruin uses nbrDay instead of nbr (idea 018)
-#endif
-#ifndef DAYCAND
-#define DAYCAND 0  // 1: candRoutes uses nbrDay instead of nbr (idea 018)
-#endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
-static vector<vector<int>> nbrDay;  // like nbr, only customers with a common active day (idea 018), may be short
 
 static void buildNeighbors() {
     nbr.assign(N + 1, {});
-    nbrDay.assign(N + 1, {});
-    vector<pair<int, int>> v, vd;
+    vector<pair<int, int>> v;
     for (int i = 1; i <= N; i++) {
         v.clear();
-        vd.clear();
         for (int j = 1; j <= N; j++)
-            if (j != i) {
-                v.push_back({D(i, j) + D(j, i), j});
-                if (activeMask[i] & activeMask[j]) vd.push_back(v.back());  // idea 018
-            }
+            if (j != i) v.push_back({D(i, j) + D(j, i), j});
         int L = min(NBR, (int)v.size());
         partial_sort(v.begin(), v.begin() + L, v.end());
         for (int k = 0; k < L; k++) nbr[i].push_back(v[k].second);
-        int Ld = min(NBR, (int)vd.size());
-        partial_sort(vd.begin(), vd.begin() + Ld, vd.end());
-        for (int k = 0; k < Ld; k++) nbrDay[i].push_back(vd[k].second);
     }
 }
 
@@ -961,10 +946,8 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
     double u = urand();
     if (u < 0.40) {  // related: seed + nearest neighbours
         int s = 1 + irand(N);
-        const vector<int> &nb =  // idea 018: day-aware neighbours; the guard keeps the random stream at 0
-            (DAYREL_P > 0 && urand() < DAYREL_P && !nbrDay[s].empty()) ? nbrDay[s] : nbr[s];
         take(s);
-        for (int j : nb) {
+        for (int j : nbr[s]) {
             if ((int)removed.size() >= k) break;
             if (urand() < 0.7) take(j);
         }
@@ -1012,8 +995,7 @@ static vector<int> candMark;
 static void candRoutes(int c, vector<int> &cand) {
     cand.clear();
     if (candMark.size() != cur.size() + N + 1) candMark.assign(cur.size() + N + 1, -1);
-    const vector<int> &nb = (DAYCAND && !nbrDay[c].empty()) ? nbrDay[c] : nbr[c];  // idea 018
-    for (int j : nb) {
+    for (int j : nbr[c]) {
         int ri = routeOf[j];
         if (ri >= 0 && candMark[ri] != c) {
             candMark[ri] = c;
