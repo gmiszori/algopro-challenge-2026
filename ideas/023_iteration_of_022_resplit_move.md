@@ -57,3 +57,32 @@ cost (re-split iterations should take at most a few ms).
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `f08c202` on the worktree branch `worktree-agent-a7cf13f8c46636fd2` (Opus implementer; never merged
+  into main, so nothing to revert). No logged run.
+- **Results:** default decision-identical (15/15 `cmp`); `CHECK_RESPLIT` (+ `CHECK_SPLIT`) no abort on t12, t18,
+  t24, g22, outputs feasible. Implementation choices: no segment length limit inside the re-split (the current
+  cuts are always a candidate), the move is applied only if strictly cheaper, a draw with too few neighbouring
+  routes falls back to a normal iteration.
+
+  Screening (`SLOW=4`, seeds 171–185), paired change vs `RESPLIT_P=0` ± se (t), iteration ratio:
+
+| Test | `RESPLIT_P=0.05` | `RESPLIT_P=0.15` |
+|---|---|---|
+| t12 | +1.08 ± 0.49 (+2.2) ×0.66 | +0.88 ± 0.42 (+2.1) ×0.36 |
+| t18 | +0.73 ± 0.49 (+1.5) ×0.71 | +1.49 ± 0.56 (+2.6) ×0.46 |
+| t24 | +0.37 ± 0.68 (+0.5) ×0.79 | +1.49 ± 0.47 (+3.1) ×0.61 |
+| g21 | +1.10 ± 0.35 (+3.2) ×0.75 | +1.91 ± 0.21 (+9.0) ×0.53 |
+| g22 | +1.11 ± 0.41 (+2.7) ×0.49 | +4.06 ± 0.48 (+8.5) ×0.28 |
+| g23 | +0.52 ± 0.83 (+0.6) ×0.68 | +1.56 ± 0.97 (+1.6) ×0.43 |
+
+  Debug (seed 171, P = 0.15): only 1–5% of the re-splits found a cheaper cut (t12 52 of 1500, t18 32/1068, t24
+  17/524, g21 14/687, g22 5/142, g23 30/415); a re-split costs 0.9–2.1 ms on the local tests and 12.9 ms on g22,
+  6–20× a normal iteration; 30–41% of the 3-route draws on t18/g23 found too few distinct neighbouring routes.
+
+- **Verdict:** failed (worse on every test, t up to +9; dropped after the screening).
+- **Lessons:**
+  - Ruin and recreate already keeps the route boundaries (and merges) of neighbouring routes near optimal for
+    their concatenated order: the exact split almost never finds a better cut. The split's value was as a
+    *start* when K binds (022), not as a move.
+  - Expensive exact moves need a high success rate; at 1–5% they only cost iterations.
