@@ -96,11 +96,36 @@ option (`regret = best2 − best1`), i.e. the customer that loses most if it wai
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `096ca63` (insertion helpers, decision-identical), `9630385` (regret recreate behind `REGRET_P`,
+  default 0 = the 010 behaviour). No logged run (nothing kept).
+- **Results:** FIXED_ITERS=3000 identity held after both commits (t24 223,918,714 / 228,564,982 /
+  220,551,785). `CHECK_REGRET` with `REGRET_P=1`: no abort, all feasible.
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+  Selection run, seeds 1–5 (mean cost; sum of seed-mean scores of t06, t12, t18, t24):
 
-- **Verdict:** worked | failed | partial
+| REGRET_P | SLOW | t06 | t12 | t18 | t24 | Sum |
+|---|--:|--:|--:|--:|--:|--:|
+| 0 | 4 | 34.46M | 25.43M | 73.69M | 223.68M | 3.508 |
+| 0.5 | 4 | 34.57M | 25.81M | 75.29M | 231.04M | 3.331 |
+| 1.0 | 4 | 34.58M | 25.84M | 74.59M | 234.44M | 3.320 |
+| 0 | 1 | 34.37M | 25.63M | 72.44M | 216.69M | 3.625 |
+| 0.5 | 1 | 34.45M | 25.61M | 73.32M | 220.06M | 3.544 |
+| 1.0 | 1 | 34.60M | 25.94M | 73.56M | 220.54M | 3.487 |
+
+  Deciding run (for completeness), seeds 6–15, 0 → 0.5: `SLOW=4` sum 3.489 → 3.400 (t24 +2.1%), `SLOW=1`
+  3.637 → 3.548 (t24 +2.0%, t18 +1.1%). Time per iteration ×2.2 (0.5) and ×3.3 (1.0). Accepted fraction rises
+  (t24 0.70 → 0.75 → 0.79), new bests do not.
+
+- **Verdict:** failed. Regret recreate is much costlier and not better per iteration; worse at both speeds.
 - **Lessons:**
+  - Regret ordering does not pay here: insertion costs are dominated by distance, routes are few per
+    neighbourhood (2.6–3.7 candidate routes per reinsertion on average), so the "second best" is rarely a
+    real alternative, and the evaluation is expensive.
+  - The `mark` stamp in `reinsert` is never reset per call (a route that was a candidate of c in an earlier
+    call is skipped). Measured by the main chat: candidate lists are never empty and the average candidate
+    count is identical to a per-call stamp (t06 3.24, t12 3.05, t18 2.56, t24 3.72), because other customers
+    overwrite the stamps in between: practically harmless; kept for decision identity.
+  - Main-chat measurements after 013 (for 014 and later): only 0.3–0.8% of the reinsertions on t06/t12/t18
+    and ~4% on t24 would be cheaper if capacity and duration were ignored (upper estimate) → softening the
+    hard constraints has little potential. Evaluating the positions next to near neighbours first (exact,
+    same decisions) gives only ×1.13 on t24 and is slower on the smaller tests.

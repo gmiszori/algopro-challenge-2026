@@ -225,14 +225,16 @@ Leaderboard on 2026-11-20 15:36: 1. Brandschott 90.35, **2. us (team "Claude") 8
 | 010 | [Effective lower-bound pruning](ideas/010_iteration_of_007_effective_pruning.md) | partial | Exact (identical fixed-iteration costs); iterations t24 ×1.2–1.56, t18 ×1.1; cost neutral locally; kept |
 | 011 | [Short construction phase](ideas/011_iteration_of_010_short_construction.md) | failed | +10% iterations, no measurable effect on fresh seeds (sum −0.007); default kept |
 | 012 | [Judge-speed emulation, granular insertion](ideas/012_iteration_of_010_granular_insertion.md) | failed | `SLOW` emulation kept (reproduces the judge's t24); granular insertion ×1.45 iterations but t24 +1.7% at `SLOW=4`; off |
+| 013 | [Regret insertion](ideas/013_iteration_of_010_regret_insertion.md) | failed | ×2.2–3.3 time per iteration, worse at both speeds (t24 +2%); off |
 
 Status values: proposed / in progress / worked / partial / failed.
 
 **Next candidates** (after 012; not yet written as idea files). Target: the judge's large tests (11–25),
 which run at ~1/4 of our speed (`SLOW=4`). Cheaper-but-cruder moves and parameter tuning do not help there
 (012); better recreate decisions or exact speedups might:
-1. Regret insertion in the recreate step (insert the customer with the largest best-vs-second-best gap first).
-2. Exact speedups: O(1) duration/τ check of the "later τ" slow path via composed `x → max(x + α, β)` prefix and
+1. (013 failed: regret insertion.) Soft capacity/duration has little potential (≤ 0.8% of reinsertions
+   blocked on t06/t12/t18, ~4% on t24).
+2. Exact speedups (014): O(1) duration/τ check of the "later τ" slow path via composed `x → max(x + α, β)` prefix and
    suffix functions per day (slow path ≈ 25% of the t24 time); incremental rebuild after an insertion (only
    the customer's days, ≈ 17%); a cache-friendly layout of the d/t matrices (13 MB on t24).
 3. Instance generator (tools/) for the judge test types we do not have locally (e.g. judge 22: urban, many
