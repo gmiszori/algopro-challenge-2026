@@ -608,7 +608,10 @@ static double urand() { return uniform_real_distribution<double>(0.0, 1.0)(rng);
 static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 
 #ifndef TEMP_FACTOR
-#define TEMP_FACTOR 0.002  // start temperature = TEMP_FACTOR * cost / N
+#define TEMP_FACTOR 6.0  // start temperature = TEMP_FACTOR * cost / N (5-seed sweep, idea 006)
+#endif
+#ifndef TEMP_END
+#define TEMP_END 1e-3  // end temperature = TEMP_END * start temperature (1e-2, 1e-4 not better)
 #endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
@@ -776,7 +779,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     double curCost = totalCost(cur), bestCost = curCost;
     bestOut = toRoutes(cur);
     double t0 = elapsed();
-    double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 / 1000;
+    double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 * TEMP_END;
     vector<int> removed;
     vector<char> isRem(N + 1, 0);
     long long iter = 0, accepted = 0, improved = 0;
