@@ -279,6 +279,74 @@ static inline void compose(long long &a1, long long &b1, long long a2, long long
     a1 += a2;
 }
 
+// Simulates day q at r.tau: fills dcost[q], the day's per-day values and its stop and slot entries of the
+// incremental-evaluation arrays (which must already have their size; offV and offS must be set). Does not
+// update total.
+static void simulateDay(GRoute &r, int q) {
+    const int *ds = day(r, q);
+    int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
+    long long load = 0;
+    bool urban = false;
+    for (int j = 0; j < L; j++) {
+        int c = ds[j];
+        load += E[q][c];
+        urban |= rcat[c] == 1;
+    }
+    r.load0[q] = load;
+    long long pm = load, tm = r.tau, d = 0, pen = 0, nw = 0;
+    long long pa = 0, pb = NEG;  // time map tau -> departure from the previous stop
+    int prev = 0;
+    for (int j = 0; j < L; j++) {
+        r.preMax[b + j] = pm;
+        r.preA[b + j] = pa;
+        r.preB[b + j] = pb;
+        int c = ds[j];
+        compose(pa, pb, TT(prev, c) + V, A[c] + V);  // travel to c, serve c
+        nw += TT(prev, c) + V;
+        tm += TT(prev, c);
+        d += D(prev, c);
+        if (tm < A[c]) tm = A[c];
+        if (tm > B[c]) pen += (long long)W[c] * (tm - B[c]);
+        r.st[v + j] = tm;
+        tm += V;
+        r.dep[v + j] = tm;
+        load += F[q][c] - E[q][c];
+        r.loadAfter[v + j] = load;
+        pm = max(pm, load);
+        prev = c;
+    }
+    r.preMax[b + L] = pm;
+    r.preA[b + L] = pa;
+    r.preB[b + L] = pb;
+    long long sm = NEG;
+    r.sufMax[b + L] = sm;
+    long long sa = 0, sb = NEG;  // time map arrival at stop j -> return time
+    r.sufA[b + L] = sa;
+    r.sufB[b + L] = sb;
+    for (int j = L - 1, nxt = 0; j >= 0; j--) {
+        sm = max(sm, r.loadAfter[v + j]);
+        r.sufMax[b + j] = sm;
+        // serve stop j and travel to the next stop: x -> max(x + V + t, A + V + t), then the rest of the day
+        int c = ds[j];
+        long long t = TT(c, nxt), a = V + t, bb = A[c] + V + t;
+        compose(a, bb, sa, sb);
+        sa = a;
+        sb = bb;
+        r.sufA[b + j] = sa;
+        r.sufB[b + j] = sb;
+        nxt = c;
+    }
+    tm += TT(prev, 0);
+    d += D(prev, 0);
+    r.dnw[q] = L == 0 ? 0 : nw + TT(prev, 0);
+    r.ddist[q] = d;
+    r.dpen[q] = pen;
+    r.ret[q] = tm;
+    r.urban[q] = urban;
+    int k = urban ? 1 : 0;
+    r.dcost[q] = L == 0 ? 0.0 : (double)S[k] + P[k] * (double)max(0LL, d - Dfree[k]) + (double)pen;
+}
+
 // Simulates every day at r.tau and fills dcost, total and the incremental-evaluation arrays. Needs dseq, offV.
 static void simulateDays(GRoute &r) {
     r.offS.resize(Q + 1);
@@ -300,68 +368,7 @@ static void simulateDays(GRoute &r) {
     r.urban.assign(Q, 0);
     r.total = 0;
     for (int q = 0; q < Q; q++) {
-        const int *ds = day(r, q);
-        int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
-        long long load = 0;
-        bool urban = false;
-        for (int j = 0; j < L; j++) {
-            int c = ds[j];
-            load += E[q][c];
-            urban |= rcat[c] == 1;
-        }
-        r.load0[q] = load;
-        long long pm = load, tm = r.tau, d = 0, pen = 0, nw = 0;
-        long long pa = 0, pb = NEG;  // time map tau -> departure from the previous stop
-        int prev = 0;
-        for (int j = 0; j < L; j++) {
-            r.preMax[b + j] = pm;
-            r.preA[b + j] = pa;
-            r.preB[b + j] = pb;
-            int c = ds[j];
-            compose(pa, pb, TT(prev, c) + V, A[c] + V);  // travel to c, serve c
-            nw += TT(prev, c) + V;
-            tm += TT(prev, c);
-            d += D(prev, c);
-            if (tm < A[c]) tm = A[c];
-            if (tm > B[c]) pen += (long long)W[c] * (tm - B[c]);
-            r.st[v + j] = tm;
-            tm += V;
-            r.dep[v + j] = tm;
-            load += F[q][c] - E[q][c];
-            r.loadAfter[v + j] = load;
-            pm = max(pm, load);
-            prev = c;
-        }
-        r.preMax[b + L] = pm;
-        r.preA[b + L] = pa;
-        r.preB[b + L] = pb;
-        long long sm = NEG;
-        r.sufMax[b + L] = sm;
-        long long sa = 0, sb = NEG;  // time map arrival at stop j -> return time
-        r.sufA[b + L] = sa;
-        r.sufB[b + L] = sb;
-        for (int j = L - 1, nxt = 0; j >= 0; j--) {
-            sm = max(sm, r.loadAfter[v + j]);
-            r.sufMax[b + j] = sm;
-            // serve stop j and travel to the next stop: x -> max(x + V + t, A + V + t), then the rest of the day
-            int c = ds[j];
-            long long t = TT(c, nxt), a = V + t, bb = A[c] + V + t;
-            compose(a, bb, sa, sb);
-            sa = a;
-            sb = bb;
-            r.sufA[b + j] = sa;
-            r.sufB[b + j] = sb;
-            nxt = c;
-        }
-        tm += TT(prev, 0);
-        d += D(prev, 0);
-        r.dnw[q] = L == 0 ? 0 : nw + TT(prev, 0);
-        r.ddist[q] = d;
-        r.dpen[q] = pen;
-        r.ret[q] = tm;
-        r.urban[q] = urban;
-        int k = urban ? 1 : 0;
-        r.dcost[q] = L == 0 ? 0.0 : (double)S[k] + P[k] * (double)max(0LL, d - Dfree[k]) + (double)pen;
+        simulateDay(r, q);
         r.total += r.dcost[q];
     }
 }
@@ -498,6 +505,91 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
         arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
     }
     return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(r.dpen[q] + dpen);
+}
+
+// Moves the per-day segments of a flat array from the offsets oldOff to newOff (newOff[q] >= oldOff[q], no
+// segment shrinks). Days are moved from the last to the first, so no segment is overwritten before it has moved.
+// The extra elements of grown segments are left for the caller to fill.
+template <class X> static void moveDays(vector<X> &a, const vector<int> &oldOff, const vector<int> &newOff) {
+    a.resize(newOff[Q]);
+    for (int q = Q - 1; q >= 0; q--)
+        if (newOff[q] != oldOff[q])
+            memmove(a.data() + newOff[q], a.data() + oldOff[q], sizeof(X) * (oldOff[q + 1] - oldOff[q]));
+}
+
+#ifdef CHECK_REBUILD
+// Debug check: route r (updated incrementally) must equal a fresh rebuild of its sequence, element by element.
+static void checkRebuild(const GRoute &r) {
+    GRoute ref;
+    ref.seq = r.seq;
+    bool ok = rebuild(ref);
+    auto rel = [](double x, double y) { return fabs(x - y) <= 1e-9 * max(1.0, fabs(y)); };
+    bool same = ok && r.tau == ref.tau && r.dseq == ref.dseq && r.offV == ref.offV && r.offS == ref.offS &&
+                r.Eq == ref.Eq && r.st == ref.st && r.dep == ref.dep && r.loadAfter == ref.loadAfter &&
+                r.preMax == ref.preMax && r.sufMax == ref.sufMax && r.preA == ref.preA && r.preB == ref.preB &&
+                r.sufA == ref.sufA && r.sufB == ref.sufB && r.load0 == ref.load0 && r.ddist == ref.ddist &&
+                r.dpen == ref.dpen && r.ret == ref.ret && r.dnw == ref.dnw && r.urban == ref.urban &&
+                rel(r.total, ref.total) && r.dcost.size() == ref.dcost.size();
+    for (size_t q = 0; same && q < r.dcost.size(); q++) same = rel(r.dcost[q], ref.dcost[q]);
+    if (!same) {
+        fprintf(stderr, "CHECK_REBUILD: incremental update differs from rebuild (ok=%d, total %.6f vs %.6f)\n",
+                (int)ok, r.total, ref.total);
+        abort();
+    }
+}
+#endif
+
+// Inserts c at position pos of route r (the position must be feasible, as found by the insertion search) and
+// updates r like rebuild() would, but incrementally: the new return-time constants of c's days come from the
+// time maps in O(1); if tau does not change, the other days keep their schedule (their stop and slot data only
+// move to the new offsets) and only c's days are simulated again.
+static void insertCustomer(GRoute &r, int c, int pos) {
+    static vector<int> slot, oldOff;
+    const vector<int> &cd = daysOf[c];
+    // slot of c on each day = number of customers before pos that are active that day
+    slot.assign(Q, 0);
+    for (int p = 0; p < pos; p++)
+        for (int q : daysOf[r.seq[p]]) slot[q]++;
+    // new Eq of c's days (from the old route's time maps, so before anything moves) and the new tau
+    for (int q : cd) r.Eq[q] = slotEq(r, q, slot[q], c);
+    long long tau = T;
+    for (int q = 0; q < Q; q++) tau = max(tau, tauLow(r.Eq[q]));
+    r.seq.insert(r.seq.begin() + pos, c);
+    // new day offsets: every day of c gets one stop more
+    oldOff = r.offV;
+    for (int q = 0, add = 0; q <= Q; q++) {
+        r.offV[q] = oldOff[q] + add;
+        if (q < Q && (activeMask[c] >> q & 1)) add++;
+    }
+    moveDays(r.dseq, oldOff, r.offV);
+    for (int q : cd) {
+        int *ds = r.dseq.data() + r.offV[q], L = r.offV[q + 1] - r.offV[q];  // new length (with c)
+        memmove(ds + slot[q] + 1, ds + slot[q], sizeof(int) * (L - 1 - slot[q]));
+        ds[slot[q]] = c;
+    }
+    if (tau != r.tau) {  // every day changes
+        r.tau = tau;
+        simulateDays(r);
+    } else {
+        moveDays(r.st, oldOff, r.offV);
+        moveDays(r.dep, oldOff, r.offV);
+        moveDays(r.loadAfter, oldOff, r.offV);
+        // slot offsets: offS[q] = offV[q] + q
+        for (int q = 0; q <= Q; q++) oldOff[q] += q;
+        for (int q = 0; q <= Q; q++) r.offS[q] = r.offV[q] + q;
+        moveDays(r.preMax, oldOff, r.offS);
+        moveDays(r.sufMax, oldOff, r.offS);
+        moveDays(r.preA, oldOff, r.offS);
+        moveDays(r.preB, oldOff, r.offS);
+        moveDays(r.sufA, oldOff, r.offS);
+        moveDays(r.sufB, oldOff, r.offS);
+        for (int q : cd) simulateDay(r, q);
+        r.total = 0;  // summed in day order, exactly as in simulateDays
+        for (int q = 0; q < Q; q++) r.total += r.dcost[q];
+    }
+#ifdef CHECK_REBUILD
+    checkRebuild(r);
+#endif
 }
 
 // Cheapest insertion of customer c into route r. Returns the cost increase (INF if no feasible position or
@@ -967,9 +1059,7 @@ static int openRoute(int c, GRoute &nr) {
 // Inserts c at position pos of route ri.
 static void insertAt(int c, int ri, int pos) {
     touch(ri);
-    GRoute &r = cur[ri];
-    r.seq.insert(r.seq.begin() + pos, c);
-    rebuild(r);
+    insertCustomer(cur[ri], c, pos);
     routeOf[c] = ri;
 }
 
