@@ -56,3 +56,49 @@ On the generated suite (017): the rare-visit instance (g23) improves.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `c83fab5` (macros `DAYREL_P` / `DAYCAND`, default off = 016 behaviour; reverted after the
+  evaluation). No logged run (nothing kept).
+- **Results:** default build decision-identical (15/15 `cmp`, `FIXED_ITERS=3000`). `nbrDay` has the full 40
+  entries on every test (never short or empty).
+
+  Screening, seeds 61–65, cost relative to the base (P, C) = (0, 0):
+
+| Config | SLOW | t06 | t12 | t18 | t24 | g22 | g23 | Local score sum |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| (0.5, 0) | 4 | +0.09% | −0.71% | +0.60% | +0.35% | −0.98% | −1.26% | 3.514 → 3.505 |
+| (1, 0) | 4 | −0.01% | −1.19% | −0.26% | +1.03% | −2.17% | −1.08% | → 3.526 |
+| (0, 1) | 4 | +0.03% | −0.54% | +1.12% | +0.49% | −1.81% | +1.04% | → 3.486 |
+| (0.5, 1) | 4 | −0.03% | −0.46% | +1.10% | −0.20% | +0.07% | −1.00% | → 3.503 |
+| (0.5, 0) | 1 | −0.10% | +0.15% | −0.85% | +1.21% | −1.40% | −0.05% | 3.687 → 3.675 |
+| (1, 0) | 1 | −0.23% | +0.09% | +0.10% | +0.44% | −2.48% | −0.67% | → 3.673 |
+| (0, 1) | 1 | −0.18% | +0.36% | −0.63% | +0.60% | −0.02% | +1.52% | → 3.683 |
+| (0.5, 1) | 1 | −0.21% | +0.05% | +1.17% | −0.12% | −0.59% | −0.50% | → 3.663 |
+
+  Iterations fall with every non-base config (e.g. (1, 0) at `SLOW=1`: t12 −24%, t18 −22%, g23 −19%, t24
+  −4%): day-related ruins remove customers that really compete for the same route-days, so more of them find
+  feasible positions to evaluate.
+
+  Confirmation of (1, 0), fresh seeds 66–75 (`build/conf018_s{4,1}.txt`):
+
+| Test | `SLOW=4` base → (1, 0) | `SLOW=1` base → (1, 0) |
+|---|---|---|
+| t06 | 34.397M → 34.443M (+0.13%) | 34.366M → 34.374M (+0.02%) |
+| t12 | 25.641M → 25.645M (+0.02%) | 25.595M → 25.572M (−0.09%) |
+| t18 | 73.148M → 73.595M (+0.61%) | 72.178M → 72.272M (+0.13%) |
+| t24 | 222.25M → 223.28M (+0.46%) | 216.12M → 214.49M (−0.75%) |
+| g22 | 78.21M → 77.81M (−0.51%) | 74.39M → 74.19M (−0.26%) |
+| g23 | 87.45M → 86.43M (−1.17%) | 86.07M → 85.07M (−1.16%) |
+| Local score sum | 3.530 → 3.497 | 3.644 → 3.663 |
+
+- **Verdict:** failed (not a clear win: only g23 improves consistently; the screening gains on t12 and g22 were
+  noise; local sum worse at `SLOW=4`, better at `SLOW=1`).
+- **Lessons:**
+  - A day-aware related ruin helps the rural rare-visit type (g23 −1.2% at both speeds, the only steady
+    effect) but costs 5–25% of the iterations elsewhere, which eats any gain on the time-bound tests.
+  - Day-aware candidate routes (`DAYCAND`) are neutral to worse: the geographic neighbours' routes are the
+    better candidates.
+  - Third false winner of a 5-seed screening on g22 (−2.2% → −0.5%): screening differences below ~2× the
+    seed sd are not signals.
+  - Possible later use: as one operator among others under adaptive weights (ALNS), where it would only be
+    chosen on instances where it pays.
