@@ -1511,8 +1511,23 @@ static vector<Route> solve() {
     DBG("starts: split best %.0f, insertion best %.0f\n", splitBest, insBest);
 #endif
     if (bestCost >= INF) return {};
+    // idea 037: R independent R&R runs from the same start, each over 1/R of the remaining time; the best wins
+    int R = 1;
+#ifndef EVAL
+    if (getenv("RESTARTS")) R = max(1, atoi(getenv("RESTARTS")));
+#endif
     vector<Route> out;
-    ruinAndRecreate(best, searchEnd, out);
+    double outCost = INF;
+    for (int r = 0; r < R; r++) {
+        vector<Route> o;
+        double end = elapsed() + (searchEnd - elapsed()) / (R - r);
+        ruinAndRecreate(best, end, o);
+        double c = R == 1 ? 0 : solutionCost(o);
+        if (r == 0 || c < outCost) {
+            outCost = c;
+            out = move(o);
+        }
+    }
     return out;
 }
 
