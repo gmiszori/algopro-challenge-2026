@@ -40,7 +40,7 @@ Otherwise record the neighbourhood as complete and look elsewhere.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** `COMMIT` (`POLISH`, non-EVAL), reverted in `REVERT`.
+- **Commit:** `1256b5a` (`POLISH`, non-EVAL), reverted in `beef384`.
 - **Results:** seed 1, normal 10 s run, then the exact polish until no move improves (all outputs feasible):
 
 | Test | After R&R | After polish | Gain | 2-opt | Or-opt | 2-opt* | Polish time |
