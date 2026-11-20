@@ -616,6 +616,9 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef RUIN_MAX
 #define RUIN_MAX 40  // ruin removes 1 .. min(N, RUIN_MAX) customers (5-seed test, idea 007)
 #endif
+#ifndef RUIN_DIV
+#define RUIN_DIV 10  // ruin cap is max(RUIN_MAX, N / RUIN_DIV), 0 = RUIN_MAX only (5-seed test, idea 008)
+#endif
 #ifndef CAND_ROUTES
 #define CAND_ROUTES 20  // reinsert scans at most this many routes of the neighbours (idea 007)
 #endif
@@ -674,7 +677,8 @@ static int liveRoutes() {
 
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
-    int k = 1 + irand(min(N, RUIN_MAX));
+    static const int cap = RUIN_DIV > 0 ? max(RUIN_MAX, N / RUIN_DIV) : RUIN_MAX;
+    int k = 1 + irand(min(N, cap));
     auto take = [&](int c) {
         if (!isRem[c] && (int)removed.size() < k) {
             isRem[c] = 1;
