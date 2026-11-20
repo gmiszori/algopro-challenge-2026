@@ -128,19 +128,20 @@ Single tools:
 
 | Test | Cost X | G/X | Score | Idea / commit |
 |------|-------:|----:|------:|---------------|
-| t04 | 3,492,883 | 0.7186 | 0.3711 | 001 / e52945a |
-| t06 | 130,189,784 | 0.2581 | 0.0172 | 001 / e52945a |
-| t12 | 86,124,514 | 0.2833 | 0.0227 | 001 / e52945a |
-| t18 | 275,368,875 | 0.2553 | 0.0166 | 001 / e52945a |
-| t24 | 2,707,587,470 | 0.0776 | 0.0005 | 001 / e52945a |
+| t04 | 2,536,507 | 0.9896 | 0.9690 | 002 / 822eb3b |
+| t06 | 37,701,892 | 0.8912 | 0.7078 | 002 / 822eb3b |
+| t12 | 36,053,632 | 0.6768 | 0.3100 | 002 / 822eb3b |
+| t18 | 132,616,514 | 0.5301 | 0.1490 | 002 / 822eb3b |
+| t24 | 533,537,647 | 0.3936 | 0.0610 | 002 / 822eb3b |
 
-Local sum: 0.4281 / 5. Best judge (preliminary) score: **3.91 / 100** (idea 001, e52945a). Leaderboard best on 2026-11-20: 59 / 100.
+Local sum: 2.1967 / 5. Best judge (preliminary) score: **3.91 / 100** (idea 001, e52945a). Leaderboard best on 2026-11-20: 59 / 100.
 
 ## 7. Ideas index
 
 | # | Idea | Status | Result (one line) |
 |---|------|--------|-------------------|
 | 001 | [Foundation: checker, scorer, feasible baseline](ideas/001_foundation_baseline.md) | worked | All feasible, checker = official; local sum 0.428; singletons (K = N) and greedy (K-limited) are weak |
+| 002 | [Consolidating cheapest insertion with exact τ](ideas/002_iteration_of_001_consolidating_insertion.md) | worked | Local sum 0.428 → 2.197; t24 504 → 38 cars/day; km + lateness now exceed the fixed fees |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -152,4 +153,11 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (001) Greedy insertion that opens a route only when nothing fits produces huge lateness: 50–60% of the cost
   on t12/t18, with only about 60–70% of the K routes used.
 - (001) The exact optimal τ for a fixed sequence is `max(T, max_q(E_q − M))`, where the return time on day q is
-  `max(τ + D_q, E_q)`. The route is feasible iff every `D_q ≤ M`. Not used yet.
+  `max(τ + D_q, E_q)`. The route is feasible iff every `D_q ≤ M`. Used since 002.
+- (002) Consolidation is the main lever: cheapest insertion by real per-day cost (open a route only when
+  cheaper) gives 5× on the local sum. Afterwards km over the allowance and lateness dominate (t24: km 258M,
+  lateness 131M, fees 145M), with fewer cars than G implies (38 vs ~54/day) → routes too long and too late.
+- (002) Multi-start (noisy farthest-first orders) helps: −13% t06, −15% t12, −5% t18, 0% t24 (only 104 starts
+  fit). Construction noise is large → local search should pay off.
+- (002) The first run of a freshly built binary on macOS can take 0.3–1.5 s longer (seen 8.79 s and a 10 s
+  timeout on the tiny example). Keep the 1 s safety margin.

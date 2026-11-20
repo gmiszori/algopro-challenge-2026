@@ -48,3 +48,42 @@ crude candidate set of 001.
   1263 × 1263 × 15 × 10 ≈ 2.4·10⁸ → well under a second, so several starts fit.
 - Risk on K-limited tests: opening routes when cheaper may use up all K routes early; then later customers do
   not fit. Mitigated by the fallback.
+
+## Evaluation
+
+_Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `822eb3b` (results/log.csv, idea 002, 2026-11-20)
+- **Results:**
+
+| Test | Cost X | G/X | Score | Time (s) |
+|------|-------:|----:|------:|---------:|
+| t00 (example) | 110.00 | 0.9091 | 0.751315 | 8.79 |
+| t04 | 2,536,507.25 | 0.9896 | 0.968976 | 8.52 |
+| t06 | 37,701,891.82 | 0.8912 | 0.707829 | 8.52 |
+| t12 | 36,053,631.84 | 0.6768 | 0.309972 | 8.51 |
+| t18 | 132,616,514.26 | 0.5301 | 0.148961 | 8.49 |
+| t24 | 533,537,647.33 | 0.3936 | 0.060977 | 8.50 |
+
+  Sum of the 5 local scores: 2.1967 (001: 0.4281).
+
+  Cost breakdown (checker): t06 base 13.1M + km 21.3M + lateness 3.3M, 6 cars/day (001: 48); t12 base 10.9M +
+  km 17.8M + lateness 7.3M, 6 cars/day; t18 base 41.2M + km 68.9M + lateness 22.5M, 15 cars/day; t24 base
+  144.8M + km 258.2M + lateness 130.6M, 38 cars/day (001: 504).
+
+  Multi-start effect (first start → best start): t06 43.2M → 37.7M (best of 4388 starts), t12 42.6M → 36.1M
+  (685 starts), t18 139.0M → 132.6M (325 starts), t24 533.5M → 533.5M (104 starts, the first was best).
+
+- **Verdict:** worked. The local sum rose 5×. Predictions: t24 cars/day < 100 ✓ (38), but G/X 0.39 < 0.5 ✗;
+  t06 G/X 0.89 ✓; t12/t18 lateness share 20% / 17% ✓, G/X 0.68 ✓ / 0.53 ✓; local sum > 1.0 ✓.
+- **Lessons:**
+  - Consolidation was the main lever. Comparing "open a route" with "insert" by real cost fixed the lateness of
+    001 on the K-limited tests (t12 lateness 51M → 7.3M).
+  - Now km over the allowance and lateness dominate, especially on t24 (km 258M + lateness 131M vs fees 145M).
+    It uses fewer cars than G implies (38 vs ~54/day), so its routes are too long and too late. Greedy insertion
+    cannot undo early decisions → next: local search / ruin-and-recreate.
+  - The spread between construction runs is large (5–15%), another sign that improvement moves will pay off.
+  - On t24 one construction takes ~0.08 s; a ruin-and-recreate step that reinserts only a few customers is far
+    cheaper, so thousands of iterations will fit.
+  - On macOS the first run of a freshly built binary can take 0.3–1.5 s longer (the example once hit the 10 s
+    timeout in an uncommitted run). The loop stops at 8.5 s; keep this margin.
