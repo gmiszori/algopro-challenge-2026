@@ -126,15 +126,18 @@ Single tools:
 
 ## 6. Current best
 
-| Test | Cost X | G/X | Score | Idea / commit |
-|------|-------:|----:|------:|---------------|
-| t04 | 2,536,422 | 0.9896 | 0.9691 | 003 / ac89e08 |
-| t06 | 34,556,874 | 0.9723 | 0.9192 | 003 / ac89e08 |
-| t12 | 26,379,297 | 0.9250 | 0.7914 | 003 / ac89e08 |
-| t18 | 78,574,500 | 0.8947 | 0.7162 | 003 / ac89e08 |
-| t24 | 233,933,066 | 0.8977 | 0.7234 | 003 / ac89e08 |
+Current version: idea 005 (`f1f9e67`). Single runs vary by about ±3% on the big tests, so the mean over seeds
+(`tools/compare.sh`) is the fairer number.
 
-Local sum: 4.1192 / 5. Best judge (preliminary) score: **80.40 / 100** (idea 003, ac89e08; 002: 41.23, 001: 3.91). 1st on the leaderboard on 2026-11-20 (previous
+| Test | Cost X (logged run) | G/X | Score | Mean cost over seeds |
+|------|-------:|----:|------:|------:|
+| t04 | 2,536,422 | 0.9896 | 0.9691 | 2,536,422 |
+| t06 | 35,639,254 | 0.9428 | 0.8380 | 34,814,787 (4 seeds) |
+| t12 | 26,004,973 | 0.9383 | 0.8260 | 26,131,766 (3 seeds) |
+| t18 | 78,820,993 | 0.8919 | 0.7095 | 78,022,286 (3 seeds) |
+| t24 | 227,460,287 | 0.9232 | 0.7869 | 229,409,389 (3 seeds) |
+
+Local sum (logged run): 4.1295 / 5. Best judge (preliminary) score: **80.40 / 100** (idea 003, ac89e08; 002: 41.23, 001: 3.91). 1st on the leaderboard on 2026-11-20 (previous
 leader: 63).
 
 ## 7. Ideas index
@@ -144,6 +147,8 @@ leader: 63).
 | 001 | [Foundation: checker, scorer, feasible baseline](ideas/001_foundation_baseline.md) | worked | All feasible, checker = official; local sum 0.428; singletons (K = N) and greedy (K-limited) are weak |
 | 002 | [Consolidating cheapest insertion with exact τ](ideas/002_iteration_of_001_consolidating_insertion.md) | worked | Local sum 0.428 → 2.197; t24 504 → 38 cars/day; km + lateness now exceed the fixed fees |
 | 003 | [Ruin and recreate with simulated annealing](ideas/003_iteration_of_002_ruin_and_recreate.md) | worked | Local sum 2.20 → 4.12, judge 41.23 → 80.40; lateness ≈ 0, t24 not converged |
+| 004 | [Faster insertion: slot cache, duplicate positions](ideas/004_iteration_of_003_fast_insertion.md) | partial | Exact; iterations ×2.4–3.3 on t12/t18 but ×1.4 on t24; cost unchanged within noise |
+| 005 | [Incremental slot evaluation with exact fallback](ideas/005_iteration_of_004_incremental_slot_eval.md) | worked | Iterations t24 ×2.8 (vs 004), t24 −3.4%; t06/t12/t18 unchanged |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -168,3 +173,7 @@ _(Short, cumulative lessons; details live in the idea files.)_
   half km.
 - (003) Run-to-run noise on big tests is ±3%: compare ideas over several runs/seeds.
 - (003) The big tests are iteration-bound (t24: 4.8k iterations in 7.5 s, still improving).
+- (004) Results depend on CPU load (time-bounded search): compare means over seeds, ≤ 4 parallel runs.
+- (005) Exact incremental insertion: fast path at the current τ, O(1) infeasibility test via the no-wait
+  duration, lower-bound pruning, incremental lateness on a later τ. `CHECK_FAST` verifies it.
+- (004/005) More iterations help t24 but not t06/t12/t18 → next gains must come from the search design.

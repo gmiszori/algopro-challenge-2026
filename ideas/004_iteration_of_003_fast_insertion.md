@@ -38,3 +38,35 @@ on t24) times fewer simulations.
 - Skip rule: `p > 0 && (activeMask[seq[p−1]] & activeMask[c]) == 0` → same configuration as p − 1.
 - Pruning by the bound stays as in 003.
 - Comparison protocol: 3 seeds per test, 4 runs in parallel at most.
+
+## Evaluation
+
+_Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `c6c4997` (results/log.csv, idea 004, 2026-11-20). Not submitted (no clear cost gain).
+- **Results:** logged run (part of it ran in parallel with other tests, so with less CPU):
+
+| Test | Cost X | G/X | Score | Time (s) |
+|------|-------:|----:|------:|---------:|
+| t00 (example) | 110.00 | 0.9091 | 0.751315 | 8.57 |
+| t04 | 2,536,421.96 | 0.9896 | 0.969073 | 8.52 |
+| t06 | 34,320,913.47 | 0.9790 | 0.938299 | 8.52 |
+| t12 | 25,950,745.00 | 0.9402 | 0.831228 | 8.52 |
+| t18 | 75,791,845.31 | 0.9275 | 0.797992 | 8.52 |
+| t24 | 233,208,939.52 | 0.9005 | 0.730167 | 8.52 |
+
+  Sum of the 5 local scores: 4.2668 (003: 4.1192, but single runs are noisy).
+
+  Seeds 1–3 (`tools/compare.sh`, 4 runs in parallel), mean cost and iterations, 003 → 004:
+  t12 26.29M → 26.36M (17k → 55k iterations), t18 79.76M → 77.20M (21k → 49k), t24 229.44M → 235.43M
+  (5.8k → 8.3k). Extra t24 seeds 4–7: 003 233.6M, 004 235.8M (7-seed means: 231.8M vs 235.7M, per-seed
+  spread ±5M). t06 seeds 1–4: 34.86M.
+
+- **Verdict:** partial. Exact (construction costs identical), iterations ×3.3 on t12 and ×2.4 on t18, but only
+  ×1.4 on t24 (prediction ×3 ✗); costs unchanged within noise (t24 G/X ≥ 0.93 ✗).
+- **Lessons:**
+  - Profile on t24 after 004: dayCost 35%, dayPass1 24%, building temporary sequences 25% → per-slot full
+    simulation still dominates → idea 005.
+  - Same seed ≠ same run: the search is time-bounded, so iteration counts and results depend on the CPU
+    load. Compare means over seeds, run at most 4 in parallel.
+  - On t12/t18 doubling the iterations did not lower the cost → the search, not speed, limits these tests.
