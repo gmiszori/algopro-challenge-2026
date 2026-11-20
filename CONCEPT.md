@@ -221,16 +221,16 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-**Code (2026-11-20 evening):** `bc02d65` = the submitted `9aad334` after the cleanup of 016 (decision-identical)
-and with P read as double (neutral in a 5-seed sanity run). Not submitted (no gain to validate); the next
-winning idea builds on it.
+**Current and submitted version: `2b6bb46` (idea 022), judge 92.15** (2026-11-20 18:51,
+`results/judge/2b6bb46.txt`; search end 9.95 s, judge times 9.936–9.944 s). = 016 (cleanup, P as double) + the
+giant tour + optimal split start when K < N (021/022). For K = N it makes the same decisions as `9aad334`.
+Logged run (`022`, seed 12345): t04 2,536,421.96 / t06 34,284,383 / t12 25,254,925 / t18 71,304,621 / t24
+213,119,912, sum 4.7273. Single runs vary by ±2–3% on the big tests: compare paired seed means
+(`tools/compare.sh` + `tools/score.py`, see the benchmark protocol).
 
-Current and submitted version: `6ae65d1` (judge **91.01**; search end 9.95 s, user's decision, clock read every
-iteration; judge times 9.898–9.944 s, i.e. ≥ 56 ms margin). Before: `b2739b7` = the decisions of 007 (008/009/011/012/013 are macros switched off)
-with the exact speedups of 010 and 014, and the search ending at 9.5 s (was 8.5 s; the user's decision, 0.5 s
+Earlier: `6ae65d1` (judge 91.01; search end 9.95 s, clock read every iteration). Before: `b2739b7` = the decisions of 007 with the exact speedups of 010 and 014, and the search ending at 9.5 s (was 8.5 s; the user's decision, 0.5 s
 headroom). Logged run (`016t`, single seed 12345): t04 2,536,421.96 / t06 34,368,673 / t12 25,704,697 / t18
-72,538,603 / t24 211,301,002, sum 4.6507. Single runs vary by ±2–3% on the big tests: compare seed means
-(`tools/compare.sh`, 10+ fresh seeds, at `SLOW=4` and `SLOW=1`).
+72,538,603 / t24 211,301,002, sum 4.6507.
 
 Seed means of `b2739b7` (seeds 36–45; t18/t24 36–55 at `SLOW=4`):
 
@@ -245,7 +245,7 @@ Seed means of `b2739b7` (seeds 36–45; t18/t24 36–55 at `SLOW=4`):
 no time-out, judge times 9.943–9.995 s (most 9.988–9.995 s: only 5–12 ms margin). Not kept: the user chose the 9.95 s
 version, restored as `9aad334` (= `467577c`) and resubmitted: judge **91.62**, times 9.937–9.944 s. This is the
 current last submission (used for qualification).
-Judge (preliminary) scores: **91.62** (`9aad334`, `results/judge/9aad334.txt`), 91.01 (`6ae65d1`, 2026-11-20, `results/judge/6ae65d1.txt`), 90.68 (`b2739b7`, 2026-11-20 17:20, `results/judge/b2739b7.txt`); earlier 007
+Judge (preliminary) scores: **92.15** (`2b6bb46`, idea 022), 91.62 (`9aad334`, `results/judge/9aad334.txt`), 91.01 (`6ae65d1`, 2026-11-20, `results/judge/6ae65d1.txt`), 90.68 (`b2739b7`, 2026-11-20 17:20, `results/judge/b2739b7.txt`); earlier 007
 89.16, 006 88.16, 005 82.64, 003 80.40, 002 41.23, 001 3.91.
 
 Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Balázs 93.79, 2. Brandschott 92.81,
@@ -274,8 +274,9 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 017 | [Instance generator for the missing test types](ideas/017_iteration_of_016_instance_generator.md) | worked | `tools/gen.py` + 8-instance suite (`gen/`); big generated types lose 2–5% at `SLOW=4`; many windows → 41% duration-bound car-days |
 | 018 | [Day-aware relatedness](ideas/018_iteration_of_016_day_related_ruin.md) | failed | Fresh seeds: g23 (rural, rare) −1.2%, others noise; −5–25% iterations; local sum ±; reverted |
 | 019 | [Time-window relatedness](ideas/019_iteration_of_016_time_window_relatedness.md) | proposed | Shaw-type ruin by place + window |
-| 020 | [Early reject of a doomed recreate](ideas/020_iteration_of_016_early_reject.md) | in progress | Acceptance threshold drawn before the recreate, stop when exceeded |
-| 021 | [Giant tour + optimal split start](ideas/021_iteration_of_016_giant_tour_split_start.md) | in progress | Route-first cluster-second start with an exact DP split |
+| 020 | [Early reject of a doomed recreate](ideas/020_iteration_of_016_early_reject.md) | partial | Iterations ×1.03–1.29 but no measurable cost change (t24 +0.1/+0.4%, wrong aborts at tariff switches); reverted |
+| 021 | [Giant tour + optimal split start](ideas/021_iteration_of_016_giant_tour_split_start.md) | partial | Split start: t18 −2.3% (t = −3.8), start cost −18%; useless for K = N (too many routes) |
+| 022 | [Split start only for K < N](ideas/022_iteration_of_021_split_start_k_limited.md) | worked | K = N identical; t18 −2.5% / −1.6%, g21 −2.4% (`SLOW=4`); judge 91.62 → **92.15** |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -370,3 +371,8 @@ _(Short, cumulative lessons; details live in the idea files.)_
   car-days are duration-bound, capacity almost never binds. 67–77% of the t12/t18 customers are active on
   exactly one day ("rare visits"); t24's customers are active every 3rd/6th/9th day. Local windows: only 11–26
   distinct, mostly 8–11 h (urban) and 8–14 h (rural).
+- (021/022) **When K binds, the start matters**: greedy insertion with few routes ends in a worse basin; an
+  exact DP split (route-count dimension) of a sweep tour starts 18% cheaper on t18 and stays ~2.5% better after
+  the whole search. Without a route limit the split cuts too many routes (insertion is better for K = N).
+- (020) More iterations (×1.2 on t24) without a measurable cost gain: early-reject's few wrong aborts (rare
+  tariff-switch improvements) may cancel it; iteration count alone is not the lever it seemed.
