@@ -128,13 +128,14 @@ Single tools:
 
 | Test | Cost X | G/X | Score | Idea / commit |
 |------|-------:|----:|------:|---------------|
-| t04 | 2,536,507 | 0.9896 | 0.9690 | 002 / 822eb3b |
-| t06 | 37,701,892 | 0.8912 | 0.7078 | 002 / 822eb3b |
-| t12 | 36,053,632 | 0.6768 | 0.3100 | 002 / 822eb3b |
-| t18 | 132,616,514 | 0.5301 | 0.1490 | 002 / 822eb3b |
-| t24 | 533,537,647 | 0.3936 | 0.0610 | 002 / 822eb3b |
+| t04 | 2,536,422 | 0.9896 | 0.9691 | 003 / ac89e08 |
+| t06 | 34,556,874 | 0.9723 | 0.9192 | 003 / ac89e08 |
+| t12 | 26,379,297 | 0.9250 | 0.7914 | 003 / ac89e08 |
+| t18 | 78,574,500 | 0.8947 | 0.7162 | 003 / ac89e08 |
+| t24 | 233,933,066 | 0.8977 | 0.7234 | 003 / ac89e08 |
 
-Local sum: 2.1967 / 5. Best judge (preliminary) score: **41.23 / 100** (idea 002, 822eb3b; idea 001: 3.91). Leaderboard best on 2026-11-20: 63 / 100.
+Local sum: 4.1192 / 5. Best judge (preliminary) score: **80.40 / 100** (idea 003, ac89e08; 002: 41.23, 001: 3.91). 1st on the leaderboard on 2026-11-20 (previous
+leader: 63).
 
 ## 7. Ideas index
 
@@ -142,6 +143,7 @@ Local sum: 2.1967 / 5. Best judge (preliminary) score: **41.23 / 100** (idea 002
 |---|------|--------|-------------------|
 | 001 | [Foundation: checker, scorer, feasible baseline](ideas/001_foundation_baseline.md) | worked | All feasible, checker = official; local sum 0.428; singletons (K = N) and greedy (K-limited) are weak |
 | 002 | [Consolidating cheapest insertion with exact τ](ideas/002_iteration_of_001_consolidating_insertion.md) | worked | Local sum 0.428 → 2.197; t24 504 → 38 cars/day; km + lateness now exceed the fixed fees |
+| 003 | [Ruin and recreate with simulated annealing](ideas/003_iteration_of_002_ruin_and_recreate.md) | worked | Local sum 2.20 → 4.12, judge 41.23 → 80.40; lateness ≈ 0, t24 not converged |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -161,3 +163,8 @@ _(Short, cumulative lessons; details live in the idea files.)_
   fit). Construction noise is large → local search should pay off.
 - (002) The first run of a freshly built binary on macOS can take 0.3–1.5 s longer (seen 8.79 s and a 10 s
   timeout on the tiny example). Keep the 1 s safety margin.
+- (003) Ruin and recreate (related/string/random/route removal, neighbour-restricted cheapest insertion, SA
+  with T0 = 0.002·cost/N) is the main engine: judge 41 → 80. Lateness becomes negligible; cost ≈ half fees,
+  half km.
+- (003) Run-to-run noise on big tests is ±3%: compare ideas over several runs/seeds.
+- (003) The big tests are iteration-bound (t24: 4.8k iterations in 7.5 s, still improving).

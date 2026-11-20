@@ -56,11 +56,39 @@ thousands of iterations fit in 8 s.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
+- **Commit:** `ac89e08` (results/log.csv, idea 003, 2026-11-20). **Judge: 80.40 / 100** (002: 41.23), 1st place
+  on the leaderboard at submission time.
 - **Results:**
 
 | Test | Cost X | G/X | Score | Time (s) |
 |------|-------:|----:|------:|---------:|
+| t00 (example) | 110.00 | 0.9091 | 0.751315 | 8.68 |
+| t04 | 2,536,421.96 | 0.9896 | 0.969073 | 8.52 |
+| t06 | 34,556,874.01 | 0.9723 | 0.919209 | 8.52 |
+| t12 | 26,379,296.53 | 0.9250 | 0.791370 | 8.52 |
+| t18 | 78,574,499.84 | 0.8947 | 0.716178 | 8.52 |
+| t24 | 233,933,066.04 | 0.8977 | 0.723408 | 8.52 |
 
-- **Verdict:**
+  Sum of the 5 local scores: 4.1192 (002: 2.1967).
+
+  Cost breakdown (checker): t06 base 17.1M + km 17.3M + lateness 0.19M, 8 cars/day; t12 base 10.8M + km 15.1M
+  + lateness 0.43M, 6.1 cars/day; t18 base 35.4M + km 42.5M + lateness 0.68M, 12.8 cars/day; t24 base 112.7M
+  + km 120.2M + lateness 1.0M, 30 cars/day.
+
+  Iterations in 7.5 s (one run): t04 582k, t06 20k, t12 18k, t18 22k, t24 4.8k (t24 was still improving
+  about every 4th iteration at the end).
+
+  Temperature factor (one run each, 3 tests run in parallel): 0.0005 → t12 26.29M, t18 77.47M, t24 234.0M;
+  0.002 → 25.88M, 77.80M, 230.4M; 0.008 → 25.97M, 80.87M, 238.3M. 0.002 kept.
+
+- **Verdict:** worked. Predictions: t24 −20% ✓ (−56%), G/X ≥ 0.5 ✓ (0.90); t18 ≥ 0.65 ✓ (0.89); t12 ≥ 0.8 ✓
+  (0.92); t06 ≥ 0.95 ✓ (0.97); local sum ≥ 3.0 ✓ (4.12).
 - **Lessons:**
+  - Ruin and recreate is the method: lateness almost vanished (t24 131M → 1.0M), km halved, fewer cars/day
+    (t24 38 → 30, t18 15 → 12.8).
+  - Remaining cost is about half fixed fees, half km over the allowance.
+  - Run-to-run noise is large on the big tests (t18 with the same parameters: 74.2M, 77.8M, 78.6M → ±3%).
+    Comparisons of later ideas need several runs or seeds, not one.
+  - t24 is far from converged (4.8k iterations, still improving often) → iteration speed is the next lever
+    for the big tests (hidden groups 4–5 have N up to 1500).
+  - The temperature factor matters less than the noise between 0.0005 and 0.002; 0.008 is clearly worse.
