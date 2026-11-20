@@ -918,6 +918,231 @@ static bool reinsert(int c) {
     return true;
 }
 
+// ---- regret recreate (idea 013)
+
+#ifndef REGRET_P
+#define REGRET_P 0.0  // probability that an iteration recreates with regret insertion instead of the fixed orders
+#endif
+
+// Regret-2 insertion: instead of inserting the removed customers in a fixed order, always insert next the
+// pending customer that loses most if it waits, regret = (second-best option) - (best option), where an option
+// is "insert into candidate route ri at its cheapest position" or "open a new route". Each pending customer
+// keeps a row of options. After an insertion only the changed route is re-evaluated in the other rows.
+//
+// An entry is EXACT (val = exact cheapest insertion delta in the route, pos valid) or not (the search found
+// nothing below the bound it was given, so the true value is >= that bound, or infeasible). The bound of an
+// entry is the second-best value of its row at that moment, so a non-exact entry can never be among the best
+// two of its row, as long as the best two do not get worse. When one of the best two gets worse (or becomes
+// non-exact) the whole row is recomputed.
+struct RegretEntry {
+    int ri;        // route index
+    double val;    // exact cheapest insertion delta (valid only if exact)
+    int pos;       // position of the cheapest insertion (valid only if exact)
+    bool exact;
+};
+
+struct RegretRow {
+    int c;                       // the pending customer
+    bool done;                   // already inserted
+    vector<RegretEntry> e;       // options in the candidate routes
+    double newCost;              // cost of the singleton route {c}; INF if no new route may be opened
+};
+
+// The two best options of a row among the exact entries and the new route (entry `skip` is ignored): values
+// b1 <= b2 (INF if missing) and their indices i1, i2 (an entry index, -1 = the new route, -2 = none).
+// Ties go to the earlier entry, the new route only wins if strictly cheaper.
+static void rowTop2(const RegretRow &row, int skip, double &b1, double &b2, int &i1, int &i2) {
+    b1 = b2 = INF;
+    i1 = i2 = -2;
+    auto offer = [&](double v, int i) {
+        if (v < b1) {
+            b2 = b1; i2 = i1;
+            b1 = v; i1 = i;
+        } else if (v < b2) {
+            b2 = v; i2 = i;
+        }
+    };
+    for (int k = 0; k < (int)row.e.size(); k++)
+        if (k != skip && row.e[k].exact) offer(row.e[k].val, k);
+    offer(row.newCost, -1);
+}
+
+// Evaluates inserting row.c into route ri, looking only for results below `bound`.
+static RegretEntry regretEntry(const RegretRow &row, int ri, double bound) {
+    RegretEntry en{ri, INF, -1, false};
+    int pos;
+    double v = bestInsertInRoute(cur[ri], row.c, bound, pos);
+    if (v < bound) {
+        en.val = v;
+        en.pos = pos;
+        en.exact = true;
+    }
+    return en;
+}
+
+// (Re)computes the whole row: the candidate routes in neighbour order, each with the current second-best
+// value of the row as bound.
+static void regretRow(RegretRow &row) {
+    static vector<int> cand;
+    candRoutes(row.c, cand, false);
+    row.e.clear();
+    for (int ri : cand) {
+        if (cur[ri].seq.empty()) continue;
+        double b1, b2;
+        int i1, i2;
+        rowTop2(row, -3, b1, b2, i1, i2);
+        row.e.push_back(regretEntry(row, ri, b2));
+    }
+}
+
+// Route ri changed (a customer was inserted, or ri is a newly opened route for customer `changedC`): update
+// the row of a pending customer.
+static void regretUpdate(RegretRow &row, int ri, bool opened, int changedC) {
+    int k = -1;
+    for (int x = 0; x < (int)row.e.size(); x++)
+        if (row.e[x].ri == ri) k = x;
+    double b1, b2;
+    int i1, i2;
+    if (k >= 0) {
+        rowTop2(row, -3, b1, b2, i1, i2);
+        bool wasTop = (i1 == k || i2 == k);
+        double oldVal = row.e[k].val;
+        rowTop2(row, k, b1, b2, i1, i2);  // second-best without this route = the bound for the new value
+        RegretEntry en = regretEntry(row, ri, b2);
+        if (wasTop && (!en.exact || en.val > oldVal)) regretRow(row);  // a best option got worse
+        else row.e[k] = en;
+    } else if (opened && (int)row.e.size() < CAND_ROUTES &&
+               find(nbr[row.c].begin(), nbr[row.c].end(), changedC) != nbr[row.c].end()) {
+        rowTop2(row, -3, b1, b2, i1, i2);
+        row.e.push_back(regretEntry(row, ri, b2));
+    }
+}
+
+#ifdef CHECK_REGRET
+// Debug check after a regret recreate: every customer in exactly one route, routeOf consistent, and the total
+// of every touched or new route equal to a fresh rebuild of a copy.
+static void checkRegret() {
+    vector<int> count(N + 1, 0);
+    for (int ri = 0; ri < (int)cur.size(); ri++)
+        for (int c : cur[ri].seq) {
+            count[c]++;
+            if (routeOf[c] != ri) {
+                fprintf(stderr, "CHECK_REGRET: routeOf[%d] = %d but the customer is in route %d\n", c, routeOf[c], ri);
+                abort();
+            }
+        }
+    for (int c = 1; c <= N; c++)
+        if (count[c] != 1) {
+            fprintf(stderr, "CHECK_REGRET: customer %d is in %d routes\n", c, count[c]);
+            abort();
+        }
+    vector<int> idx = touchedIdx;
+    for (int ri = (int)sizeBefore; ri < (int)cur.size(); ri++) idx.push_back(ri);
+    for (int ri : idx) {
+        GRoute copy = cur[ri];
+        bool ok = rebuild(copy);
+        if (!ok || fabs(copy.total - cur[ri].total) > 1e-9 * max(1.0, fabs(copy.total))) {
+            fprintf(stderr, "CHECK_REGRET: route %d total %.6f vs rebuilt %.6f (ok=%d)\n", ri, cur[ri].total,
+                    copy.total, (int)ok);
+            abort();
+        }
+    }
+}
+#endif
+
+// Recreates with regret insertion. Returns false if some customer fits nowhere (like reinsert).
+static bool regretRecreate(const vector<int> &removed) {
+    static vector<RegretRow> rows;
+    int n = (int)removed.size();
+    rows.resize(n);
+    int live = liveRoutes();
+    for (int i = 0; i < n; i++) {
+        RegretRow &row = rows[i];
+        row.c = removed[i];
+        row.done = false;
+        row.newCost = INF;
+        if (live < K) {
+            GRoute nr;
+            nr.seq = {row.c};
+            if (rebuild(nr)) row.newCost = nr.total;
+        }
+        regretRow(row);
+    }
+    for (int left = n; left > 0; left--) {
+        // pick the pending customer with the largest regret (infinite if it has only one option); ties go to
+        // the smaller best value; a customer without any option is handled first by the full scan of reinsert
+        int pick = -1, pickOpt = -2;
+        bool stuck = false;
+        double pickReg = -1, pickB1 = INF;
+        for (int i = 0; i < n; i++) {
+            if (rows[i].done) continue;
+            double b1, b2;
+            int i1, i2;
+            rowTop2(rows[i], -3, b1, b2, i1, i2);
+            if (b1 >= INF) {
+                pick = i;
+                stuck = true;
+                break;
+            }
+            double reg = b2 >= INF ? INF : b2 - b1;
+            if (pick < 0 || reg > pickReg || (reg == pickReg && b1 < pickB1)) {
+                pick = i;
+                pickOpt = i1;
+                pickReg = reg;
+                pickB1 = b1;
+            }
+        }
+        RegretRow &row = rows[pick];
+        int c = row.c, ri;
+        bool opened;
+        if (stuck) {
+            if (!reinsert(c)) return false;
+            ri = routeOf[c];
+            opened = cur[ri].seq.size() == 1;  // a live route has at least one customer before the insertion
+        } else if (pickOpt == -1) {
+            GRoute nr;
+            nr.seq = {c};
+            rebuild(nr);
+            ri = openRoute(c, nr);
+            opened = true;
+        } else {
+            ri = row.e[pickOpt].ri;
+#ifdef CHECK_REGRET
+            double before = cur[ri].total;
+#endif
+            insertAt(c, ri, row.e[pickOpt].pos);
+#ifdef CHECK_REGRET
+            if (fabs(cur[ri].total - before - row.e[pickOpt].val) > 1e-6 * max(1.0, fabs(row.e[pickOpt].val))) {
+                fprintf(stderr, "CHECK_REGRET: insertion delta %.6f but the entry said %.6f\n",
+                        cur[ri].total - before, row.e[pickOpt].val);
+                abort();
+            }
+#endif
+            opened = false;
+        }
+        row.done = true;
+        if (opened) live++;
+        for (int i = 0; i < n; i++)
+            if (!rows[i].done) regretUpdate(rows[i], ri, opened, c);
+        if (opened && live == K) {  // no new route may be opened any more
+            for (int i = 0; i < n; i++) {
+                RegretRow &o = rows[i];
+                if (o.done || o.newCost >= INF) continue;
+                double b1, b2;
+                int i1, i2;
+                rowTop2(o, -3, b1, b2, i1, i2);
+                bool newWasTop = (i1 == -1 || i2 == -1);
+                o.newCost = INF;
+                if (newWasTop) regretRow(o);
+            }
+        }
+    }
+#ifdef CHECK_REGRET
+    checkRegret();
+#endif
+    return true;
+}
+
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     cur = start;
     routeOf.assign(N + 1, -1);
@@ -966,14 +1191,19 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             isRem[c] = 0;
         }
         // recreate
-        if (urand() < 0.5) {
-            shuffle(removed.begin(), removed.end(), rng);
-        } else {
-            sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
-        }
         bool ok = true;
-        for (int c : removed)
-            if (!(ok = reinsert(c))) break;
+        if (REGRET_P > 0 && removed.size() > 1 && urand() < REGRET_P) {
+            ok = regretRecreate(removed);  // idea 013
+        } else {
+            if (urand() < 0.5) {
+                shuffle(removed.begin(), removed.end(), rng);
+            } else {
+                sort(removed.begin(), removed.end(),
+                     [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
+            }
+            for (int c : removed)
+                if (!(ok = reinsert(c))) break;
+        }
         double newCost = ok ? totalCost(cur) : INF;
         if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
             accepted++;
