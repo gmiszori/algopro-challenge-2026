@@ -1053,15 +1053,6 @@ static bool reinsert(int c) {
     return true;
 }
 
-#ifndef EVAL
-// Idea 032 pre-test: POOL_DUMP=file collects every route of every accepted solution (sequence -> cost) and
-// writes the pool at the end of the search as lines "cost m c1 ... cm". Decisions are unchanged.
-static map<vector<int>, double> routePool;
-static void poolAdd(const GRoute &r) {
-    if (!r.seq.empty()) routePool.emplace(r.seq, r.total);
-}
-#endif
-
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     cur = start;
     routeOf.assign(N + 1, -1);
@@ -1122,12 +1113,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         double newCost = ok ? totalCost(cur) : INF;
         if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
             accepted++;
-#ifndef EVAL
-            if (getenv("POOL_DUMP")) {
-                for (int ri : touchedIdx) poolAdd(cur[ri]);
-                for (size_t ri = sizeBefore; ri < cur.size(); ri++) poolAdd(cur[ri]);
-            }
-#endif
             curCost = newCost;
             compact();
             if (curCost < bestCost - 1e-6) {
@@ -1145,19 +1130,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     }
     DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
         improved, bestCost, bestOut.size());
-#ifndef EVAL
-    if (getenv("POOL_DUMP")) {
-        for (auto &r : start) poolAdd(r);
-        FILE *f = fopen(getenv("POOL_DUMP"), "w");
-        for (auto &kv : routePool) {
-            fprintf(f, "%.6f %zu", kv.second, kv.first.size());
-            for (int c : kv.first) fprintf(f, " %d", c);
-            fprintf(f, "\n");
-        }
-        fclose(f);
-        DBG("POOL: %zu routes\n", routePool.size());
-    }
-#endif
 }
 
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)
@@ -1372,14 +1344,6 @@ static bool splitTour(const vector<int> &tour, vector<GRoute> &routes) {
     int bk = -1;
     for (int k = 0; k < rows; k++)
         if (dp[k][N] < INF && (bk < 0 || dp[k][N] < dp[bk][N])) bk = k;
-#ifndef EVAL
-    // diagnostic (idea 033): SPLIT_K=k forces a split into exactly k routes (if feasible), to test whether the
-    // R&R's final route count follows the start's
-    if (byCount && getenv("SPLIT_K")) {
-        int fk = min(K, atoi(getenv("SPLIT_K")));
-        if (fk > 0 && dp[fk][N] < INF) bk = fk;
-    }
-#endif
     if (bk < 0) return false;
     routes.clear();
     for (int j = N, k = bk; j > 0; k -= byCount ? 1 : 0) {  // back-track the cuts
@@ -1431,9 +1395,6 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
             best = move(routes);
         }
     }
-#ifndef EVAL
-    if (getenv("SPLIT_K")) bestCost = 0;  // idea 033 diagnostic: the forced split start wins against insertion
-#endif
     DBG("split: %d of %zu tours, best %.0f, 2-opt %.3fs, total %.3fs, at %.2fs\n", done, tours.size(),
         bestCost, t2opt, elapsed() - t0, elapsed());
 }
