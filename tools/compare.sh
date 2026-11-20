@@ -7,7 +7,8 @@ cd "$(dirname "$0")/.."
 BINS="$1"; TESTS="$2"; SEEDS="${3:-1 2 3}"; PAR="${4:-4}"
 TMP="build/compare_$$"; mkdir -p "$TMP"
 JOBS=()
-for b in $BINS; do for t in $TESTS; do for s in $SEEDS; do JOBS+=("$b $t $s"); done; done; done
+# binaries innermost, so that their runs alternate and load drift during the comparison affects all alike
+for t in $TESTS; do for s in $SEEDS; do for b in $BINS; do JOBS+=("$b $t $s"); done; done; done
 run() {
     set -- $1
     local f="$TMP/$(echo "$1" | tr / _)__$2__$3"

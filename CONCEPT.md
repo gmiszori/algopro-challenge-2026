@@ -180,7 +180,8 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-Current version: idea 007 (`8866171`; same behaviour at `67952f7` and `b1c5ea3`, where 008/009 are macros switched off). Single runs vary by about ±2% on the big tests, so the mean over seeds
+Current version: idea 010 (`742b76f`): the decisions of 007 (008/009 are macros switched off), with exact
+faster pruning (t24 iterations ×1.2–1.56). The table below is still the 007 measurement. Single runs vary by about ±2% on the big tests, so the mean over seeds
 (`tools/compare.sh`, 5 seeds) is the fairer number.
 
 | Test | Cost X (logged run) | G/X | Score | Mean cost over 5 seeds |
@@ -212,6 +213,7 @@ Leaderboard on 2026-11-20 15:36: 1. Brandschott 90.35, **2. us (team "Claude") 8
 | 007 | [Ruin size, candidate routes, whole-route removal](ideas/007_iteration_of_006_ruin_knobs.md) | worked | RUIN_MAX 20 → 40 (other knobs kept); seed means better on every test, score sum 3.51 → 3.64 |
 | 008 | [Larger ruins](ideas/008_iteration_of_007_larger_ruins.md) | failed | Ruin caps 40–140 and max(40, N/10) are a plateau; +0.006 on fresh seeds, reverted |
 | 009 | [Occasional removal of big routes](ideas/009_iteration_of_007_big_route_removal.md) | failed | Selection +0.045, fresh seeds −0.047 (t24 +2.3%); default off |
+| 010 | [Effective lower-bound pruning](ideas/010_iteration_of_007_effective_pruning.md) | partial | Exact (identical fixed-iteration costs); iterations t24 ×1.2–1.56, t18 ×1.1; cost neutral locally; kept |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -220,7 +222,9 @@ Status values: proposed / in progress / worked / partial / failed.
 2. Route-level moves: whole-route removal of big routes (009) fails on t24; a worst-day removal (the
    customers of a route on its duration-binding day) is untested.
 3. Tariff-aware ruin (urban customers on long rural route-days): upper bound 7% on t06, ≤ 1.2% elsewhere.
-4. Speed: doubling the time gives −2% on t18/t24, 0 on t12 (006 profile on t24: bestInsertInRoute 56%,
+4. Speed (010 done: pruning). Next: shorter construction phase (1 s of 8.5 s, its result is ~3× the final
+   cost); incremental rebuild of only the changed days (rebuild + day simulations ≈ 30% after 010).
+   Doubling the time gives −2% on t18/t24, 0 on t12 (006 profile on t24: bestInsertInRoute 56%,
    rebuild + day simulations 30%, copies ~5%).
 5. Instance generator for robustness checks beyond the 5 local tests (see the robustness rule).
 
@@ -273,3 +277,7 @@ _(Short, cumulative lessons; details live in the idea files.)_
   iteration-bound tests suffer most. Speed on large N is now the biggest lever (not tuning by judge results:
   this is a diagnosis of the size category, see rule 7.1).
 - (009) Removing big routes whole helps only t18 and costs t24 iterations; failed on fresh seeds.
+- (010) Exact speedups are verified with `FIXED_ITERS` (identical costs) and `CHECK_*` builds. The fixed
+  per-day lower bound gives t24 ×1.2–1.56 iterations; rebuild + day simulations are now ~30% of the time.
+- (010) `tools/compare.sh` used to run all jobs of one binary before the next (load drift bias); the binaries
+  now alternate.
