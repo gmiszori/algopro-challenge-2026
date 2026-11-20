@@ -625,6 +625,9 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
 #endif
+#ifndef BIG_ROUTE_P
+#define BIG_ROUTE_P 0.0  // probability that a route above ROUTE_REMOVE_MAX is removed whole anyway (idea 009)
+#endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 
@@ -717,7 +720,7 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
         while ((int)removed.size() < k) take(1 + irand(N));
     } else {  // a whole route
         int ri = irand((int)cur.size());
-        if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX) {
+        if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX || urand() < BIG_ROUTE_P) {
             k = N;
             for (int c : cur[ri].seq) take(c);
         } else {
