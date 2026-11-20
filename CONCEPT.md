@@ -343,6 +343,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 043 | [Temperature anchored to the best cost](ideas/043_iteration_of_042_best_anchored_temperature.md) | failed | Factors 10/15 neutral on 6 tests; 6 (colder) worse on g19 (+1.8%, t 3.6) and g20 (+0.7%, t 3.1): the schedule is on a plateau |
 | 044 | [Short construction (re-test)](ideas/044_iteration_of_042_short_construction_retest.md) | worked | 1.0 → 0.15 s: +8–19% iterations, pooled −0.34% (g20 −0.75%, t = −3.2), g19 −2.9%; no harm on K-limited |
 | 045 | [Gapped per-day layout](ideas/045_iteration_of_042_gapped_day_layout.md) | worked | Exact; insertions no longer move the other days: t24 −7.7%, t18 −17%, g22 −7.5% time |
+| 046 | [Incremental removal after the ruin](ideas/046_iteration_of_045_incremental_removal.md) | worked | Exact; only the removed customers' days change: t24 −7.1%, t18 −9.8%, g22 −11.9% time |
 
 Status values: proposed / in progress / worked / partial / failed.
 

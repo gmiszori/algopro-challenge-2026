@@ -38,11 +38,13 @@ new τ, and simulate only the affected days if τ is unchanged (all days if it c
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
-
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Commit:** `184b939`.
+- **Results:** `CHECK_REBUILD` + `CHECK_FAST` (`FIXED_ITERS=1500`) clean on t24, t18, g22, t12, t04, g21;
+  `same.sh` 18/18 identical. User time of `FIXED_ITERS=15000` runs (mean of 5, alternating, vs `67cb2bb`):
+  t24 3.38 → 3.14 s (**−7.1%**), t18 1.02 → 0.92 s (**−9.8%**), g22 5.96 → 5.25 s (**−11.9%**).
+  Logged run `046` (seed 12345): t04 2536421.96 / t06 34284383.11 / t12 25467450.84 / t18 70687360.18 / t24
+  214773243.08, sum 4.7083.
+- **Verdict:** worked (exact, −7 to −12% time).
+- **Lessons:** with the gapped layout (045), removal and insertion are both incremental: a route change costs
+  the changed days only. Cumulative exact speedup 042 + 045 + 046 vs `9125c35`: t24 3.75 → 3.14 s (−16%),
+  t18 1.35 → 0.92 s (−32%), g22 6.00 → 5.25 s (−12%), plus 044's freed construction time.
