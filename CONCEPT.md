@@ -205,9 +205,10 @@ Seed means of `b2739b7` (seeds 36–45; t18/t24 36–55 at `SLOW=4`):
 | t24 | 215.28M | 221.82M |
 
 **Timing experiment (user's decision):** `671e2b9` = `467577c` (015) with the search ending at 10.0 s: judge 90.56,
-no time-out, judge times 9.943–9.995 s (most 9.988–9.995 s: only 5–12 ms margin). It is currently the **last**
-submission, i.e. the one that would be used for qualification (decision pending with the user).
-Judge (preliminary) scores: **91.01** (`6ae65d1`, 2026-11-20, `results/judge/6ae65d1.txt`), 90.68 (`b2739b7`, 2026-11-20 17:20, `results/judge/b2739b7.txt`); earlier 007
+no time-out, judge times 9.943–9.995 s (most 9.988–9.995 s: only 5–12 ms margin). Not kept: the user chose the 9.95 s
+version, restored as `9aad334` (= `467577c`) and resubmitted: judge **91.62**, times 9.937–9.944 s. This is the
+current last submission (used for qualification).
+Judge (preliminary) scores: **91.62** (`9aad334`, `results/judge/9aad334.txt`), 91.01 (`6ae65d1`, 2026-11-20, `results/judge/6ae65d1.txt`), 90.68 (`b2739b7`, 2026-11-20 17:20, `results/judge/b2739b7.txt`); earlier 007
 89.16, 006 88.16, 005 82.64, 003 80.40, 002 41.23, 001 3.91.
 
 Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Balázs 93.79, 2. Brandschott 92.81,
