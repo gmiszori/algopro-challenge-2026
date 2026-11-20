@@ -138,14 +138,34 @@ Single tools:
 - **Main chat = creative engine.** It analyses the results, decides what to try next and writes the idea file
   `ideas/NNN_*.md` (following `ideas/TEMPLATE.md`). The implementation notes must be precise enough for
   someone else to code the idea without further context.
-- **Sonnet subagent = implementer.** For each idea the main chat starts a Sonnet subagent with the idea file.
-  The subagent implements the idea in `src/utvonal.cpp`, checks feasibility on all tests (and exactness where
-  the idea says so), commits the code, runs the logged evaluation (`tools/run_all.sh NNN`) and the seed
+- **Sonnet subagent = implementer.** For each idea the main chat starts a Sonnet subagent (medium effort) with
+  the idea file. The subagent implements the idea in `src/utvonal.cpp`, checks feasibility on all tests (and
+  exactness where the idea says so), commits the code, runs the logged evaluation (`tools/run_all.sh NNN`) and the seed
   comparison against the previous version (`tools/compare.sh`), and reports the raw numbers back. It does not
-  edit idea files or CONCEPT.md.
+  edit idea files or CONCEPT.md. Exception: an idea that is mainly tricky exact or incremental evaluation code
+  (like 005) gets a higher effort (Sonnet high or Opus), and its notes must include a verification step
+  (a `CHECK_*` build compared against the slow exact path). The main chat skims the diff, not only the numbers,
+  before writing the evaluation, so that a weak implementation is not recorded as a failed idea.
 - **Main chat = evaluator.** It reads the report and writes the `Evaluation` section (numbers, verdict,
   lessons). It decides whether the idea stays or is reverted (failed ideas are reverted in code, the commit
   hash is kept). It updates CONCEPT.md (current best, ideas index, lessons), then thinks about the next idea.
+
+### Robustness rule (generalise, do not fit the local tests)
+
+The preliminary leaderboard does not decide qualification: the **last submission** is re-run on a separate
+hidden test set (organisers' email, 2026-11-20). The solver has to be good on every input of the 5 N groups,
+not on our 5 local tests or the 25 preliminary ones.
+
+- No per-test logic: never branch on test identity or on values that only identify a local test. Every
+  parameter is one value for all inputs, scaled by instance quantities (N, Q, K, cost, fees), never tuned per
+  test.
+- Tune parameters only coarsely, and prefer values that improve every local test (seed means) over values that
+  only win on the sum. Distrust an optimum that hangs on one test.
+- A kept idea must not make any local test clearly worse (seed means), even if the sum improves.
+- Cover both K regimes (K = N and K = max(⌊N/40⌋, 10)) and all N groups; we have one local test per group
+  (t04, t06, t12, t18, t24). To-do: a generator of similar random instances for broader validation.
+- The final submission must be the most robust version, not the latest experiment: before the round ends
+  (2026-11-29 24:00), resubmit the best validated version.
 
 ## 6. Current best
 
