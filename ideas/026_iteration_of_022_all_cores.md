@@ -65,11 +65,8 @@ cost about what `SLOW=1` costs serially (025 table), i.e. −2–5% on t24/g20�
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
-
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Commit:** `02bf492` (branch `probe-026`, logged in `0f401f6`); never submitted.
+- **Results:** not submitted: the probe could not distinguish "threads forbidden" (the `system_error` is
+  swallowed) from "wall-clock with ≥ 2 cores". Replaced by the visible probe 030.
+- **Verdict:** failed (superseded by 030, which showed that the judge gives one core: parallel R&R is dead).
+- **Lessons:** a probe must make every outcome observable; a silent fallback hides the answer.

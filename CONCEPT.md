@@ -225,7 +225,11 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-**Current and submitted version: `2b6bb46` (idea 022), judge 92.15** (2026-11-20 18:51,
+**Last submission (2026-11-20 22:5x): the probe `0765f5c` (idea 030, judge 89.11), not a candidate.** Since
+2026-11-20 (user's decision) probes are not followed by an automatic resubmission: the user resubmits the best
+version manually before the round ends.
+
+**Best version: `2b6bb46` (idea 022), judge 92.15** (2026-11-20 18:51,
 `results/judge/2b6bb46.txt`; search end 9.95 s, judge times 9.936–9.944 s). = 016 (cleanup, P as double) + the
 giant tour + optimal split start when K < N (021/022). For K = N it makes the same decisions as `9aad334`.
 Logged run (`022`, seed 12345): t04 2,536,421.96 / t06 34,284,383 / t12 25,254,925 / t18 71,304,621 / t24
@@ -284,9 +288,11 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 023 | [Re-split move](ideas/023_iteration_of_022_resplit_move.md) | failed | Worse on every test (t up to +9): only 1–5% of re-splits find a better cut, 6–20× the cost of an iteration |
 | 024 | [Adaptive ruin weights (ALNS)](ideas/024_iteration_of_022_adaptive_ruins.md) | failed | t24 +1.0% (t = 2.1), nothing better; weights drift to disruptive ruins (accept-worse reward dominates); reverted |
 | 025 | [Compute diagnostic (¼× / 1× / 2× / 10×, warm restart)](ideas/025_iteration_of_022_compute_diagnostic.md) | worked | Big types compute-bound (1×→10× −2.0 to −4.5%), t12/t18 basin-bound (≤ 0.7%; t12 always 25.2M); warm restart = one run of equal compute |
-| 026 | [Use all cores (probe first)](ideas/026_iteration_of_022_all_cores.md) | in progress | Probe (busy-spinning thread) committed on branch `probe-026`, logged; waiting for the user's OK to submit |
-| 027 | [Penalised duration and capacity](ideas/027_iteration_of_022_penalised_infeasibility.md) | proposed | Soft M and C with adaptive λ, best feasible tracked separately |
-| 028 | [Split crossover pre-test](ideas/028_iteration_of_022_split_crossover_pretest.md) | proposed | Child (OX + split) + burst vs better parent + burst at equal time |
+| 026 | [Use all cores (probe first)](ideas/026_iteration_of_022_all_cores.md) | failed | Probe never submitted: it could not tell "threads forbidden" from "wall-clock, ≥ 2 cores"; superseded by 030 |
+| 027 | [Penalised duration and capacity](ideas/027_iteration_of_022_penalised_infeasibility.md) | failed | t18 −0.7% (t = −2.4) but t24 +49%: 5/15 seeds never feasible again (capacity excess, λ too slow) |
+| 028 | [Split crossover pre-test](ideas/028_iteration_of_022_split_crossover_pretest.md) | failed | Child + burst +1.4 to +5.2% worse than the better parent + burst (142/144); no population |
+| 029 | [Soft duration only, escalation](ideas/029_iteration_of_027_soft_duration_only.md) | failed | No stuck runs any more, but neutral everywhere (all t within ±1.4) at −5 to −23% iterations |
+| 030 | [Visible thread probe](ideas/030_iteration_of_026_visible_probe.md) | worked | Judge: one shared core (busy 2nd thread halves us), hc = 2: parallel workers dead; half compute = −3.0 points (89.11) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -300,7 +306,7 @@ which run at ~1/4 of our speed (`SLOW=4`). Cheaper-but-cruder moves and paramete
    the customer's days, ≈ 17%); a cache-friendly layout of the d/t matrices (13 MB on t24).
 3. Instance generator (tools/) for the judge test types we do not have locally (e.g. judge 22: urban, many
    distinct windows, N = 1350, Q = 40, our worst at 0.71).
-4. Multithreading only with a safe fallback (thread start failure → serial; stop on process CPU time as well
+4. (030: dead, the judge gives one core.) Multithreading only with a safe fallback (thread start failure → serial; stop on process CPU time as well
    as wall time): CMS usually counts CPU time over all threads, so it is unlikely to help. Low priority.
 
 ## 8. What worked / what did not
@@ -391,3 +397,15 @@ _(Short, cumulative lessons; details live in the idea files.)_
   every seed at 10× (sd 0.06%): one basin, G = 24.4M is out of reach of more iterations. A reheated warm
   restart is worth exactly its extra compute (= one run of twice the time). Non-EVAL builds read a start
   solution from `INIT=FILE` (skips the construction).
+- (027/029) Soft duration/capacity with adaptive penalties does not help: with a slow λ schedule t24 gets
+  stuck infeasible (5/15 seeds); with an escalation it is neutral everywhere. The basin problem of the
+  K-limited tests is not caused by the hard M/C limits.
+- (028) OX crossover of angle-ordered giant tours + split + R&R burst is 1.4–5.2% worse than the better
+  parent + the same burst: crossover does not pay at our compute budget.
+- (026) The probe as committed cannot tell "threads forbidden" (the `system_error` is swallowed, the solver
+  runs alone) from "wall-clock with ≥ 2 cores": both give normal scores. A probe must fail visibly (e.g. a
+  non-zero exit) when the thread cannot start.
+- (030) **The judge gives us one core**: a busy second thread halves the solver's CPU (reported times = our
+  wall-clock search end, `hardware_concurrency()` = 2). Parallel workers are dead. The same submission measured
+  the compute sensitivity directly: ~half the compute → 92.15 → 89.11 (−3.0 points, tests 11–25). Speed of
+  the core loop is the main lever (2× ≈ +2–3 points).

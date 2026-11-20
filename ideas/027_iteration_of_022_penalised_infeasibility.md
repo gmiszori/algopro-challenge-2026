@@ -104,11 +104,26 @@ could drift; the clamp keeps λ from vanishing.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `a1dba6b` (027 = `PENALTY=1 PENALTY_CAP=1`), reverted in `a51c138`. Before: working-tree change on `8bec36d`; the
+  027 state of the code. Default `PENALTY=0` decision-identical
+  (15/15 `cmp`, `FIXED_ITERS=3000`, t04–t24 seeds 1–3). `CHECK_PENALTY` + `CHECK_FAST` + `CHECK_REBUILD`,
+  `PENALTY=1`, `FIXED_ITERS=1000`: no abort on t06, t12, t18, t24, g21, g22; all outputs feasible.
+- **Results:** screening `SLOW=4`, seeds 206–220, `PENALTY=1` vs `PENALTY=0` (paired change ± se, t,
+  iteration ratio):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Test | Mean `PENALTY=0` | Mean `PENALTY=1` | Change | t | Iters |
+|------|------:|------:|------:|---:|---:|
+| g20 | 53.84M | 53.89M | +0.10 ± 0.24% | +0.4 | ×0.99 |
+| g21 | 163.15M | 163.60M | +0.28 ± 0.30% | +0.9 | ×0.92 |
+| g22 | 78.49M | 78.95M | +0.61 ± 0.68% | +0.9 | ×0.96 |
+| t12 | 25.54M | 25.54M | +0.02 ± 0.46% | +0.0 | ×0.95 |
+| t18 | 72.40M | 71.87M | **−0.72 ± 0.30%** | −2.4 | ×0.92 |
+| t24 | 222.21M | 330.79M | **+48.99 ± 18.46%** | +2.7 | ×0.79 |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+  t24: 5 of 15 seeds never became feasible again after the first accepted moves (output = the 547M start).
+  In the 1000-iteration CHECK run of t24, 100% of the accepted states had a capacity excess and 72% a
+  duration excess; λC grew only ×1.2 per 100 iterations. The other 10 t24 seeds were neutral (−2.0 … +3.0%).
+- **Verdict:** failed (t24 catastrophic; the t18 gain did not survive the iteration 029).
+- **Lessons:** an adaptive penalty must guarantee the way back to feasibility (a hard escalation), or the
+  run can end with only its start as the best feasible solution. Capacity excesses on t24 are easy to create
+  and hard to repair by R&R moves.

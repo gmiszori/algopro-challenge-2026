@@ -61,11 +61,22 @@ check as usual).
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `279a698` (branch `worktree-agent-a3bb2bbbc6ae96fdb`, not merged; non-EVAL only, default
+  decisions untouched).
+- **Results:** pre-test as specified (`SLOW=4`, parents = 025 `SLOW=1` outputs, pairs (201, 202),
+  (203, 204), (205, 201), burst seeds 1–3, 288 runs). Raw child (OX + split) vs the better parent:
+  t18 +10.4%, t24 +6.8%, g21 +10.1%, g22 +12.3% (no infeasible split). After the burst, child + burst vs
+  better parent + the same burst (9 pairs per cell, mean ± se, t, child wins):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Test | 1.0 s, temp 6 | 1.0 s, temp 0.05 | 2.5 s, temp 6 | 2.5 s, temp 0.05 |
+|------|------:|------:|------:|------:|
+| t18 | +1.76 ± 0.63 (t +2.8, 1/9) | +1.44 ± 0.60 (0/9) | +1.75 ± 0.66 (1/9) | +1.39 ± 0.61 (0/9) |
+| t24 | +2.58 ± 0.54 (t +4.8, 0/9) | +2.35 ± 0.61 (0/9) | +2.26 ± 0.53 (1/9) | +2.28 ± 0.60 (0/9) |
+| g21 | +2.77 ± 0.36 (t +7.6, 0/9) | +2.34 ± 0.40 (0/9) | +1.60 ± 0.35 (0/9) | +1.88 ± 0.37 (0/9) |
+| g22 | +5.24 ± 1.03 (t +5.1, 0/9) | +4.88 ± 1.04 (0/9) | +3.45 ± 0.73 (0/9) | +4.09 ± 1.03 (0/9) |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+  The parent + burst mostly returns the parent unchanged (it is already converged at that temperature).
+- **Verdict:** failed (the child is worse in 142 of 144 cases; the population is not built).
+- **Lessons:** OX on angle-ordered giant tours destroys the route structure (+7–12%), and a burst of the
+  same R&R cannot repair it to the parent's level in judge-scale time. Crossover of this kind does not pay
+  with our compute budget.

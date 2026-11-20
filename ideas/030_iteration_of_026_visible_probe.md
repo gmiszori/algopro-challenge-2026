@@ -46,11 +46,20 @@ earlier).
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `0765f5c` (logged as `030p`, local sum 4.7383, all feasible), reverted in `0275449`. Judge
+  submission 2088004460467206695: **89.11** (`results/judge/0765f5c.txt`).
+- **Results:** every test reports 8.190–8.198 s (earlier submissions: search end 9.95 s → 9.936–9.944 s, so
+  the reported time ≈ search end − 0.01 s) → search end 8.2 = **shared core** (main-thread CPU/wall < 0.75)
+  and `hardware_concurrency() = 2`. No runtime error (threads can start, also in the static build), no
+  time-out. Locally: CPU/wall 1.00, 10 cores, end 9.90 s.
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
-
-- **Verdict:** worked | failed | partial
+  Per-test cost vs the last regular submission (`2b6bb46`, 92.15): the small tests are identical (converged),
+  the big ones lost with about half the compute for the solver: 16 +6.1%, 20 +3.5%, 22 +5.9%, 23 +3.7%,
+  24 +4.9%, 15 +4.0% (12 −0.9%, 19 −1.0%: noise).
+- **Verdict:** worked (as a probe): parallel workers are **dead**. A second busy thread takes half of our
+  single core; whether the judge counts wall or summed CPU time does not matter then.
 - **Lessons:**
+  - The judge gives one core (2 logical CPUs visible, but a busy second thread halves the main thread).
+  - Direct measurement of the compute sensitivity on the judge: about half the compute and 1.75 s less search
+    cost 3.0 points (92.15 → 89.11), almost all on tests 11–25. Conversely, a 2× faster core loop should be
+    worth roughly +2–3 points: speed is the main lever.
