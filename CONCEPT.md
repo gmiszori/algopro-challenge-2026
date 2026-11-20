@@ -123,10 +123,11 @@ tools/run_all.sh [IDEA] [TEST_GLOB]     # e.g. tools/run_all.sh 002   or   tools
   Evaluation can cite a clean hash.
 
 Single tools:
-- `build/checker INPUT OUTPUT [-v]`: format and hard-constraint check on every day, cost breakdown (base / km
+- `build/checker INPUT OUTPUT`: format and hard-constraint check on every day, cost breakdown (base / km
   / lateness), cars per day, G/X, score. The last line is `RESULT feasible X G/X score base km pen car-days`.
-  It agrees exactly with the official evaluator (verified in idea 001) in its "X with double P" value, which
-  is the judge's value; the main X still uses float(P) (to-do: switch to double).
+  P is read as double (since 016): X equals the official evaluator / the judge to the cent.
+- `python3 tools/analyze.py INPUT OUTPUT`: structure of a solution (car-days, fees / km / lateness, stops
+  per car-day, D/Dfree, duration- and load-bound car-days, waiting; one line per route).
 - `python3 tools/official_eval.py INPUT OUTPUT`: the cost according to `task/megjelenito.py` (set
   `MPLCONFIGDIR=$TMPDIR` in the sandbox).
 - Debug build (solver progress on stderr): `g++-16 -std=c++20 -O2 -o build/utvonal_dbg src/utvonal.cpp`.
@@ -188,6 +189,10 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
+**Code (2026-11-20 evening):** `bc02d65` = the submitted `9aad334` after the cleanup of 016 (decision-identical)
+and with P read as double (neutral in a 5-seed sanity run). Not submitted (no gain to validate); the next
+winning idea builds on it.
+
 Current and submitted version: `6ae65d1` (judge **91.01**; search end 9.95 s, user's decision, clock read every
 iteration; judge times 9.898–9.944 s, i.e. ≥ 56 ms margin). Before: `b2739b7` = the decisions of 007 (008/009/011/012/013 are macros switched off)
 with the exact speedups of 010 and 014, and the search ending at 9.5 s (was 8.5 s; the user's decision, 0.5 s
@@ -233,6 +238,8 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 013 | [Regret insertion](ideas/013_iteration_of_010_regret_insertion.md) | failed | ×2.2–3.3 time per iteration, worse at both speeds (t24 +2%); off |
 | 014 | [Exact speedups (flat days, O(1) later-τ, incremental insert)](ideas/014_iteration_of_010_exact_speedups.md) | worked | Bit-identical; t24 ×1.29, t18 ×1.13 iterations; with the 9.5 s search end judge 89.16 → 90.68 |
 | 015 | [Cache-friendly matrices](ideas/015_iteration_of_014_cache_friendly_matrices.md) | partial | Exact; interleaved d/t kept (−6.5% time with 4 concurrent copies, neutral alone); Hilbert order slower |
+| 016 | [Code review and cleanup](ideas/016_iteration_of_015_code_cleanup.md) | worked | Dead code of 008/009/012/013/015 removed (1592 → 1229 lines), decision-identical, same speed; P read as double |
+| 017 | [Instance generator for the missing test types](ideas/017_iteration_of_016_instance_generator.md) | in progress | `tools/gen.py` + 8-instance suite like judge 1, 7, 11, 17, 20–23 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -254,8 +261,7 @@ which run at ~1/4 of our speed (`SLOW=4`). Cheaper-but-cruder moves and paramete
 _(Short, cumulative lessons; details live in the idea files.)_
 
 - (001) Float vs double P is irrelevant (≤ 2 units on 2.7·10⁹). Per the organisers' correction the judge uses
-  double. **Open to-do:** `src/utvonal.cpp` (`readFloat`) and `tools/checker.cpp` still use float(P) (the
-  checker reports the double value only as "X with double P"); switch both to double.
+  double; since 016 the solver and the checker do too.
 - (001) Greedy insertion that opens a route only when nothing fits produces huge lateness: 50–60% of the cost
   on t12/t18, with only about 60–70% of the K routes used.
 - (001) The exact optimal τ for a fixed sequence is `max(T, max_q(E_q − M))`, where the return time on day q is
@@ -323,4 +329,8 @@ _(Short, cumulative lessons; details live in the idea files.)_
   211.3M vs 210.7M this time (007: 213.9M vs 225.0M). `SLOW=4` is the pessimistic case, not a constant;
   evaluate at both speeds. Single judge results on big tests vary by ±3–6% (chaotic trajectories): never read
   per-test judge changes as effects of an idea.
-
+- (016) Local solutions (structure analysis): t12 (K = 11) uses only 7 routes and t18 (K = 22) only 13, every
+  route runs every day at 1.5–3× the free allowance; mean waiting 2.7–3.4 h per car-day; 15% of t18's
+  car-days are duration-bound, capacity almost never binds. 67–77% of the t12/t18 customers are active on
+  exactly one day ("rare visits"); t24's customers are active every 3rd/6th/9th day. Local windows: only 11–26
+  distinct, mostly 8–11 h (urban) and 8–14 h (rural).
