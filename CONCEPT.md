@@ -282,6 +282,7 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 021 | [Giant tour + optimal split start](ideas/021_iteration_of_016_giant_tour_split_start.md) | partial | Split start: t18 −2.3% (t = −3.8), start cost −18%; useless for K = N (too many routes) |
 | 022 | [Split start only for K < N](ideas/022_iteration_of_021_split_start_k_limited.md) | worked | K = N identical; t18 −2.5% / −1.6%, g21 −2.4% (`SLOW=4`); judge 91.62 → **92.15** |
 | 023 | [Re-split move](ideas/023_iteration_of_022_resplit_move.md) | in progress | Concatenate 2–3 neighbouring routes, split them optimally (DP of 021) |
+| 024 | [Adaptive ruin weights (ALNS)](ideas/024_iteration_of_022_adaptive_ruins.md) | in progress | Roulette over 6 ruins incl. worst removal and 018's day-related ruin |
 
 Status values: proposed / in progress / worked / partial / failed.
 
