@@ -246,3 +246,9 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (007) A run killed at 10.02 s on t00 was macOS launch overhead of a freshly built binary (first run
   +0.2–1.5 s, before the solver's clock starts), not the solver; the judge (Linux) is not affected. When a
   first run of `run_all.sh` fails on time only, rerun that test before suspecting the code.
+- (after 007) **G is not always reachable.** t04 (N = 25) gives exactly 2,536,421.96 in every version since 003
+  and on every seed (hot SA, millions of iterations on 25 customers); forcing one route (K = 1) costs 2,670,459.
+  So this is very likely the optimum, and G = 2,510,000 is about 1% below it (score 0.969 at best). All local G
+  values are round numbers with 3 significant digits (2.51M, 33.6M, 24.4M, 70.3M, 210M), so G seems to be a
+  rounded target, not a solution's cost. 100 points is out of reach; the realistic goal is the high 90s,
+  i.e. G/X ≈ 0.99 everywhere. Weakest local test: t12 (K = 11, mostly urban), G/X 0.954.
