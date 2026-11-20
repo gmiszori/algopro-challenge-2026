@@ -19,7 +19,7 @@ static double elapsed() { return SLOW_F * chrono::duration<double>(chrono::stead
 #ifndef GRAN
 #define GRAN 0  // idea 012: in reinsert, only positions next to one of the GRAN nearest neighbours (0 = all)
 #endif
-static const double TIME_LIMIT = 9.0;  // the judge limit is 10 s
+static const double SEARCH_END = 9.5;  // the search stops here: 0.5 s headroom below the judge limit of 10 s
 
 #ifdef EVAL
 #define DBG(...) ((void)0)
@@ -830,7 +830,7 @@ static bool construct(const vector<int> &order, bool openWhenCheaper, vector<GRo
     routes.clear();
     for (int c : order) {
 #ifndef FIXED_ITERS
-        if (elapsed() > TIME_LIMIT) return false;
+        if (elapsed() > SEARCH_END) return false;
 #endif
         double bestDelta = INF;
         int bestR = -1, bestP = -1;
@@ -1447,7 +1447,7 @@ static vector<Route> solve() {
     sort(o.begin(), o.end(), [](int x, int y) { return make_pair(B[x], A[x]) < make_pair(B[y], A[y]); });
     orders.push_back(o);
 
-    const double constructEnd = CONSTRUCT_END, searchEnd = TIME_LIMIT - 0.5;
+    const double constructEnd = CONSTRUCT_END, searchEnd = SEARCH_END;
     vector<GRoute> best;
     double bestCost = INF;
     double lastDur = 0;
