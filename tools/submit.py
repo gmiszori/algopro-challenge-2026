@@ -6,7 +6,8 @@ Usage:
   tools/submit.py --dry-run  run the safety checks and log in, but do not submit
   tools/submit.py --status   print the result of the latest submission on the judge (no submit)
 
-Credentials come from the environment: ALGOPRO_USER, ALGOPRO_PASSWORD (never store them in the repo).
+Credentials come from the environment variables ALGOPRO_USER, ALGOPRO_PASSWORD, or from the git-ignored file
+.env in the repo root (KEY=VALUE lines). Never commit them.
 
 Safety checks before a submission (the last submission decides qualification, rules 5.4 and 6.1):
   - src/ and tools/ have no uncommitted changes and HEAD is pushed to origin;
@@ -135,10 +136,23 @@ def forms_of(page):
     return p.forms
 
 
+def load_env():
+    """Reads KEY=VALUE lines of the git-ignored .env file; variables already in the environment win."""
+    path = os.path.join(ROOT, ".env")
+    if not os.path.exists(path):
+        return
+    for line in open(path):
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip("'\""))
+
+
 def login(s):
+    load_env()
     user, pw = os.environ.get("ALGOPRO_USER"), os.environ.get("ALGOPRO_PASSWORD")
     if not user or not pw:
-        die("set ALGOPRO_USER and ALGOPRO_PASSWORD in the environment")
+        die("set ALGOPRO_USER and ALGOPRO_PASSWORD in the environment or in .env")
     url, page = s.get(BASE)
     f = [f for f in forms_of(page) if f["action"].endswith("/login")]
     if not f:
