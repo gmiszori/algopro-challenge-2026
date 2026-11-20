@@ -884,6 +884,9 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
 #endif
+#ifndef EARLY_REJECT
+#define EARLY_REJECT 1  // draw the acceptance limit before the recreate and stop once it is passed (idea 020)
+#endif
 #ifndef DAYREL_P
 #define DAYREL_P 0.0  // probability that a related ruin uses nbrDay instead of nbr (idea 018)
 #endif
@@ -1085,7 +1088,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 * TEMP_END;
     vector<int> removed;
     vector<char> isRem(N + 1, 0);
-    long long iter = 0, accepted = 0, improved = 0;
+    long long iter = 0, accepted = 0, improved = 0, aborted = 0, wrongAbort = 0;
     double temp = temp0;
     while (true) {
 #ifdef FIXED_ITERS
@@ -1108,6 +1111,9 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         touchedBak.clear();
         removed.clear();
         ruin(removed, isRem);
+#if EARLY_REJECT
+        double limit = curCost - temp * log(max(1e-300, urand()));  // idea 020: drawn before the recreate
+#endif
         // remove them from their routes
         for (int c : removed) touch(routeOf[c]);
         for (int ri : touchedIdx) {
@@ -1129,10 +1135,35 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
         }
         bool ok = true;
+#if EARLY_REJECT
+        bool over = false;
+        for (int c : removed) {
+            if (!(ok = reinsert(c))) break;
+            // idea 020: insertions practically never lower the cost, so a partial cost past the limit is final
+            if (!over && totalCost(cur) >= limit) {
+                aborted++;
+                over = true;
+#ifdef CHECK_ABORT
+                // check build: finish the recreate to see whether it would have been accepted
+#else
+                ok = false;
+                break;
+#endif
+            }
+        }
+        double newCost = ok ? totalCost(cur) : INF;
+#ifdef CHECK_ABORT
+        if (over && ok && newCost < limit) wrongAbort++;
+        if (ok && !over && newCost < limit) {
+#else
+        if (ok && newCost < limit) {
+#endif
+#else
         for (int c : removed)
             if (!(ok = reinsert(c))) break;
         double newCost = ok ? totalCost(cur) : INF;
         if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
+#endif
             accepted++;
             curCost = newCost;
             compact();
@@ -1149,8 +1180,8 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 for (int c : cur[ri].seq) routeOf[c] = ri;
         }
     }
-    DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
-        improved, bestCost, bestOut.size());
+    DBG("R&R: %lld iterations, %lld accepted, %lld improvements, aborted %lld, wrong aborts %lld, best %.0f, routes %zu\n",
+        iter, accepted, improved, aborted, wrongAbort, bestCost, bestOut.size());
 }
 
 #ifndef CONSTRUCT_END
