@@ -24,7 +24,7 @@ def main():
     ap.add_argument('--q', type=int, required=True)
     ap.add_argument('--k', default='N')
     ap.add_argument('--urban', type=float, default=0.5)
-    ap.add_argument('--spread', choices=['normal', 'scattered'], default='normal')
+    ap.add_argument('--spread', choices=['normal', 'scattered', 'grouped'], default='normal')
     ap.add_argument('--windows', choices=['standard', 'many', 'afternoon'], default='standard')
     ap.add_argument('--visits', choices=['rare', 'frequent'], default='frequent')
     ap.add_argument('--seed', type=int, default=1)
@@ -40,7 +40,8 @@ def main():
     urban = rng.random(N) < a.urban
     nclu = int(rng.integers(5, 11))
     ang = rng.uniform(0, 2 * np.pi, nclu)
-    rad = rng.uniform(40000, 250000, nclu)
+    # grouped (judge tests 14, 19: "the rural customers in groups, closer to the depot"): clusters at 35-90 km
+    rad = rng.uniform(35000, 90000, nclu) if a.spread == 'grouped' else rng.uniform(40000, 250000, nclu)
     centers = np.stack([rad * np.cos(ang), rad * np.sin(ang)], 1)
     csd = rng.uniform(5000, 15000, nclu)
 
@@ -55,7 +56,7 @@ def main():
                 p = np.array([rng.uniform(-200000, 200000), rng.uniform(-150000, 150000)])
                 if np.hypot(*p) >= 25000:
                     return p
-        if rng.random() < 0.1:
+        if a.spread != 'grouped' and rng.random() < 0.1:
             th = rng.uniform(0, 2 * np.pi); r = rng.uniform(30000, 250000)
             return np.array([r * np.cos(th), r * np.sin(th)])
         c = rng.integers(nclu)

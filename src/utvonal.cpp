@@ -881,6 +881,9 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
 #endif
+#ifndef ELIM_P
+#define ELIM_P 0.0  // idea 036: per-iteration probability of an improvement-only whole-route elimination (0 = off)
+#endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 
@@ -1064,7 +1067,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 * TEMP_END;
     vector<int> removed;
     vector<char> isRem(N + 1, 0);
-    long long iter = 0, accepted = 0, improved = 0;
+    long long iter = 0, accepted = 0, improved = 0, elimTried = 0, elimOk = 0;
     double temp = temp0;
     while (true) {
 #ifdef FIXED_ITERS
@@ -1086,7 +1089,20 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         touchedIdx.clear();
         touchedBak.clear();
         removed.clear();
-        ruin(removed, isRem);
+        // idea 036: sometimes remove a whole route of any size (the smaller of two random live routes); such an
+        // iteration is accepted only if it lowers the cost
+        bool elim = ELIM_P > 0 && cur.size() > 1 && urand() < ELIM_P;
+        if (elim) {
+            int a = irand((int)cur.size()), b = irand((int)cur.size());
+            int ri = cur[a].seq.size() <= cur[b].seq.size() ? a : b;
+            for (int c : cur[ri].seq) {
+                isRem[c] = 1;
+                removed.push_back(c);
+            }
+            elimTried++;
+        } else {
+            ruin(removed, isRem);
+        }
         // remove them from their routes
         for (int c : removed) touch(routeOf[c]);
         for (int ri : touchedIdx) {
@@ -1111,8 +1127,9 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         for (int c : removed)
             if (!(ok = reinsert(c))) break;
         double newCost = ok ? totalCost(cur) : INF;
-        if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
+        if (ok && (elim ? newCost < curCost - 1e-6 : newCost < curCost - temp * log(max(1e-300, urand())))) {
             accepted++;
+            elimOk += elim;
             curCost = newCost;
             compact();
             if (curCost < bestCost - 1e-6) {
@@ -1130,6 +1147,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     }
     DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
         improved, bestCost, bestOut.size());
+    if (ELIM_P > 0) DBG("ELIM: %lld tried, %lld accepted\n", elimTried, elimOk);
 }
 
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)
