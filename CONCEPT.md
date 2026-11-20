@@ -220,6 +220,12 @@ the user, as long as the contest rules hold:
 - no repeated submissions of the same code to fish for a lucky leaderboard draw;
 - the **last** submission is re-run on the hidden set: the user resubmits the best validated version manually
   before 2026-11-29 24:00 (probes are not followed by an automatic resubmission).
+- **Choosing the final version: mean and worst case** (2026-11-21, discussed with the user). The hidden re-run is
+  one draw per test. A fixed seed does not protect against a bad draw (it is one unseen outcome per new
+  instance), and a fixed-work (deterministic) stop would risk a time-limit 0 on a busy judge; the solver stays
+  time-based. Robustness comes from a lower spread of the algorithm itself: among candidates with similar seed
+  means, prefer the one with the better worst seed (e.g. 20 seeds per test, compare mean and max cost).
+  Volatile types today: grouped (g14/g19, bimodal, 2–4% sd) and the compute-bound big tests.
 
 ### Robustness rule (generalise, do not fit the local tests)
 
