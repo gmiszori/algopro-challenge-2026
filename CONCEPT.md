@@ -1,11 +1,18 @@
 # AlgoPro Challenge 2026 – `utvonal` (route planning)
 
-Solo entry for the AlgoPro Challenge 2026 (https://challenge.algopro.hu).
+Solo entry for the AlgoPro Challenge 2026 (https://challenge.algopro.hu). Live preliminary leaderboard:
+https://ranking.cms.algopro.hu/. Questions to the organisers: "Kommunikáció" menu in the judge system.
 Online round: 2026-11-20 12:00 – 2026-11-29 24:00. Final (top 10): 2026-12-05, Budapest, **offline, no AI, no
 internet** – only our earlier solutions and own knowledge. Keep the code and these notes understandable without AI.
 
 > The authoritative statement is the Hungarian PDF `task/utvonal.hu.pdf`. The summary below is a translation;
 > if anything seems off, check the PDF.
+>
+> **Correction by the organisers (2026-11-20 14:42):** the statement wrongly said that P₀ and P₁ are 32-bit
+> floats. Correct: they are real numbers with at most 3 decimals. The judge reads the tariffs as 64-bit
+> `double` and computes the whole cost in double without intermediate rounding; `megjelenito.py` does the
+> same. A corrected statement is downloadable from the judge system (our `task/utvonal.hu.pdf` is the old
+> version). Nothing else changed: tests and scoring are the same.
 
 ## 1. Problem summary
 
@@ -36,7 +43,8 @@ are skipped (the order of the others is kept); a route with no remaining custome
 
 **Cost of a day** = Σ over running routes of `S_k + P_k · max(0, D − D_k)` + Σ late penalties `w_i · (s_i − b_i)`
 for `s_i > b_i`. `D` = total distance of that route that day (depot→…→depot). `k` = 1 (urban tariff) if the route
-visits at least one urban customer that day, else 0. `P_k` is given as a 32-bit float.
+visits at least one urban customer that day, else 0. `P_k` is a real number with at most 3 decimals, read
+and used as `double` (see the correction above).
 Total cost X = sum over all days. **Score per test = min(1, (G/X)^3)**, G = target cost in the input (+10% over
 G ≈ 75%, +20% ≈ 58%).
 
@@ -116,13 +124,28 @@ tools/run_all.sh [IDEA] [TEST_GLOB]     # e.g. tools/run_all.sh 002   or   tools
 Single tools:
 - `build/checker INPUT OUTPUT [-v]`: format and hard-constraint check on every day, cost breakdown (base / km
   / lateness), cars per day, G/X, score. The last line is `RESULT feasible X G/X score base km pen car-days`.
-  It agrees exactly with the official evaluator (verified in idea 001).
+  It agrees exactly with the official evaluator (verified in idea 001) in its "X with double P" value, which
+  is the judge's value; the main X still uses float(P) (to-do: switch to double).
 - `python3 tools/official_eval.py INPUT OUTPUT`: the cost according to `task/megjelenito.py` (set
   `MPLCONFIGDIR=$TMPDIR` in the sandbox).
 - Debug build (solver progress on stderr): `g++-16 -std=c++20 -O2 -o build/utvonal_dbg src/utvonal.cpp`.
 
 `task/megjelenito.py` is the official visualiser/checker:
 `python3 task/megjelenito.py task/t04_bekescsaba.in out.txt [--nap Q] [--png file.png]` (needs numpy, matplotlib).
+
+### Roles in the ideas workflow (since idea 006)
+
+- **Main chat = creative engine.** It analyses the results, decides what to try next and writes the idea file
+  `ideas/NNN_*.md` (following `ideas/TEMPLATE.md`). The implementation notes must be precise enough for
+  someone else to code the idea without further context.
+- **Sonnet subagent = implementer.** For each idea the main chat starts a Sonnet subagent with the idea file.
+  The subagent implements the idea in `src/utvonal.cpp`, checks feasibility on all tests (and exactness where
+  the idea says so), commits the code, runs the logged evaluation (`tools/run_all.sh NNN`) and the seed
+  comparison against the previous version (`tools/compare.sh`), and reports the raw numbers back. It does not
+  edit idea files or CONCEPT.md.
+- **Main chat = evaluator.** It reads the report and writes the `Evaluation` section (numbers, verdict,
+  lessons). It decides whether the idea stays or is reverted (failed ideas are reverted in code, the commit
+  hash is kept). It updates CONCEPT.md (current best, ideas index, lessons), then thinks about the next idea.
 
 ## 6. Current best
 
@@ -137,8 +160,12 @@ Current version: idea 005 (`f1f9e67`). Single runs vary by about ±3% on the big
 | t18 | 78,820,993 | 0.8919 | 0.7095 | 78,022,286 (3 seeds) |
 | t24 | 227,460,287 | 0.9232 | 0.7869 | 229,409,389 (3 seeds) |
 
-Local sum (logged run): 4.1295 / 5. Best judge (preliminary) score: **80.40 / 100** (idea 003, ac89e08; 002: 41.23, 001: 3.91). 1st on the leaderboard on 2026-11-20 (previous
-leader: 63).
+Local sum (logged run): 4.1295 / 5. Best judge (preliminary) score: **82.64 / 100** (latest submission, made
+after idea 005; earlier: 003 80.40, 002 41.23, 001 3.91).
+
+Leaderboard on 2026-11-20 14:50: 1. Brandschott 89.96, 2. Szilágyi Balázs 88.08, 3. ' OR TRUE 85.2,
+**4. us (team "Claude") 82.64**, 5. Boliednador 74.81, 6. Ship Happens 50.7, 7. jaffa_engineering 28.99,
+8. Vibe Routing 5.55. (At 80.40 we were briefly 1st.)
 
 ## 7. Ideas index
 
@@ -152,11 +179,20 @@ leader: 63).
 
 Status values: proposed / in progress / worked / partial / failed.
 
+**Next candidates** (from the 005 analysis; not yet written as idea files):
+1. Day-overlap relatedness in the ruin step: remove customers together that are active on the same days
+   (a route pays its fee on every day it runs; fees are about half of the remaining cost).
+2. Retune the SA temperature (and ruin size) for the faster search of 005.
+3. Route-level moves: close or merge whole routes.
+Rationale: t06/t12/t18 no longer improve with more iterations, so the search design must change.
+
 ## 8. What worked / what did not
 
 _(Short, cumulative lessons; details live in the idea files.)_
 
-- (001) Float vs double P is irrelevant (≤ 2 units on 2.7·10⁹).
+- (001) Float vs double P is irrelevant (≤ 2 units on 2.7·10⁹). Per the organisers' correction the judge uses
+  double. **Open to-do:** `src/utvonal.cpp` (`readFloat`) and `tools/checker.cpp` still use float(P) (the
+  checker reports the double value only as "X with double P"); switch both to double.
 - (001) Greedy insertion that opens a route only when nothing fits produces huge lateness: 50–60% of the cost
   on t12/t18, with only about 60–70% of the K routes used.
 - (001) The exact optimal τ for a fixed sequence is `max(T, max_q(E_q − M))`, where the return time on day q is
