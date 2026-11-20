@@ -64,11 +64,55 @@ Coarse one-at-a-time test from the 006 baseline, then combine the knobs that win
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `8866171` (three macros; only `RUIN_MAX` changed, 20 → 40), log `36a8b42` (results/log.csv,
+  idea 007, 2026-11-20).
+- **Results:** logged run:
 
 | Test | Cost X | G/X | Score | Time (s) |
 |------|-------:|----:|------:|---------:|
+| t00 (example) | 110.00 (rerun; first run timed out, see below) | 0.9091 | 0.751315 | 8.53 |
+| t04 | 2,536,421.96 | 0.9896 | 0.969073 | 8.52 |
+| t06 | 34,351,492.99 | 0.9781 | 0.935796 | 8.52 |
+| t12 | 25,577,319.81 | 0.9540 | 0.868169 | 8.51 |
+| t18 | 71,193,086.92 | 0.9875 | 0.962836 | 8.52 |
+| t24 | 213,862,750.99 | 0.9819 | 0.946787 | 8.52 |
 
-- **Verdict:** worked | failed | partial
+  Sum of the 5 local scores: 4.6827 (006: 4.5930).
+
+  Stage 1, one knob at a time, seeds 1–5 (mean cost; sum = Σ seed-mean scores of t06, t12, t18, t24):
+
+| Config | t06 | t12 | t18 | t24 | Sum | Iterations t24 |
+|---|--:|--:|--:|--:|--:|--:|
+| baseline (006) | 34.35M | 25.87M | 74.42M | 221.8M | 3.469 | 23.5k |
+| RUIN_MAX 10 | 34.34M | 25.88M | 75.98M | 221.9M | 3.417 | 36.7k |
+| **RUIN_MAX 40** | 34.34M | 25.78M | 72.04M | 216.0M | **3.635** | 14.6k |
+| CAND_ROUTES 6 | 34.40M | 25.94M | 73.72M | 218.5M | 3.522 | |
+| CAND_ROUTES 10 | 34.39M | 25.66M | 73.96M | 219.0M | 3.535 | |
+| ROUTE_REMOVE_MAX 15 | 34.34M | 25.78M | 73.95M | 223.0M | 3.481 | |
+| ROUTE_REMOVE_MAX any | 34.38M | 25.71M | 72.49M | 224.8M | 3.519 | |
+
+  Winners by the criteria fixed in advance (sum > +0.03 and no test > 1% worse): RUIN_MAX 40 (+0.166) and
+  CAND_ROUTES 10 (+0.066). ROUTE_REMOVE_MAX "any" failed the 1% rule (t24 +1.3%). Stage 2: RUIN_MAX 40 alone
+  3.614, with CAND_ROUTES 10 3.622 (+0.008 < 0.03) → only RUIN_MAX 40 kept. Baseline reruns differ by ~0.01
+  in the sum (seed noise).
+
+  Final comparison, seeds 1–5, 006 → 007 mean cost (mean score): t06 34.37M → 34.35M (0.934 → 0.936), t12
+  25.79M → 25.51M (0.847 → 0.875), t18 73.76M → 72.61M (0.866 → 0.908), t24 220.94M → 216.25M (0.860 →
+  0.916). Sum 3.508 → 3.635. Iterations about −40% on every test (t24 22.7k → 13.4k). Routes (seed 1): t18
+  12 → 13, t24 29 → 28, others unchanged.
+
+  t00 timeout: the first run of `run_all.sh` (t00, the first test after compiling) was killed at 10.02 s. Not
+  reproducible in ~125 reruns. Cause: macOS overhead on the first launch of a freshly built binary (measured
+  by the main chat: two fresh builds, first run 8.82 / 8.68 s, second run 8.51 / 8.51 s; earlier logged first
+  runs 8.53–9.16 s). It happens before the solver's clock starts and does not exist on the judge's Linux.
+
+- **Verdict:** worked. Every test improves in the seed means (t06 −0.04%, t12 −1.1%, t18 −1.6%, t24 −2.1%);
+  sum +0.13. The expectation "≥ 0.03" was met, but by a different knob than guessed: ruin size, not
+  whole-route removal.
 - **Lessons:**
+  - With a hot SA, bigger ruins pay off even with 40% fewer iterations; smaller ruins (10) lose. The optimum
+    is not bracketed from above (10 < 20 < 40): try larger values.
+  - Whole-route removal of any size helps t18 (−2.6%) but hurts t24 (+1.3%): the route count is not the main
+    lever on t24 (28 routes, all running every day).
+  - Fewer candidate routes alone helps (more iterations), but not on top of RUIN_MAX 40.
+  - The sum over 4 tests has a seed noise of about ±0.01 with 5 seeds; the 0.03 threshold is about right.

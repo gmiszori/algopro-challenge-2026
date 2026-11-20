@@ -169,18 +169,19 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-Current version: idea 006 (`98efb56`). Single runs vary by about ±2% on the big tests, so the mean over seeds
+Current version: idea 007 (`8866171`). Single runs vary by about ±2% on the big tests, so the mean over seeds
 (`tools/compare.sh`, 5 seeds) is the fairer number.
 
 | Test | Cost X (logged run) | G/X | Score | Mean cost over 5 seeds |
 |------|-------:|----:|------:|------:|
 | t04 | 2,536,422 | 0.9896 | 0.9691 | 2,536,422 |
-| t06 | 34,284,383 | 0.9800 | 0.9413 | 34,343,968 |
-| t12 | 25,499,691 | 0.9569 | 0.8761 | 25,718,228 |
-| t18 | 73,489,107 | 0.9566 | 0.8754 | 73,750,774 |
-| t24 | 215,051,955 | 0.9765 | 0.9312 | 220,665,804 |
+| t06 | 34,351,493 | 0.9781 | 0.9358 | 34,354,519 |
+| t12 | 25,577,320 | 0.9540 | 0.8682 | 25,512,686 |
+| t18 | 71,193,087 | 0.9875 | 0.9628 | 72,608,632 |
+| t24 | 213,862,751 | 0.9819 | 0.9468 | 216,249,191 |
 
-Local sum (logged run): 4.5930 / 5. Best judge (preliminary) score: **88.16 / 100** (submission of idea 006,
+Local sum (logged run): 4.6827 / 5 (006: 4.5930).
+Best judge (preliminary) score: **88.16 / 100** (submission of idea 006,
 2026-11-20; earlier: 005 82.64, 003 80.40, 002 41.23, 001 3.91).
 
 Leaderboard on 2026-11-20 15:18: 1. Brandschott 90.35, **2. us (team "Claude") 88.16**, 3. Szilágyi Balázs
@@ -197,18 +198,19 @@ Leaderboard on 2026-11-20 15:18: 1. Brandschott 90.35, **2. us (team "Claude") 8
 | 004 | [Faster insertion: slot cache, duplicate positions](ideas/004_iteration_of_003_fast_insertion.md) | partial | Exact; iterations ×2.4–3.3 on t12/t18 but ×1.4 on t24; cost unchanged within noise |
 | 005 | [Incremental slot evaluation with exact fallback](ideas/005_iteration_of_004_incremental_slot_eval.md) | worked | Iterations t24 ×2.8 (vs 004), t24 −3.4%; t06/t12/t18 unchanged |
 | 006 | [Calibrate the SA temperature](ideas/006_iteration_of_005_sa_temperature.md) | worked | Start temp 0.002 → 6 · cost/N; seed means −1% to −5% on every test, 5-seed score sum 3.24 → 3.52 |
+| 007 | [Ruin size, candidate routes, whole-route removal](ideas/007_iteration_of_006_ruin_knobs.md) | worked | RUIN_MAX 20 → 40 (other knobs kept); seed means better on every test, score sum 3.51 → 3.64 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
-**Next candidates** (after 006; not yet written as idea files):
-1. Tariff-aware moves: a route-day turns urban (small free allowance, higher P) if any urban customer is on it
-   that day. In 005's t06 solution a 582 km rural route was urban on 19 of 26 days (≈ +54k per such day vs the
-   rural tariff, ≈ 3% of t06). Ruin operator: remove the urban customers of a mostly rural route (or of an
-   urban long route-day) so that they can move to short urban routes.
-2. Route-level moves: remove whole routes of any size (today only ≤ 40 customers), split a route in two.
-   With the hot SA these can now be accepted; good t18 runs had more routes (15 vs 12).
-3. Day-overlap relatedness in the ruin step (remove customers active on the same days together).
-4. Instance generator for robustness checks beyond the 5 local tests (see the robustness rule).
+**Next candidates** (after 007; not yet written as idea files):
+1. Larger ruins: RUIN_MAX 40 was the top of the tested range (10 < 20 < 40); try 80 / 160 and a size that
+   scales with N or with the route-day length.
+2. Route-level moves done right: whole-route removal of any size helped t18 (−2.6%) but hurt t24 (+1.3%);
+   apply it with a lower probability, or remove a route's customers on its worst (duration-binding) day.
+3. Tariff-aware ruin (urban customers on long rural route-days): upper bound 7% on t06, ≤ 1.2% elsewhere.
+4. Speed: doubling the time gives −2% on t18/t24, 0 on t12 (006 profile on t24: bestInsertInRoute 56%,
+   rebuild + day simulations 30%, copies ~5%).
+5. Instance generator for robustness checks beyond the 5 local tests (see the robustness rule).
 
 ## 8. What worked / what did not
 
@@ -240,3 +242,7 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (006) The SA start temperature must be of the order of route-day fees: 6 · cost/N (was 0.002 · cost/N,
   a near-pure descent). Broad optimum (3–10), gains on every test (t24 −5%, t18 −4%), smaller seed spread.
   Sweeps on time-bounded runs need ≥ 5 seeds.
+- (007) Ruin size 20 → 40 helps every test despite −40% iterations; 10 is worse. Not yet bracketed above.
+- (007) A run killed at 10.02 s on t00 was macOS launch overhead of a freshly built binary (first run
+  +0.2–1.5 s, before the solver's clock starts), not the solver; the judge (Linux) is not affected. When a
+  first run of `run_all.sh` fails on time only, rerun that test before suspecting the code.
