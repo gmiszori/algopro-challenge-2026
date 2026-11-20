@@ -163,7 +163,11 @@ CPU is the bottleneck, so each idea gets the cheapest measurement that can decid
 4. **Confirmation** (fresh seeds): 20 seeds at `SLOW=4` + 10 seeds at `SLOW=1`, on the target tests, t18 and
    t24, plus one no-harm pass of t06/t12 at `SLOW=4`. Keep only if no test is worse with t ≥ 2 and the target
    or the time-bound tests improve.
-5. Only one idea's timed runs at a time (see "Two ideas in flight").
+5. Only one idea's timed runs at a time (see "Two ideas in flight"). Whoever runs timed benchmarks holds the
+   lock directory `build/bench.lock` of the main checkout (absolute path, also from worktrees): acquire with
+   `until mkdir /Users/gmiszori/Documents/personal-projects/algopro-challenge-2026/build/bench.lock 2>/dev/null;
+   do sleep 30; done` (as a background command or Monitor), release with `rmdir` right after the last timed
+   run. Never wait with `pgrep -f PATTERN` loops: they match their own command line and never end.
 
 ### Roles in the ideas workflow (since idea 006)
 
@@ -273,10 +277,11 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 016 | [Code review and cleanup](ideas/016_iteration_of_015_code_cleanup.md) | worked | Dead code of 008/009/012/013/015 removed (1592 → 1229 lines), decision-identical, same speed; P read as double |
 | 017 | [Instance generator for the missing test types](ideas/017_iteration_of_016_instance_generator.md) | worked | `tools/gen.py` + 8-instance suite (`gen/`); big generated types lose 2–5% at `SLOW=4`; many windows → 41% duration-bound car-days |
 | 018 | [Day-aware relatedness](ideas/018_iteration_of_016_day_related_ruin.md) | failed | Fresh seeds: g23 (rural, rare) −1.2%, others noise; −5–25% iterations; local sum ±; reverted |
-| 019 | [Time-window relatedness](ideas/019_iteration_of_016_time_window_relatedness.md) | proposed | Shaw-type ruin by place + window |
+| 019 | [Time-window relatedness](ideas/019_iteration_of_016_time_window_relatedness.md) | in progress | Shaw-type ruin by place + window |
 | 020 | [Early reject of a doomed recreate](ideas/020_iteration_of_016_early_reject.md) | partial | Iterations ×1.03–1.29 but no measurable cost change (t24 +0.1/+0.4%, wrong aborts at tariff switches); reverted |
 | 021 | [Giant tour + optimal split start](ideas/021_iteration_of_016_giant_tour_split_start.md) | partial | Split start: t18 −2.3% (t = −3.8), start cost −18%; useless for K = N (too many routes) |
 | 022 | [Split start only for K < N](ideas/022_iteration_of_021_split_start_k_limited.md) | worked | K = N identical; t18 −2.5% / −1.6%, g21 −2.4% (`SLOW=4`); judge 91.62 → **92.15** |
+| 023 | [Re-split move](ideas/023_iteration_of_022_resplit_move.md) | in progress | Concatenate 2–3 neighbouring routes, split them optimally (DP of 021) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
