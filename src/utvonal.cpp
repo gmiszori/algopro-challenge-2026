@@ -16,6 +16,9 @@ static const double SLOW_F = 1.0;
 static const double SLOW_F = getenv("SLOW") ? atof(getenv("SLOW")) : 1.0;
 #endif
 static double elapsed() { return SLOW_F * chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
+#ifndef GRAN
+#define GRAN 0  // idea 012: in reinsert, only positions next to one of the GRAN nearest neighbours (0 = all)
+#endif
 static const double TIME_LIMIT = 9.0;  // the judge limit is 10 s
 
 #ifdef EVAL
@@ -400,8 +403,11 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost) {
 // sum `run` = sum over c's days of (new cost - old cost), with the days not yet evaluated taken at their lower
 // bound, is a lower bound of the final cost increase at every step (idea 010). REF = reference mode for
 // CHECK_PRUNE: no pruning at all, so that the exact minimum over all positions is returned.
+// nearMark (idea 012, granular insertion): null = all positions; otherwise only the positions next to a customer x
+// with nearMark[x] == 1, and the first and last position, are evaluated. Positions form classes of identical
+// positions (see the duplicate skip below); a class is evaluated iff any of its positions is allowed.
 template <bool REF>
-static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
+static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, const char *nearMark) {
     static vector<int> tmp, cnt, off;
     static vector<char> slotState;  // 0 unknown, 1 feasible, 2 infeasible
     static vector<long long> slotE, slotTau;
@@ -454,12 +460,22 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
         restCur += r.dcost[q];
     }
     if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
+    static vector<char> clsOk;  // clsOk[p] (p = first position of a class): the class has an allowed position
+    if (nearMark) {
+        clsOk.assign(m + 1, 0);
+        int startP = 0;
+        for (int p = 0; p <= m; p++) {
+            if (p > 0 && (activeMask[r.seq[p - 1]] & activeMask[c])) startP = p;
+            if (p == 0 || p == m || nearMark[r.seq[p - 1]] || nearMark[r.seq[p]]) clsOk[startP] = 1;
+        }
+    }
     for (int p = 0; p <= m; p++) {
         if (p > 0) {
             int prevC = r.seq[p - 1];
             for (int q : daysOf[prevC]) cnt[q]++;
             if ((activeMask[prevC] & activeMask[c]) == 0) continue;  // same day sequences as position p - 1
         }
+        if (nearMark && !clsOk[p]) continue;
         double lim = min(bound, best);
         const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
         // fast path: every day of c feasible at the current tau -> tau stays optimal
@@ -581,11 +597,11 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     return best;
 }
 
-static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP) {
+static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP, const char *nearMark = nullptr) {
 #ifdef CHECK_PRUNE
     int refP;
-    double ref = bestInsertImpl<true>(r, c, bound, refP);
-    double got = bestInsertImpl<false>(r, c, bound, bestP);
+    double ref = bestInsertImpl<true>(r, c, bound, refP, nearMark);
+    double got = bestInsertImpl<false>(r, c, bound, bestP, nearMark);
     // a result at or above `bound` is never used by the callers, anything below it must be the exact minimum
     double tol = 1e-9 * max(1.0, fabs(ref));
     bool bad;
@@ -598,7 +614,7 @@ static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP
     }
     return got;
 #else
-    return bestInsertImpl<false>(r, c, bound, bestP);
+    return bestInsertImpl<false>(r, c, bound, bestP, nearMark);
 #endif
 }
 
@@ -801,19 +817,44 @@ static bool reinsert(int c) {
     }
     double bestDelta = INF;
     int bestR = -1, bestP = -1;
-    auto scan = [&](int ri) {
+#if GRAN > 0
+    static vector<char> nearMark;
+    if ((int)nearMark.size() != N + 1) nearMark.assign(N + 1, 0);
+    {
+        int k = 0;
+        for (int j : nbr[c]) {
+            if (k++ >= GRAN) break;
+            nearMark[j] = 1;
+        }
+    }
+#endif
+    auto scan = [&](int ri, bool granular) {
         if (cur[ri].seq.empty()) return;
         int p;
+#if GRAN > 0
+        double delta = bestInsertInRoute(cur[ri], c, bestDelta, p, granular ? nearMark.data() : nullptr);
+#else
+        (void)granular;
         double delta = bestInsertInRoute(cur[ri], c, bestDelta, p);
+#endif
         if (delta < bestDelta) {
             bestDelta = delta;
             bestR = ri;
             bestP = p;
         }
     };
-    for (int ri : cand) scan(ri);
+    for (int ri : cand) scan(ri, true);
     if (bestR < 0)
-        for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri);
+        for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri, false);
+#if GRAN > 0
+    {
+        int k = 0;
+        for (int j : nbr[c]) {
+            if (k++ >= GRAN) break;
+            nearMark[j] = 0;
+        }
+    }
+#endif
     if (liveRoutes() < K) {
         GRoute nr;
         nr.seq = {c};
