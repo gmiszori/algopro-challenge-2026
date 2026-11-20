@@ -150,6 +150,17 @@ Single tools:
   lessons). It decides whether the idea stays or is reverted (failed ideas are reverted in code, the commit
   hash is kept). It updates CONCEPT.md (current best, ideas index, lessons), then thinks about the next idea.
 
+### Submissions
+
+`tools/submit.py` submits `src/utvonal.cpp` to the judge (credentials from the environment variables
+`ALGOPRO_USER`, `ALGOPRO_PASSWORD`; never in the repo), waits for the result and prints it, and appends it to
+`results/submissions.csv`. `--dry-run` only checks, `--status` shows the latest submission. It refuses to
+submit unless src/ and tools/ are committed and pushed and `results/log.csv` has a fully feasible run of the
+same code. Rules: 2 minutes between submissions (5.9); the **last** submission decides qualification (5.4);
+ties are broken by the time of the last submission, earlier is better (6.1); "methodically exploiting the
+judge's answers" leads to disqualification (7.1). So: submit only versions that won the local confirmation,
+no probe submissions, and never choose parameters by judge results.
+
 ### Robustness rule (generalise, do not fit the local tests)
 
 The preliminary leaderboard does not decide qualification: the **last submission** is re-run on a separate
@@ -169,7 +180,7 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-Current version: idea 007 (`8866171`). Single runs vary by about ±2% on the big tests, so the mean over seeds
+Current version: idea 007 (`8866171`; same behaviour at `67952f7` after the 008 revert). Single runs vary by about ±2% on the big tests, so the mean over seeds
 (`tools/compare.sh`, 5 seeds) is the fairer number.
 
 | Test | Cost X (logged run) | G/X | Score | Mean cost over 5 seeds |
@@ -199,12 +210,12 @@ Leaderboard on 2026-11-20 15:36: 1. Brandschott 90.35, **2. us (team "Claude") 8
 | 005 | [Incremental slot evaluation with exact fallback](ideas/005_iteration_of_004_incremental_slot_eval.md) | worked | Iterations t24 ×2.8 (vs 004), t24 −3.4%; t06/t12/t18 unchanged |
 | 006 | [Calibrate the SA temperature](ideas/006_iteration_of_005_sa_temperature.md) | worked | Start temp 0.002 → 6 · cost/N; seed means −1% to −5% on every test, 5-seed score sum 3.24 → 3.52 |
 | 007 | [Ruin size, candidate routes, whole-route removal](ideas/007_iteration_of_006_ruin_knobs.md) | worked | RUIN_MAX 20 → 40 (other knobs kept); seed means better on every test, score sum 3.51 → 3.64 |
+| 008 | [Larger ruins](ideas/008_iteration_of_007_larger_ruins.md) | failed | Ruin caps 40–140 and max(40, N/10) are a plateau; +0.006 on fresh seeds, reverted |
 
 Status values: proposed / in progress / worked / partial / failed.
 
 **Next candidates** (after 007; not yet written as idea files):
-1. Larger ruins: RUIN_MAX 40 was the top of the tested range (10 < 20 < 40); try 80 / 160 and a size that
-   scales with N or with the route-day length.
+1. (done in 008: ruin sizes 40–140 are a plateau.)
 2. Route-level moves done right: whole-route removal of any size helped t18 (−2.6%) but hurt t24 (+1.3%);
    apply it with a lower probability, or remove a route's customers on its worst (duration-binding) day.
 3. Tariff-aware ruin (urban customers on long rural route-days): upper bound 7% on t06, ≤ 1.2% elsewhere.
@@ -252,3 +263,5 @@ _(Short, cumulative lessons; details live in the idea files.)_
   values are round numbers with 3 significant digits (2.51M, 33.6M, 24.4M, 70.3M, 210M), so G seems to be a
   rounded target, not a solution's cost. 100 points is out of reach; the realistic goal is the high 90s,
   i.e. G/X ≈ 0.99 everywhere. Weakest local test: t12 (K = 11, mostly urban), G/X 0.954.
+- (008) Ruin caps 40–140 are a plateau. Winner's curse: the best of several configs on the same seeds looks
+  ~0.05 better than it is; confirm winners on fresh seeds (6–10) and apply the 0.03 rule there.
