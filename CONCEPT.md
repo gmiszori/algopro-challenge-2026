@@ -283,6 +283,10 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 022 | [Split start only for K < N](ideas/022_iteration_of_021_split_start_k_limited.md) | worked | K = N identical; t18 −2.5% / −1.6%, g21 −2.4% (`SLOW=4`); judge 91.62 → **92.15** |
 | 023 | [Re-split move](ideas/023_iteration_of_022_resplit_move.md) | failed | Worse on every test (t up to +9): only 1–5% of re-splits find a better cut, 6–20× the cost of an iteration |
 | 024 | [Adaptive ruin weights (ALNS)](ideas/024_iteration_of_022_adaptive_ruins.md) | failed | t24 +1.0% (t = 2.1), nothing better; weights drift to disruptive ruins (accept-worse reward dominates); reverted |
+| 025 | [Compute diagnostic (¼× / 1× / 2× / 10×, warm restart)](ideas/025_iteration_of_022_compute_diagnostic.md) | worked | Big types compute-bound (1×→10× −2.0 to −4.5%), t12/t18 basin-bound (≤ 0.7%; t12 always 25.2M); warm restart = one run of equal compute |
+| 026 | [Use all cores (probe first)](ideas/026_iteration_of_022_all_cores.md) | in progress | Probe (busy-spinning thread) committed on branch `probe-026`, logged; waiting for the user's OK to submit |
+| 027 | [Penalised duration and capacity](ideas/027_iteration_of_022_penalised_infeasibility.md) | proposed | Soft M and C with adaptive λ, best feasible tracked separately |
+| 028 | [Split crossover pre-test](ideas/028_iteration_of_022_split_crossover_pretest.md) | proposed | Child (OX + split) + burst vs better parent + burst at equal time |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -382,3 +386,8 @@ _(Short, cumulative lessons; details live in the idea files.)_
   the whole search. Without a route limit the split cuts too many routes (insertion is better for K = N).
 - (020) More iterations (×1.2 on t24) without a measurable cost gain: early-reject's few wrong aborts (rare
   tariff-switch improvements) may cancel it; iteration count alone is not the lever it seemed.
+- (025) **Compute is the lever on the big types, not on t12/t18.** 1× → 10× compute: t24 −4.2%, g22 −4.5%,
+  g20/g21/g23 −2.0 to −2.4%; ¼× (judge speed) → 1× another −1.8 to −4.0%. t12 (K = 11) reaches 25.2M on
+  every seed at 10× (sd 0.06%): one basin, G = 24.4M is out of reach of more iterations. A reheated warm
+  restart is worth exactly its extra compute (= one run of twice the time). Non-EVAL builds read a start
+  solution from `INIT=FILE` (skips the construction).

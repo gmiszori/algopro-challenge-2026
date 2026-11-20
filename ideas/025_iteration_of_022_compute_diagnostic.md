@@ -57,11 +57,46 @@ basin-bound). Warm restart: within ±0.5% of `SLOW=0.5`.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `b458073` (`INIT` warm start, non-EVAL only; kept as a measurement aid). Measured binary: the
+  non-EVAL build of `b458073` (= `2b6bb46` decisions with `INIT` unset). No logged run (no decision change).
+- **Results:** default decision-identical (15/15 `cmp`, `FIXED_ITERS=3000`). Seeds 201–205, mean cost per
+  budget (`SLOW` 4 / 1 / 0.5 / 0.1 = ¼× / 1× / 2× / 10×), paired change ± se, mean iterations at 1×:
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Test | ¼× | 1× | 2× | 10× | ¼× → 1× | 1× → 10× | Iters 1× |
+|------|---:|---:|---:|---:|---:|---:|---:|
+| t12 (K = 11) | 25.52M | 25.38M | 25.54M | 25.21M | −0.54 ± 0.54 | −0.68 ± 0.34 | 106k |
+| t18 (K = 22) | 72.43M | 71.31M | 71.46M | 70.89M | −1.54 ± 0.51 | −0.59 ± 0.55 | 81k |
+| t24 | 220.13M | 216.27M | 213.01M | 207.19M | −1.75 ± 0.75 | **−4.17 ± 0.90** | 27k |
+| g20 (urban, many windows) | 54.67M | 52.49M | 52.20M | 51.44M | **−3.96 ± 0.73** | −1.99 ± 0.34 | 22k |
+| g21 (K = 35, N = 1420) | 164.02M | 159.69M | 157.96M | 155.78M | −2.63 ± 0.50 | −2.44 ± 0.44 | 39k |
+| g22 (urban, many windows) | 78.26M | 75.44M | 73.32M | 72.03M | −3.59 ± 0.87 | **−4.49 ± 0.86** | 16k |
+| g23 (rural, rare) | 87.76M | 85.52M | 85.21M | 83.57M | −2.48 ± 1.67 | −2.24 ± 0.92 | 68k |
 
-- **Verdict:** worked | failed | partial
+  Seed sd at 10×: t12 **0.06%** (all 5 seeds end at 25.20–25.22M), g22 0.50%, t24 0.55%, t18 1.01%.
+
+  Warm restart (second `SLOW=1` run from the first one's output, same seed; all 35 outputs feasible), paired
+  vs the single 1× run and vs one 2× run (the same total compute):
+
+| Test | Warm restart | vs 1× | vs 2× |
+|------|---:|---:|---:|
+| t12 | 25.25M | −0.50 ± 0.33 | −1.12 ± 0.58 |
+| t18 | 71.23M | −0.11 ± 0.07 | −0.32 ± 0.64 |
+| t24 | 214.03M | −1.03 ± 0.35 | +0.50 ± 0.94 |
+| g20 | 52.26M | −0.45 ± 0.19 | +0.11 ± 0.35 |
+| g21 | 158.15M | −0.96 ± 0.26 | +0.13 ± 0.53 |
+| g22 | 74.03M | −1.85 ± 0.40 | +0.97 ± 0.79 |
+| g23 | 85.22M | −0.34 ± 0.30 | +0.02 ± 0.68 |
+
+- **Verdict:** worked (diagnostic). The prediction holds: the big types (t24, g20–g23) are compute-bound
+  (¼× → 1× −1.8 to −4.0%, 1× → 10× −2.0 to −4.5%); the K-limited mid-size tests t12/t18 are basin-bound
+  (≤ 0.7% from 10× compute, t12 converges to one value).
 - **Lessons:**
+  - Compute is the lever on the big types, which are most of the judge's weak tests (19–23): judge speed
+    (¼×) to local speed (1×) alone is worth 2.5–4% of cost there, ≈ 8–12% of score per test. Idea A (all
+    cores) pays if the judge measures wall-clock time.
+  - t12 (judge 12, 0.86) is a basin problem: 10× compute and every seed give the same 25.2M (G = 24.4M).
+    Only a structural change (B: infeasible space, C: crossover) can move it; more iterations cannot.
+  - A reheated warm restart equals one run of the same total compute (|t| ≤ 1.2 everywhere, except t12
+    −1.1%, t = −1.9): restarting from the best solution adds nothing beyond its iterations. For A this means
+    independent workers that periodically adopt the global best should get about the compute gain; for C
+    the value must come from the mixing itself, not from re-annealing.
