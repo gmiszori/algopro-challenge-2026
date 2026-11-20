@@ -8,7 +8,14 @@ using namespace std;
 // ---------------------------------------------------------------- timer
 
 static const auto START = chrono::steady_clock::now();
-static double elapsed() { return chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
+#ifdef EVAL
+static const double SLOW_F = 1.0;
+#else
+// SLOW (environment, default 1): the solver behaves as on a machine SLOW times slower (elapsed() is scaled, so
+// every phase gets 1/SLOW of the real compute). Used to emulate the slower judge machine locally.
+static const double SLOW_F = getenv("SLOW") ? atof(getenv("SLOW")) : 1.0;
+#endif
+static double elapsed() { return SLOW_F * chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
 static const double TIME_LIMIT = 9.0;  // the judge limit is 10 s
 
 #ifdef EVAL
