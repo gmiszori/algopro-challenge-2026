@@ -1007,9 +1007,8 @@ static void candRoutes(int c, vector<int> &cand) {
     }
 }
 
-// Puts c into a new route nr (the singleton {c}, already rebuilt): an empty slot if there is one, else a new
-// slot at the end.
-static void openRoute(int c, GRoute &nr) {
+// A slot for a new route (touched): an empty slot if there is one, else a new slot at the end.
+static int freeSlot() {
     int slot = -1;
     for (int ri = 0; ri < (int)cur.size() && slot < 0; ri++)
         if (cur[ri].seq.empty()) slot = ri;
@@ -1019,6 +1018,12 @@ static void openRoute(int c, GRoute &nr) {
         if (candMark.size() < cur.size() + N + 1) candMark.resize(cur.size() + N + 1, -1);
     }
     touch(slot);
+    return slot;
+}
+
+// Puts c into a new route nr (the singleton {c}, already rebuilt).
+static void openRoute(int c, GRoute &nr) {
+    int slot = freeSlot();
     cur[slot] = move(nr);
     routeOf[c] = slot;
 }
@@ -1058,6 +1063,243 @@ static bool reinsert(int c) {
     return true;
 }
 
+// ---------------------------------------------------------------- optimal split of a tour (idea 021)
+
+#ifndef SPLIT_MAXLEN
+#define SPLIT_MAXLEN 250  // the split considers routes of at most this many customers
+#endif
+
+// One day of the route being extended in splitTour: the time map tau -> departure from the last stop (pa, pb as
+// in GRoute; pa is the duration without waiting), distance without the return leg, lateness at the current tau,
+// max load over the departure and all stops, pickup sum, urban flag, day cost at the current tau.
+struct SplitDay {
+    int len, last;
+    long long pa, pb, d, pen, maxLoad, sumF;
+    bool urban;
+    double cost;
+};
+
+// Optimal split of a tour of n customers (all customers for the split starts; the customers of a few routes for
+// the re-split move of idea 023) into routes of consecutive customers (Prins 2004): dp[k][j] = cheapest cost of
+// the first j customers in k routes (at most maxR routes, if maxR < n), or dp[0][j] for any number of routes.
+// A route has at most maxLen customers. For every start i the route i+1..j is extended one customer at a time
+// with its exact cost (all days, optimal tau, = routeCost()). Appending touches only the customer's days; a
+// later tau re-simulates the route's days. Feasibility is monotone in j (the no-wait duration and the max load
+// only grow), so the extension stops at the first infeasible j. Returns false if no feasible split exists, else
+// the routes (rebuilt) and their total cost.
+static bool splitTour(const vector<int> &tour, int maxR, int maxLen, vector<GRoute> &routes, double &cost) {
+    const int n = (int)tour.size();
+    const bool byCount = maxR < n;  // the route count is a DP dimension only if maxR limits it
+    const int rows = byCount ? maxR + 1 : 1;
+    vector<vector<double>> dp(rows, vector<double>(n + 1, INF));
+    vector<vector<int>> pred(rows, vector<int>(n + 1, -1));
+    dp[0][0] = 0;
+    vector<SplitDay> sd(Q);
+    vector<vector<int>> stops(Q);  // the route's stops per day, for the re-simulation
+    auto costOf = [](const SplitDay &s) {  // the formula of dayCost()
+        int k = s.urban ? 1 : 0;
+        return (double)S[k] + P[k] * (double)max(0LL, s.d + D(s.last, 0) - Dfree[k]) + (double)s.pen;
+    };
+    for (int i = 0; i < n; i++) {
+        bool reach = false;
+        for (int k = 0; k < rows; k++) reach |= dp[k][i] < INF;
+        if (!reach) continue;
+        for (int q = 0; q < Q; q++) {
+            sd[q] = {0, 0, 0, NEG, 0, 0, 0, 0, false, 0.0};
+            stops[q].clear();
+        }
+        long long tau = T;
+        double total = 0;
+        for (int j = i + 1; j <= min(n, i + maxLen); j++) {
+            int c = tour[j - 1];
+            bool ok = true;
+            long long tau2 = tau;
+            for (int q : daysOf[c]) {
+                SplitDay &s = sd[q];
+                int prev = s.len ? s.last : 0;
+                long long st = max(max(tau + s.pa, s.pb) + TT(prev, c), (long long)A[c]);  // service start
+                if (st > B[c]) s.pen += (long long)W[c] * (st - B[c]);
+                compose(s.pa, s.pb, TT(prev, c) + V, A[c] + V);
+                s.d += D(prev, c);
+                s.maxLoad = max(s.maxLoad + E[q][c], s.sumF + F[q][c]);  // c's delivery is on board until c
+                s.sumF += F[q][c];
+                s.urban |= rcat[c] == 1;
+                s.last = c;
+                s.len++;
+                stops[q].push_back(c);
+                if (s.pa + TT(c, 0) > M || s.maxLoad > C) ok = false;
+                tau2 = max(tau2, s.pb + TT(c, 0) - M);  // tauLow() of the day: Eq = pb + return leg
+            }
+#ifdef CHECK_SPLIT
+            vector<int> seg(tour.begin() + i, tour.begin() + j);
+            int tauRef = 0;
+            double ref = routeCost(seg, tauRef);
+            if ((ref >= INF) != !ok) {
+                fprintf(stderr, "CHECK_SPLIT: i=%d j=%d feasible %d vs routeCost %.6f\n", i, j, (int)ok, ref);
+                abort();
+            }
+#endif
+            if (!ok) break;  // monotone: no longer route from i is feasible either
+            if (tau2 > tau) {  // later departure: the lateness of every day changes
+                tau = tau2;
+                total = 0;
+                for (int q = 0; q < Q; q++) {
+                    SplitDay &s = sd[q];
+                    if (!s.len) continue;
+                    long long tm = tau, pen = 0;
+                    int prev = 0;
+                    for (int x : stops[q]) {
+                        tm = max(tm + TT(prev, x), (long long)A[x]);
+                        if (tm > B[x]) pen += (long long)W[x] * (tm - B[x]);
+                        tm += V;
+                        prev = x;
+                    }
+                    s.pen = pen;
+                    s.cost = costOf(s);
+                    total += s.cost;
+                }
+            } else {
+                for (int q : daysOf[c]) {
+                    double nc = costOf(sd[q]);
+                    total += nc - sd[q].cost;
+                    sd[q].cost = nc;
+                }
+            }
+#ifdef CHECK_SPLIT
+            if (tauRef != tau || fabs(ref - total) > 1e-6 * max(1.0, fabs(ref))) {
+                fprintf(stderr, "CHECK_SPLIT: i=%d j=%d cost %.6f vs %.6f, tau %lld vs %d\n", i, j, total, ref, tau,
+                        tauRef);
+                abort();
+            }
+#endif
+            if (!byCount) {
+                if (dp[0][i] + total < dp[0][j]) {
+                    dp[0][j] = dp[0][i] + total;
+                    pred[0][j] = i;
+                }
+            } else {
+                for (int k = 0; k < maxR; k++)
+                    if (dp[k][i] < INF && dp[k][i] + total < dp[k + 1][j]) {
+                        dp[k + 1][j] = dp[k][i] + total;
+                        pred[k + 1][j] = i;
+                    }
+            }
+        }
+    }
+    int bk = -1;
+    for (int k = 0; k < rows; k++)
+        if (dp[k][n] < INF && (bk < 0 || dp[k][n] < dp[bk][n])) bk = k;
+    if (bk < 0) return false;
+    routes.clear();
+    for (int j = n, k = bk; j > 0; k -= byCount ? 1 : 0) {  // back-track the cuts
+        int i = pred[k][j];
+        GRoute r;
+        r.seq.assign(tour.begin() + i, tour.begin() + j);
+        bool feasible = rebuild(r);
+#ifdef CHECK_RESPLIT
+        // idea 023: every route of the split is feasible and costs what the DP says
+        double seg = dp[k][j] - dp[byCount ? k - 1 : 0][i];
+        if (!feasible || fabs(r.total - seg) > 1e-6 * max(1.0, fabs(seg))) {
+            fprintf(stderr, "CHECK_RESPLIT: route %d..%d feasible %d, cost %.6f vs split %.6f\n", i, j,
+                    (int)feasible, r.total, seg);
+            abort();
+        }
+#endif
+        (void)feasible;
+        routes.push_back(move(r));
+        j = i;
+    }
+    reverse(routes.begin(), routes.end());
+    cost = dp[bk][n];
+#ifdef CHECK_SPLIT
+    if (fabs(totalCost(routes) - dp[bk][n]) > 1e-6 * dp[bk][n]) {
+        fprintf(stderr, "CHECK_SPLIT: split %.6f vs routes %.6f\n", dp[bk][n], totalCost(routes));
+        abort();
+    }
+#endif
+    return true;
+}
+
+// ---------------------------------------------------------------- re-split move (idea 023)
+
+#ifndef RESPLIT_P
+#define RESPLIT_P 0.0  // probability of a re-split move instead of a ruin and recreate (idea 023); 0: never
+#endif
+
+// Re-split move (idea 023). Picks the route of a random customer s and the first 1 or 2 other routes of s's
+// neighbours, concatenates them (each route keeps its order; every cyclic order of the routes is tried) and
+// splits the tour optimally into at most (picked routes + free routes, but at most picked + 2) routes. The
+// current cuts are one of the candidates, so the best split is never worse. Returns false if too few routes are
+// nearby (nothing drawn but random numbers; the caller does a normal iteration). Otherwise the move is made:
+// if the best split is cheaper, it replaces the picked routes (touched, so the caller can undo it) and changed
+// is set.
+static bool resplit(bool &changed) {
+    changed = false;
+    int s = 1 + irand(N);
+    int want = 2 + irand(2);  // 2 or 3 routes
+    vector<int> rts = {routeOf[s]};
+    for (int j : nbr[s]) {
+        if ((int)rts.size() >= want) break;
+        int ri = routeOf[j];
+        if (ri >= 0 && find(rts.begin(), rts.end(), ri) == rts.end()) rts.push_back(ri);
+    }
+    if ((int)rts.size() < want) return false;
+    const int np = want;
+    const int maxR = np + min(2, K - liveRoutes());
+    double oldCost = 0;
+    int m = 0;
+    for (int ri : rts) {
+        oldCost += cur[ri].total;
+        m += (int)cur[ri].seq.size();
+    }
+    vector<GRoute> best, routes;
+    double bestCost = oldCost;
+    vector<int> tour;
+    for (int rot = 0; rot < np; rot++) {  // the cyclic orders: A B (C), B (C) A, (C A B)
+        tour.clear();
+        for (int x = 0; x < np; x++) {
+            const vector<int> &seq = cur[rts[(rot + x) % np]].seq;
+            tour.insert(tour.end(), seq.begin(), seq.end());
+        }
+        double cost;
+        if (splitTour(tour, maxR, m, routes, cost) && cost < bestCost - 1e-6) {
+            bestCost = cost;
+            best = move(routes);
+        }
+    }
+    if (best.empty()) return true;  // no cheaper split: the move changes nothing
+    // the new routes take the picked slots first, extra routes free slots; unused picked slots become empty
+    for (int ri : rts) touch(ri);
+    for (int x = 0; x < (int)best.size(); x++) {
+        int slot = x < np ? rts[x] : freeSlot();
+        cur[slot] = move(best[x]);
+        for (int c : cur[slot].seq) routeOf[c] = slot;
+    }
+    for (int x = (int)best.size(); x < np; x++) {
+        cur[rts[x]].seq.clear();
+        rebuild(cur[rts[x]]);
+    }
+#ifdef CHECK_RESPLIT
+    // every customer is in exactly one route, and routeOf points to it
+    vector<int> seen(N + 1, 0);
+    for (int ri = 0; ri < (int)cur.size(); ri++)
+        for (int c : cur[ri].seq) {
+            seen[c]++;
+            if (routeOf[c] != ri) {
+                fprintf(stderr, "CHECK_RESPLIT: routeOf[%d] = %d, but it is in route %d\n", c, routeOf[c], ri);
+                abort();
+            }
+        }
+    for (int c = 1; c <= N; c++)
+        if (seen[c] != 1) {
+            fprintf(stderr, "CHECK_RESPLIT: customer %d is in %d routes\n", c, seen[c]);
+            abort();
+        }
+#endif
+    changed = true;
+    return true;
+}
+
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     cur = start;
     routeOf.assign(N + 1, -1);
@@ -1070,6 +1312,8 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     vector<int> removed;
     vector<char> isRem(N + 1, 0);
     long long iter = 0, accepted = 0, improved = 0;
+    long long rsMoves = 0, rsSkipped = 0, rsAccepted = 0, rsImproved = 0;  // re-split counters (idea 023)
+    double rsTime = 0;
     double temp = temp0;
     while (true) {
 #ifdef FIXED_ITERS
@@ -1091,37 +1335,55 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         touchedIdx.clear();
         touchedBak.clear();
         removed.clear();
-        ruin(removed, isRem);
-        // remove them from their routes
-        for (int c : removed) touch(routeOf[c]);
-        for (int ri : touchedIdx) {
-            GRoute &r = cur[ri];
-            vector<int> keep;
-            for (int c : r.seq)
-                if (!isRem[c]) keep.push_back(c);
-            r.seq = move(keep);
-            rebuild(r);
-        }
-        for (int c : removed) {
-            routeOf[c] = -1;
-            isRem[c] = 0;
-        }
-        // recreate
-        if (urand() < 0.5) {  // random order, or the customers with the most active days first
-            shuffle(removed.begin(), removed.end(), rng);
-        } else {
-            sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
-        }
         bool ok = true;
-        for (int c : removed)
-            if (!(ok = reinsert(c))) break;
+        // idea 023: with probability RESPLIT_P a re-split move instead of the ruin and recreate. No random number
+        // is drawn if RESPLIT_P is 0, so the default makes the same decisions as before.
+        bool isResplit = false;
+        if (RESPLIT_P > 0 && urand() < RESPLIT_P) {
+            double r0 = elapsed();
+            isResplit = resplit(ok);  // ok: the routes changed
+            if (isResplit) {
+                rsMoves++;
+                rsTime += elapsed() - r0;
+            } else {
+                rsSkipped++;
+            }
+        }
+        if (!isResplit) {
+            ruin(removed, isRem);
+            // remove them from their routes
+            for (int c : removed) touch(routeOf[c]);
+            for (int ri : touchedIdx) {
+                GRoute &r = cur[ri];
+                vector<int> keep;
+                for (int c : r.seq)
+                    if (!isRem[c]) keep.push_back(c);
+                r.seq = move(keep);
+                rebuild(r);
+            }
+            for (int c : removed) {
+                routeOf[c] = -1;
+                isRem[c] = 0;
+            }
+            // recreate
+            if (urand() < 0.5) {  // random order, or the customers with the most active days first
+                shuffle(removed.begin(), removed.end(), rng);
+            } else {
+                sort(removed.begin(), removed.end(),
+                     [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
+            }
+            for (int c : removed)
+                if (!(ok = reinsert(c))) break;
+        }
         double newCost = ok ? totalCost(cur) : INF;
         if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
             accepted++;
+            rsAccepted += isResplit;
             curCost = newCost;
             compact();
             if (curCost < bestCost - 1e-6) {
                 improved++;
+                rsImproved += isResplit;
                 bestCost = curCost;
                 bestOut = toRoutes(cur);
             }
@@ -1135,6 +1397,13 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     }
     DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
         improved, bestCost, bestOut.size());
+    if (RESPLIT_P > 0) {  // real (unscaled) milliseconds
+        double total = elapsed() - t0;
+        DBG("re-split: %lld moves (%lld skipped), %lld accepted, %lld new bests; %.3f ms per move, %.3f ms per "
+            "other iteration\n",
+            rsMoves, rsSkipped, rsAccepted, rsImproved, 1000 * rsTime / SLOW_F / max(1LL, rsMoves),
+            1000 * (total - rsTime) / SLOW_F / max(1LL, iter - rsMoves));
+    }
 }
 
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)
@@ -1143,9 +1412,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #define SPLIT_START 1  // 1: split starts compete with the insertion starts when K < N (ideas 021, 022); 0: never
 #endif
 #if SPLIT_START
-#ifndef SPLIT_MAXLEN
-#define SPLIT_MAXLEN 250  // the split considers routes of at most this many customers
-#endif
 #ifndef SPLIT_END
 #define SPLIT_END 0.5  // no giant tour is split after this many (scaled) seconds; the insertion starts get the rest
 #endif
@@ -1232,143 +1498,6 @@ static vector<vector<int>> sweepTours() {
     return tours;
 }
 
-// One day of the route being extended in splitTour: the time map tau -> departure from the last stop (pa, pb as
-// in GRoute; pa is the duration without waiting), distance without the return leg, lateness at the current tau,
-// max load over the departure and all stops, pickup sum, urban flag, day cost at the current tau.
-struct SplitDay {
-    int len, last;
-    long long pa, pb, d, pen, maxLoad, sumF;
-    bool urban;
-    double cost;
-};
-
-// Optimal split of a giant tour into routes of consecutive customers (Prins 2004): dp[k][j] = cheapest cost of
-// the first j customers in k routes (K < N), or dp[0][j] for any number of routes (K >= N). For every start i the
-// route i+1..j is extended one customer at a time with its exact cost (all days, optimal tau, = routeCost()).
-// Appending touches only the customer's days; a later tau re-simulates the route's days. Feasibility is
-// monotone in j (the no-wait duration and the max load only grow), so the extension stops at the first
-// infeasible j. Returns false if no feasible split exists.
-static bool splitTour(const vector<int> &tour, vector<GRoute> &routes) {
-    const bool byCount = K < N;  // the route count is a DP dimension only if K limits it
-    const int rows = byCount ? K + 1 : 1;
-    vector<vector<double>> dp(rows, vector<double>(N + 1, INF));
-    vector<vector<int>> pred(rows, vector<int>(N + 1, -1));
-    dp[0][0] = 0;
-    vector<SplitDay> sd(Q);
-    vector<vector<int>> stops(Q);  // the route's stops per day, for the re-simulation
-    auto costOf = [](const SplitDay &s) {  // the formula of dayCost()
-        int k = s.urban ? 1 : 0;
-        return (double)S[k] + P[k] * (double)max(0LL, s.d + D(s.last, 0) - Dfree[k]) + (double)s.pen;
-    };
-    for (int i = 0; i < N; i++) {
-        bool reach = false;
-        for (int k = 0; k < rows; k++) reach |= dp[k][i] < INF;
-        if (!reach) continue;
-        for (int q = 0; q < Q; q++) {
-            sd[q] = {0, 0, 0, NEG, 0, 0, 0, 0, false, 0.0};
-            stops[q].clear();
-        }
-        long long tau = T;
-        double total = 0;
-        for (int j = i + 1; j <= min(N, i + SPLIT_MAXLEN); j++) {
-            int c = tour[j - 1];
-            bool ok = true;
-            long long tau2 = tau;
-            for (int q : daysOf[c]) {
-                SplitDay &s = sd[q];
-                int prev = s.len ? s.last : 0;
-                long long st = max(max(tau + s.pa, s.pb) + TT(prev, c), (long long)A[c]);  // service start
-                if (st > B[c]) s.pen += (long long)W[c] * (st - B[c]);
-                compose(s.pa, s.pb, TT(prev, c) + V, A[c] + V);
-                s.d += D(prev, c);
-                s.maxLoad = max(s.maxLoad + E[q][c], s.sumF + F[q][c]);  // c's delivery is on board until c
-                s.sumF += F[q][c];
-                s.urban |= rcat[c] == 1;
-                s.last = c;
-                s.len++;
-                stops[q].push_back(c);
-                if (s.pa + TT(c, 0) > M || s.maxLoad > C) ok = false;
-                tau2 = max(tau2, s.pb + TT(c, 0) - M);  // tauLow() of the day: Eq = pb + return leg
-            }
-#ifdef CHECK_SPLIT
-            vector<int> seg(tour.begin() + i, tour.begin() + j);
-            int tauRef = 0;
-            double ref = routeCost(seg, tauRef);
-            if ((ref >= INF) != !ok) {
-                fprintf(stderr, "CHECK_SPLIT: i=%d j=%d feasible %d vs routeCost %.6f\n", i, j, (int)ok, ref);
-                abort();
-            }
-#endif
-            if (!ok) break;  // monotone: no longer route from i is feasible either
-            if (tau2 > tau) {  // later departure: the lateness of every day changes
-                tau = tau2;
-                total = 0;
-                for (int q = 0; q < Q; q++) {
-                    SplitDay &s = sd[q];
-                    if (!s.len) continue;
-                    long long tm = tau, pen = 0;
-                    int prev = 0;
-                    for (int x : stops[q]) {
-                        tm = max(tm + TT(prev, x), (long long)A[x]);
-                        if (tm > B[x]) pen += (long long)W[x] * (tm - B[x]);
-                        tm += V;
-                        prev = x;
-                    }
-                    s.pen = pen;
-                    s.cost = costOf(s);
-                    total += s.cost;
-                }
-            } else {
-                for (int q : daysOf[c]) {
-                    double nc = costOf(sd[q]);
-                    total += nc - sd[q].cost;
-                    sd[q].cost = nc;
-                }
-            }
-#ifdef CHECK_SPLIT
-            if (tauRef != tau || fabs(ref - total) > 1e-6 * max(1.0, fabs(ref))) {
-                fprintf(stderr, "CHECK_SPLIT: i=%d j=%d cost %.6f vs %.6f, tau %lld vs %d\n", i, j, total, ref, tau,
-                        tauRef);
-                abort();
-            }
-#endif
-            if (!byCount) {
-                if (dp[0][i] + total < dp[0][j]) {
-                    dp[0][j] = dp[0][i] + total;
-                    pred[0][j] = i;
-                }
-            } else {
-                for (int k = 0; k < K; k++)
-                    if (dp[k][i] < INF && dp[k][i] + total < dp[k + 1][j]) {
-                        dp[k + 1][j] = dp[k][i] + total;
-                        pred[k + 1][j] = i;
-                    }
-            }
-        }
-    }
-    int bk = -1;
-    for (int k = 0; k < rows; k++)
-        if (dp[k][N] < INF && (bk < 0 || dp[k][N] < dp[bk][N])) bk = k;
-    if (bk < 0) return false;
-    routes.clear();
-    for (int j = N, k = bk; j > 0; k -= byCount ? 1 : 0) {  // back-track the cuts
-        int i = pred[k][j];
-        GRoute r;
-        r.seq.assign(tour.begin() + i, tour.begin() + j);
-        rebuild(r);
-        routes.push_back(move(r));
-        j = i;
-    }
-    reverse(routes.begin(), routes.end());
-#ifdef CHECK_SPLIT
-    if (fabs(totalCost(routes) - dp[bk][N]) > 1e-6 * dp[bk][N]) {
-        fprintf(stderr, "CHECK_SPLIT: split %.6f vs routes %.6f\n", dp[bk][N], totalCost(routes));
-        abort();
-    }
-#endif
-    return true;
-}
-
 // Split starts (idea 021): the giant tours (nearest neighbour + 2-opt, then the angle sweeps, each also
 // reversed) are split optimally until SPLIT_END; the cheapest split solution goes to best.
 static void splitStarts(vector<GRoute> &best, double &bestCost) {
@@ -1390,7 +1519,8 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
 #endif
         double t1 = elapsed();
         vector<GRoute> routes;
-        bool ok = splitTour(t, routes);
+        double splitCost;
+        bool ok = splitTour(t, K, SPLIT_MAXLEN, routes, splitCost);
         lastDur = elapsed() - t1;
         if (ok) DBG("split tour %d: %zu routes, cost %.0f (%.3fs)\n", done, routes.size(), totalCost(routes), lastDur);
         else DBG("split tour %d: no feasible split (%.3fs)\n", done, lastDur);
