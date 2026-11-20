@@ -171,6 +171,20 @@ CPU is the bottleneck, so each idea gets the cheapest measurement that can decid
    do sleep 30; done` (as a background command or Monitor), release with `rmdir` right after the last timed
    run. Never wait with `pgrep -f PATTERN` loops: they match their own command line and never end.
 6. **Commit and push regularly, without asking** (user's decision, 2026-11-20): after every meaningful step.
+7. **Spend CPU only where the verdict needs it** (2026-11-21):
+   - pure extra compute (an exact speedup, less construction time): measure the time or iteration ratio and
+     take the cost effect from the compute curve (030: 2× compute ≈ +3 judge points); seeds only for a short
+     no-harm check where the change could matter otherwise (K-limited tests, grouped type);
+   - sequential screening: 5 seeds first; stop for futility (|t| < 1 everywhere with a small effect) or harm
+     (t ≥ 2 against us), never stop early for success; only then the remaining seeds;
+   - one variant first (the middle value), more values only if it shows a trend;
+   - pool across tests when the effect should be uniform, but still read the per-test rows (no test worse
+     with t ≥ 2);
+   - shorter time limits are no stand-in for 10 s runs (037: short runs fall into the bad basin more
+     often); they are only for smoke tests.
+   To build: a fixed-work benchmark mode (work = evaluated insertion slots + route simulations, not
+   iterations) so that search-behaviour screens can use all cores without load distortion; never for speed
+   ideas, which stay timed.
 
 ### Roles in the ideas workflow (since idea 006)
 
