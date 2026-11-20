@@ -232,8 +232,9 @@ static vector<Route> singletons() {
 
 // Per-route state: the sequence, for every day the subsequence of that day's active customers, its
 // return-time constant (Eq[q]) and its cost at the current tau (dcost[q]). The day sequences are stored flat in
-// one array: day q is dseq[offV[q] .. offV[q + 1]) (use day() and dayLen()), so that copying a route needs no
-// allocation per day.
+// one array: day q owns dseq[offV[q] .. offV[q + 1]) and uses its first lenV[q] entries (use day() and dayLen()),
+// so that copying a route needs no allocation per day. The spare capacity of each day lets an insertion change
+// only the inserted customer's days (idea 045).
 // For the incremental insertion evaluation, every day is also simulated at the current tau: for stop j of
 // day q (flat index offV[q] + j) the service start st and departure dep and the load after it; for slot j
 // (insertion before stop j, flat index offS[q] + j, j = 0..len) the max load before the slot (preMax, departure
@@ -256,7 +257,7 @@ struct GRoute {
     vector<long long> Eq;
     vector<double> dcost;
     double total;
-    vector<int> offV, offS;
+    vector<int> offV, offS, lenV;
     vector<long long> st, dep, loadAfter, preMax, sufMax;
     vector<long long> preA, preB, sufA, sufB;
     vector<long long> load0, ddist, dpen, ret, dnw;
@@ -265,7 +266,9 @@ struct GRoute {
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
 static inline const int *day(const GRoute &r, int q) { return r.dseq.data() + r.offV[q]; }
-static inline int dayLen(const GRoute &r, int q) { return r.offV[q + 1] - r.offV[q]; }
+static inline int dayLen(const GRoute &r, int q) { return r.lenV[q]; }
+// Spare stops per day in a fresh layout (idea 045).
+static inline int daySlack(int len) { return 2 + len / 8; }
 
 // Time map composition (see GRoute): first x -> max(x + a1, b1), then x -> max(x + a2, b2). NEG + a stays far
 // below every real time, so NEG works as "no beta".
@@ -373,11 +376,13 @@ static bool rebuild(GRoute &r) {
     static vector<int> fill;
     r.Eq.assign(Q, NEG);
     r.dcost.assign(Q, 0.0);
-    // count pass: offV[q + 1] = number of stops on day q, then prefix sums; fill pass in sequence order
-    r.offV.assign(Q + 1, 0);
+    // count pass: lenV[q] = number of stops on day q, offsets with spare capacity; fill pass in sequence order
+    r.lenV.assign(Q, 0);
     for (int c : r.seq)
-        for (int q : daysOf[c]) r.offV[q + 1]++;
-    for (int q = 0; q < Q; q++) r.offV[q + 1] += r.offV[q];
+        for (int q : daysOf[c]) r.lenV[q]++;
+    r.offV.resize(Q + 1);
+    r.offV[0] = 0;
+    for (int q = 0; q < Q; q++) r.offV[q + 1] = r.offV[q] + r.lenV[q] + daySlack(r.lenV[q]);
     r.dseq.resize(r.offV[Q]);
     fill.assign(r.offV.begin(), r.offV.end() - 1);
     for (int c : r.seq)
@@ -502,16 +507,6 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
     return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(r.dpen[q] + dpen);
 }
 
-// Moves the per-day segments of a flat array from the offsets oldOff to newOff (newOff[q] >= oldOff[q], no
-// segment shrinks). Days are moved from the last to the first, so no segment is overwritten before it has moved.
-// The extra elements of grown segments are left for the caller to fill.
-template <class X> static void moveDays(vector<X> &a, const vector<int> &oldOff, const vector<int> &newOff) {
-    a.resize(newOff[Q]);
-    for (int q = Q - 1; q >= 0; q--)
-        if (newOff[q] != oldOff[q])
-            memmove(a.data() + newOff[q], a.data() + oldOff[q], sizeof(X) * (oldOff[q + 1] - oldOff[q]));
-}
-
 #ifdef CHECK_REBUILD
 // Debug check: route r (updated incrementally) must equal a fresh rebuild of its sequence, element by element.
 static void checkRebuild(const GRoute &r) {
@@ -519,13 +514,21 @@ static void checkRebuild(const GRoute &r) {
     ref.seq = r.seq;
     bool ok = rebuild(ref);
     auto rel = [](double x, double y) { return fabs(x - y) <= 1e-9 * max(1.0, fabs(y)); };
-    bool same = ok && r.tau == ref.tau && r.dseq == ref.dseq && r.offV == ref.offV && r.offS == ref.offS &&
-                r.Eq == ref.Eq && r.st == ref.st && r.dep == ref.dep && r.loadAfter == ref.loadAfter &&
-                r.preMax == ref.preMax && r.sufMax == ref.sufMax && r.preA == ref.preA && r.preB == ref.preB &&
-                r.sufA == ref.sufA && r.sufB == ref.sufB && r.load0 == ref.load0 && r.ddist == ref.ddist &&
-                r.dpen == ref.dpen && r.ret == ref.ret && r.dnw == ref.dnw && r.urban == ref.urban &&
-                rel(r.total, ref.total) && r.dcost.size() == ref.dcost.size();
-    for (size_t q = 0; same && q < r.dcost.size(); q++) same = rel(r.dcost[q], ref.dcost[q]);
+    // the layouts may differ (spare capacity, idea 045): compare the used entries of every day
+    bool same = ok && r.tau == ref.tau && r.lenV == ref.lenV && r.Eq == ref.Eq && r.load0 == ref.load0 &&
+                r.ddist == ref.ddist && r.dpen == ref.dpen && r.ret == ref.ret && r.dnw == ref.dnw &&
+                r.urban == ref.urban && rel(r.total, ref.total) && r.dcost.size() == ref.dcost.size();
+    for (int q = 0; same && q < Q; q++) {
+        same = rel(r.dcost[q], ref.dcost[q]);
+        int L = r.lenV[q], v = r.offV[q], w = ref.offV[q], b = r.offS[q], bw = ref.offS[q];
+        for (int j = 0; same && j < L; j++)
+            same = r.dseq[v + j] == ref.dseq[w + j] && r.st[v + j] == ref.st[w + j] &&
+                   r.dep[v + j] == ref.dep[w + j] && r.loadAfter[v + j] == ref.loadAfter[w + j];
+        for (int j = 0; same && j <= L; j++)
+            same = r.preMax[b + j] == ref.preMax[bw + j] && r.sufMax[b + j] == ref.sufMax[bw + j] &&
+                   r.preA[b + j] == ref.preA[bw + j] && r.preB[b + j] == ref.preB[bw + j] &&
+                   r.sufA[b + j] == ref.sufA[bw + j] && r.sufB[b + j] == ref.sufB[bw + j];
+    }
     if (!same) {
         fprintf(stderr, "CHECK_REBUILD: incremental update differs from rebuild (ok=%d, total %.6f vs %.6f)\n",
                 (int)ok, r.total, ref.total);
@@ -536,48 +539,39 @@ static void checkRebuild(const GRoute &r) {
 
 // Inserts c at position pos of route r (the position must be feasible, as found by the insertion search) and
 // updates r like rebuild() would, but incrementally: the new return-time constants of c's days come from the
-// time maps in O(1); if tau does not change, the other days keep their schedule (their stop and slot data only
-// move to the new offsets) and only c's days are simulated again.
+// time maps in O(1); if tau does not change, the other days keep their schedule and their place in the arrays
+// (idea 045: each day has spare capacity) and only c's days are simulated again. If a day of c is full, the
+// route is rebuilt (fresh layout).
 static void insertCustomer(GRoute &r, int c, int pos) {
-    static vector<int> slot, oldOff;
+    static vector<int> slot;
     const vector<int> &cd = daysOf[c];
     // slot of c on each day = number of customers before pos that are active that day
     slot.assign(Q, 0);
     for (int p = 0; p < pos; p++)
         for (int q : daysOf[r.seq[p]]) slot[q]++;
-    // new Eq of c's days (from the old route's time maps, so before anything moves) and the new tau
+    r.seq.insert(r.seq.begin() + pos, c);
+    for (int q : cd)
+        if (r.lenV[q] == r.offV[q + 1] - r.offV[q]) {  // no spare capacity left on a day of c
+            rebuild(r);
+#ifdef CHECK_REBUILD
+            checkRebuild(r);
+#endif
+            return;
+        }
+    // new Eq of c's days (from the old day data, so before anything changes) and the new tau
     for (int q : cd) r.Eq[q] = slotEq(r, q, slot[q], c);
     long long tau = T;
     for (int q = 0; q < Q; q++) tau = max(tau, tauLow(r.Eq[q]));
-    r.seq.insert(r.seq.begin() + pos, c);
-    // new day offsets: every day of c gets one stop more
-    oldOff = r.offV;
-    for (int q = 0, add = 0; q <= Q; q++) {
-        r.offV[q] = oldOff[q] + add;
-        if (q < Q && (activeMask[c] >> q & 1)) add++;
-    }
-    moveDays(r.dseq, oldOff, r.offV);
     for (int q : cd) {
-        int *ds = r.dseq.data() + r.offV[q], L = r.offV[q + 1] - r.offV[q];  // new length (with c)
-        memmove(ds + slot[q] + 1, ds + slot[q], sizeof(int) * (L - 1 - slot[q]));
+        int *ds = r.dseq.data() + r.offV[q], L = r.lenV[q];  // old length (without c)
+        memmove(ds + slot[q] + 1, ds + slot[q], sizeof(int) * (L - slot[q]));
         ds[slot[q]] = c;
+        r.lenV[q] = L + 1;
     }
     if (tau != r.tau) {  // every day changes
         r.tau = tau;
         simulateDays(r);
     } else {
-        moveDays(r.st, oldOff, r.offV);
-        moveDays(r.dep, oldOff, r.offV);
-        moveDays(r.loadAfter, oldOff, r.offV);
-        // slot offsets: offS[q] = offV[q] + q
-        for (int q = 0; q <= Q; q++) oldOff[q] += q;
-        for (int q = 0; q <= Q; q++) r.offS[q] = r.offV[q] + q;
-        moveDays(r.preMax, oldOff, r.offS);
-        moveDays(r.sufMax, oldOff, r.offS);
-        moveDays(r.preA, oldOff, r.offS);
-        moveDays(r.preB, oldOff, r.offS);
-        moveDays(r.sufA, oldOff, r.offS);
-        moveDays(r.sufB, oldOff, r.offS);
         for (int q : cd) simulateDay(r, q);
         r.total = 0;  // summed in day order, exactly as in simulateDays
         for (int q = 0; q < Q; q++) r.total += r.dcost[q];
