@@ -886,40 +886,19 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
 #endif
-#ifndef ALNS
-#define ALNS 0  // 1: the ruin operator is chosen by adaptive weights over six operators (idea 024); 0: fixed split
-#endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
-#if ALNS
-static vector<vector<int>> nbrDay;  // like nbr, only customers with a common active day (idea 024, as in 018), may be short
-#endif
 
 static void buildNeighbors() {
     nbr.assign(N + 1, {});
-#if ALNS
-    nbrDay.assign(N + 1, {});
-    vector<pair<int, int>> vd;
-#endif
     vector<pair<int, int>> v;
     for (int i = 1; i <= N; i++) {
         v.clear();
         for (int j = 1; j <= N; j++)
-            if (j != i) {
-                v.push_back({D(i, j) + D(j, i), j});
-#if ALNS
-                if (activeMask[i] & activeMask[j]) vd.push_back(v.back());  // idea 024
-#endif
-            }
+            if (j != i) v.push_back({D(i, j) + D(j, i), j});
         int L = min(NBR, (int)v.size());
         partial_sort(v.begin(), v.begin() + L, v.end());
         for (int k = 0; k < L; k++) nbr[i].push_back(v[k].second);
-#if ALNS
-        int Ld = min(NBR, (int)vd.size());
-        partial_sort(vd.begin(), vd.begin() + Ld, vd.end());
-        for (int k = 0; k < Ld; k++) nbrDay[i].push_back(vd[k].second);
-        vd.clear();
-#endif
     }
 }
 
@@ -957,31 +936,8 @@ static int liveRoutes() {
     return n;
 }
 
-// Ruin operators (idea 024): the first four are the fixed-split operators, the last two are new.
-enum { OP_RELATED, OP_STRING, OP_RANDOM, OP_ROUTE, OP_WORST, OP_DAYREL, NOPS };
-#if ALNS
-static double opW[NOPS] = {0.40, 0.25, 0.15, 0.20, 0.15, 0.15};  // adaptive weights (idea 024)
-#endif
-
-// Removal gain of c: the sum over its active days of the detour D(prev, c) + D(c, next) - D(prev, next) in its
-// route's day sequence (idea 024). Large = c sits badly in its route.
-#if ALNS
-static double removalGain(int c) {
-    const GRoute &r = cur[routeOf[c]];
-    double g = 0;
-    for (int q : daysOf[c]) {
-        const int *ds = day(r, q);
-        int L = dayLen(r, q), i = 0;
-        while (ds[i] != c) i++;
-        int prev = i > 0 ? ds[i - 1] : 0, next = i + 1 < L ? ds[i + 1] : 0;
-        g += D(prev, c) + D(c, next) - D(prev, next);
-    }
-    return g;
-}
-#endif
-
-// Picks the customers to remove (they are only marked here) and returns the operator used.
-static int ruin(vector<int> &removed, vector<char> &isRem) {
+// Picks the customers to remove (they are only marked here).
+static void ruin(vector<int> &removed, vector<char> &isRem) {
     int k = 1 + irand(min(N, RUIN_MAX));
     auto take = [&](int c) {
         if (!isRem[c] && (int)removed.size() < k) {
@@ -990,27 +946,14 @@ static int ruin(vector<int> &removed, vector<char> &isRem) {
         }
     };
     double u = urand();
-    int op;
-#if ALNS
-    // roulette wheel over the adaptive weights (idea 024)
-    double tot = 0;
-    for (int o = 0; o < NOPS; o++) tot += opW[o];
-    u *= tot;
-    for (op = 0; op < NOPS - 1; op++) {
-        if (u < opW[op]) break;
-        u -= opW[op];
-    }
-#else
-    op = u < 0.40 ? OP_RELATED : u < 0.65 ? OP_STRING : u < 0.80 ? OP_RANDOM : OP_ROUTE;
-#endif
-    if (op == OP_RELATED) {  // related: seed + nearest neighbours
+    if (u < 0.40) {  // related: seed + nearest neighbours
         int s = 1 + irand(N);
         take(s);
         for (int j : nbr[s]) {
             if ((int)removed.size() >= k) break;
             if (urand() < 0.7) take(j);
         }
-    } else if (op == OP_STRING) {  // strings around the seed and its neighbours, in up to 3 routes
+    } else if (u < 0.65) {  // strings around the seed and its neighbours, in up to 3 routes
         int s = 1 + irand(N);
         vector<int> rts = {routeOf[s]};
         vector<int> centers = {s};
@@ -1030,9 +973,9 @@ static int ruin(vector<int> &removed, vector<char> &isRem) {
             int start = max(0, min(m - len, pos - irand(len)));
             for (int i = start; i < start + len; i++) take(seq[i]);
         }
-    } else if (op == OP_RANDOM) {  // random
+    } else if (u < 0.80) {  // random
         while ((int)removed.size() < k) take(1 + irand(N));
-    } else if (op == OP_ROUTE) {  // a whole route
+    } else {  // a whole route
         int ri = irand((int)cur.size());
         if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX) {
             k = N;
@@ -1042,43 +985,6 @@ static int ruin(vector<int> &removed, vector<char> &isRem) {
             take(1 + irand(N));
         }
     }
-#if ALNS
-    else if (op == OP_WORST) {  // worst removal (idea 024): the largest removal gains of 3k sampled customers
-        int m = min(N, 3 * k);
-        vector<int> cs;
-        if (m == N) {
-            for (int c = 1; c <= N; c++) cs.push_back(c);
-        } else {
-            while ((int)cs.size() < m) {
-                int c = 1 + irand(N);
-                if (!isRem[c]) {  // isRem doubles as the "sampled" mark here, cleared below
-                    isRem[c] = 1;
-                    cs.push_back(c);
-                }
-            }
-            for (int c : cs) isRem[c] = 0;
-        }
-        vector<pair<double, int>> g;
-        for (int c : cs) g.push_back({removalGain(c), c});
-        sort(g.begin(), g.end(), greater<pair<double, int>>());
-        // pick index floor(u^3 * size) of the remaining list (Ropke & Pisinger's determinism parameter p = 3)
-        while ((int)removed.size() < k && !g.empty()) {
-            double x = urand();
-            int idx = (int)(x * x * x * g.size());
-            take(g[idx].second);
-            g.erase(g.begin() + idx);
-        }
-    } else {  // day-related: seed and its nearest neighbours sharing an active day (the ruin of idea 018)
-        int s = 1 + irand(N);
-        const vector<int> &nb = nbrDay[s].empty() ? nbr[s] : nbrDay[s];
-        take(s);
-        for (int j : nb) {
-            if ((int)removed.size() >= k) break;
-            if (urand() < 0.7) take(j);
-        }
-    }
-#endif
-    return op;
 }
 
 // Candidate routes of reinsert: the distinct live routes of c's neighbours, in neighbour order, at most
@@ -1165,14 +1071,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     vector<char> isRem(N + 1, 0);
     long long iter = 0, accepted = 0, improved = 0;
     double temp = temp0;
-#if ALNS
-    // adaptive operator weights (idea 024): per segment of ALNS_SEG iterations the score and use count of each
-    // operator, then w = (1 - r) w + r score / uses, floored at 5% of the sum (Ropke & Pisinger)
-    const int ALNS_SEG = 100;
-    const double ALNS_R = 0.1, SIG_BEST = 33, SIG_BETTER = 9, SIG_WORSE = 13;
-    double score[NOPS] = {0};
-    long long uses[NOPS] = {0}, totalUses[NOPS] = {0};
-#endif
     while (true) {
 #ifdef FIXED_ITERS
         // deterministic mode for exactness tests: a fixed iteration count, temperature by iteration fraction
@@ -1193,7 +1091,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         touchedIdx.clear();
         touchedBak.clear();
         removed.clear();
-        [[maybe_unused]] int op = ruin(removed, isRem);  // op feeds the adaptive weights (idea 024)
+        ruin(removed, isRem);
         // remove them from their routes
         for (int c : removed) touch(routeOf[c]);
         for (int ri : touchedIdx) {
@@ -1220,9 +1118,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         double newCost = ok ? totalCost(cur) : INF;
         if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
             accepted++;
-#if ALNS
-            score[op] += newCost < bestCost - 1e-6 ? SIG_BEST : newCost < curCost ? SIG_BETTER : SIG_WORSE;
-#endif
             curCost = newCost;
             compact();
             if (curCost < bestCost - 1e-6) {
@@ -1237,27 +1132,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             for (int ri : touchedIdx)
                 for (int c : cur[ri].seq) routeOf[c] = ri;
         }
-#if ALNS
-        uses[op]++;
-        totalUses[op]++;
-        if (iter % ALNS_SEG == 0) {  // segment end: update the weights
-            double sum = 0;
-            for (int o = 0; o < NOPS; o++) {
-                opW[o] = (1 - ALNS_R) * opW[o] + ALNS_R * score[o] / max(1LL, uses[o]);
-                sum += opW[o];
-                score[o] = 0;
-                uses[o] = 0;
-            }
-            for (int o = 0; o < NOPS; o++) opW[o] = max(opW[o], 0.05 * sum);
-        }
-#endif
     }
-#if ALNS
-    DBG("ALNS: final weights related %.2f string %.2f random %.2f route %.2f worst %.2f dayrel %.2f\n", opW[0],
-        opW[1], opW[2], opW[3], opW[4], opW[5]);
-    DBG("ALNS: uses related %lld string %lld random %lld route %lld worst %lld dayrel %lld\n", totalUses[0],
-        totalUses[1], totalUses[2], totalUses[3], totalUses[4], totalUses[5]);
-#endif
     DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
         improved, bestCost, bestOut.size());
 }
