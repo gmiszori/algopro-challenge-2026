@@ -188,7 +188,8 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-Current and submitted version: `b2739b7` = the decisions of 007 (008/009/011/012/013 are macros switched off)
+Current and submitted version: `6ae65d1` (judge **91.01**; search end 9.95 s, user's decision, clock read every
+iteration; judge times 9.898–9.944 s, i.e. ≥ 56 ms margin). Before: `b2739b7` = the decisions of 007 (008/009/011/012/013 are macros switched off)
 with the exact speedups of 010 and 014, and the search ending at 9.5 s (was 8.5 s; the user's decision, 0.5 s
 headroom). Logged run (`016t`, single seed 12345): t04 2,536,421.96 / t06 34,368,673 / t12 25,704,697 / t18
 72,538,603 / t24 211,301,002, sum 4.6507. Single runs vary by ±2–3% on the big tests: compare seed means
@@ -203,7 +204,7 @@ Seed means of `b2739b7` (seeds 36–45; t18/t24 36–55 at `SLOW=4`):
 | t18 | 72.64M | 73.50M |
 | t24 | 215.28M | 221.82M |
 
-Judge (preliminary) scores: **90.68** (`b2739b7`, 2026-11-20 17:20, `results/judge/b2739b7.txt`); earlier 007
+Judge (preliminary) scores: **91.01** (`6ae65d1`, 2026-11-20, `results/judge/6ae65d1.txt`), 90.68 (`b2739b7`, 2026-11-20 17:20, `results/judge/b2739b7.txt`); earlier 007
 89.16, 006 88.16, 005 82.64, 003 80.40, 002 41.23, 001 3.91.
 
 Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Balázs 93.79, 2. Brandschott 92.81,
