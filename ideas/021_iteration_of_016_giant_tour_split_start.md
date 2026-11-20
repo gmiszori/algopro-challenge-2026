@@ -59,3 +59,24 @@ Start cost (before R&R) on t18, t24, g22, g23 lower than the best insertion star
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `bb55447` (worktree branch `worktree-agent-a3f12aeb6188d90a8`, on top of `4318594`, i.e. with 018's
+  macros off and 020's early reject on in both builds). Implemented by an Opus subagent (stopped before its
+  report); `CHECK_SPLIT` runs (incremental segment cost vs `routeCost`) on t06, t12, t24, g22: no abort.
+- **Results:** start costs (seed 86, `SLOW=4`): t18 (K = 22) split **116.1M** vs best insertion start 141.2M
+  (−18%); on K = N instances the unlimited split makes far too many routes and loses: t24 380.8M (54 routes;
+  the insertion starts are far cheaper), g22 344.2M (182 routes) vs insertion 139.1M, g23
+  146.8M (19 routes). The split takes 0.03–0.3 s (scaled) of the 1.0 s construction budget.
+
+  Screening (main chat, `SLOW=4`, seeds 86–100, paired change vs `SPLIT_START=0`, ± se, t):
+  t18 **−2.29% ± 0.61 (t = −3.8)**, t24 −0.73% ± 0.56 (−1.3), t12 −0.42% ± 0.33 (−1.3), g22 +0.53% ± 0.35 (+1.5),
+  g23 +1.04% ± 0.66 (+1.6); iterations unchanged (×0.99–1.06).
+
+- **Verdict:** partial. The split is a much better start when the number of routes is limited (K < N: t18
+  −2.3% with t = −3.8); on K = N instances it never becomes the R&R start and only costs construction time.
+- **Lessons:**
+  - Greedy insertion is a weak start when K binds (001 already saw this); an exact split of a sweep tour with a
+    route-count dimension is far better (−18% start cost on t18), and the advantage survives the whole R&R run.
+  - Without a route limit the DP happily cuts the sweep into many short routes (the sweep order is not a good
+    tour for the multi-day cost), so for K = N the insertion start stays better.
+  - Next: idea 022 = split only when K < N (K = N behaviour unchanged, so only K-limited tests need testing).

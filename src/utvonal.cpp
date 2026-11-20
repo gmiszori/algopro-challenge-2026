@@ -1140,7 +1140,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)
 
 #ifndef SPLIT_START
-#define SPLIT_START 0  // 1: split starts compete with the insertion starts (idea 021); 0: insertion starts only
+#define SPLIT_START 1  // 1: split starts compete with the insertion starts when K < N (ideas 021, 022); 0: never
 #endif
 #if SPLIT_START
 #ifndef SPLIT_MAXLEN
@@ -1428,7 +1428,9 @@ static vector<Route> solve() {
     double bestCost = INF;
     double lastDur = 0;
 #if SPLIT_START
-    splitStarts(best, bestCost);  // idea 021: the split starts first, the insertion starts compete with them
+    // idea 021: the split starts first, the insertion starts compete with them. Only when the number of routes
+    // is limited (idea 022): with K = N the split cuts the tour into too many routes and only costs time.
+    if (K < N) splitStarts(best, bestCost);
     double splitBest = bestCost, insBest = INF;
 #endif
     for (int attempt = 0;; attempt++) {
