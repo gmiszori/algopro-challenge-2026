@@ -1413,7 +1413,7 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
 #endif
 
 #ifndef CONSTRUCT_END
-#define CONSTRUCT_END 1.0  // multi-start construction stops after this many seconds (idea 011)
+#define CONSTRUCT_END 0.15  // multi-start construction stops after this many seconds (ideas 011, 044)
 #endif
 
 // Multi-start construction until CONSTRUCT_END, then ruin and recreate until the time limit.
