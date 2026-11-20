@@ -1058,7 +1058,8 @@ static bool reinsert(int c) {
     return true;
 }
 
-static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
+static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut,
+                            double tempFactor = TEMP_FACTOR) {
     cur = start;
     routeOf.assign(N + 1, -1);
     compact();
@@ -1066,7 +1067,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     double curCost = totalCost(cur), bestCost = curCost;
     bestOut = toRoutes(cur);
     double t0 = elapsed();
-    double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 * TEMP_END;
+    double temp0 = tempFactor * curCost / N, tempEnd = temp0 * TEMP_END;
     vector<int> removed;
     vector<char> isRem(N + 1, 0);
     long long iter = 0, accepted = 0, improved = 0;
@@ -1409,6 +1410,65 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
 #define CONSTRUCT_END 1.0  // multi-start construction stops after this many seconds (idea 011)
 #endif
 
+#ifndef EVAL
+// Reads a solution file (the output format) into routes; exits on any error (idea 025, used by INIT and XOVER).
+static vector<GRoute> readSolutionFile(const char *path) {
+    FILE *f = fopen(path, "r");
+    int R = 0;
+    if (!f || fscanf(f, "%d", &R) != 1) {
+        fprintf(stderr, "INIT: cannot read %s\n", path);
+        exit(1);
+    }
+    vector<GRoute> start(R);
+    vector<char> seen(N + 1, 0);
+    int count = 0;
+    for (auto &r : start) {
+        int m = 0;
+        if (fscanf(f, "%lld %d", &r.tau, &m) != 2) {
+            fprintf(stderr, "INIT: bad route line\n");
+            exit(1);
+        }
+        r.seq.resize(m);
+        for (int &c : r.seq) {
+            if (fscanf(f, "%d", &c) != 1 || c < 1 || c > N || seen[c]) {
+                fprintf(stderr, "INIT: bad or duplicated customer\n");
+                exit(1);
+            }
+            seen[c] = 1;
+            count++;
+        }
+        if (!rebuild(r)) {
+            fprintf(stderr, "INIT: infeasible route\n");
+            exit(1);
+        }
+    }
+    fclose(f);
+    if (count != N) {
+        fprintf(stderr, "INIT: %d of %d customers present\n", count, N);
+        exit(1);
+    }
+    return start;
+}
+
+// Giant tour of a solution (idea 028): the routes ordered by the depot angle of their centroid, concatenated.
+static vector<int> giantTour(const vector<GRoute> &routes) {
+    vector<pair<double, int>> key;
+    for (int r = 0; r < (int)routes.size(); r++) {
+        double sx = 0, sy = 0;
+        for (int c : routes[r].seq) sx += CX[c], sy += CY[c];
+        double m = max<size_t>(1, routes[r].seq.size());
+        double a = atan2(sy / m, sx / m);
+        if (a < 0) a += 2 * M_PI;
+        key.push_back({a, r});
+    }
+    sort(key.begin(), key.end());
+    vector<int> tour;
+    for (auto &kv : key)
+        for (int c : routes[kv.second].seq) tour.push_back(c);
+    return tour;
+}
+#endif
+
 // Multi-start construction until CONSTRUCT_END, then ruin and recreate until the time limit.
 // Returns an empty vector if nothing feasible was found.
 static vector<Route> solve() {
@@ -1425,44 +1485,56 @@ static vector<Route> solve() {
 
     const double constructEnd = CONSTRUCT_END, searchEnd = SEARCH_END;
 #ifndef EVAL
-    if (getenv("INIT")) {  // idea 025: warm start from a solution file, no construction
-        FILE *f = fopen(getenv("INIT"), "r");
-        int R = 0;
-        if (!f || fscanf(f, "%d", &R) != 1) {
-            fprintf(stderr, "INIT: cannot read %s\n", getenv("INIT"));
-            exit(1);
-        }
-        vector<GRoute> start(R);
-        vector<char> seen(N + 1, 0);
-        int count = 0;
-        for (auto &r : start) {
-            int m = 0;
-            if (fscanf(f, "%lld %d", &r.tau, &m) != 2) {
-                fprintf(stderr, "INIT: bad route line\n");
+    if (getenv("INIT") || getenv("XOVER")) {
+        // idea 025: warm start from a solution file, no construction (INIT).
+        // idea 028 (pre-test): child of two solution files by OX on the giant tours + split (XOVER=fileA,fileB).
+        // BURST (scaled seconds) limits the search to a short burst, BURST_TEMP is its start temperature factor.
+        vector<GRoute> start;
+        if (getenv("XOVER")) {
+            string spec = getenv("XOVER");
+            size_t comma = spec.find(',');
+            if (comma == string::npos) {
+                fprintf(stderr, "XOVER: expected fileA,fileB\n");
                 exit(1);
             }
-            r.seq.resize(m);
-            for (int &c : r.seq) {
-                if (fscanf(f, "%d", &c) != 1 || c < 1 || c > N || seen[c]) {
-                    fprintf(stderr, "INIT: bad or duplicated customer\n");
-                    exit(1);
-                }
-                seen[c] = 1;
-                count++;
+            vector<GRoute> pa = readSolutionFile(spec.substr(0, comma).c_str()),
+                           pb = readSolutionFile(spec.substr(comma + 1).c_str());
+            double ca = totalCost(pa), cb = totalCost(pb);
+            vector<GRoute> &better = ca <= cb ? pa : pb;
+            vector<int> ta = giantTour(pa), tb = giantTour(pb), child(N, 0);
+            int i = uniform_int_distribution<int>(0, N - 2)(rng);
+            int j = uniform_int_distribution<int>(i + 1, N - 1)(rng);
+            vector<char> used(N + 1, 0);
+            for (int x = i; x <= j; x++) {
+                child[x] = ta[x];
+                used[ta[x]] = 1;
             }
-            if (!rebuild(r)) {
-                fprintf(stderr, "INIT: infeasible route\n");
-                exit(1);
+            int pos = (j + 1) % N;
+            for (int x = 0; x < N; x++) {
+                int c = tb[(j + 1 + x) % N];
+                if (used[c]) continue;
+                while (child[pos]) pos = (pos + 1) % N;
+                child[pos] = c;
             }
+            vector<GRoute> routes;
+            if (splitTour(child, routes)) {
+                double cc = totalCost(routes);
+                fprintf(stderr, "XOVER: parents %.0f %.0f cut %d %d child %.0f routes %zu\n", ca, cb, i, j, cc,
+                        routes.size());
+                start = move(routes);
+            } else {
+                fprintf(stderr, "XOVER: parents %.0f %.0f cut %d %d child FALLBACK\n", ca, cb, i, j);
+                start = better;
+            }
+        } else {
+            start = readSolutionFile(getenv("INIT"));
         }
-        fclose(f);
-        if (count != N) {
-            fprintf(stderr, "INIT: %d of %d customers present\n", count, N);
-            exit(1);
-        }
-        DBG("INIT: %d routes, cost %.0f (%.2fs)\n", R, totalCost(start), elapsed());
+        DBG("INIT: %d routes, cost %.0f (%.2fs)\n", (int)start.size(), totalCost(start), elapsed());
+        double end = searchEnd, tempFactor = TEMP_FACTOR;
+        if (getenv("BURST")) end = elapsed() + atof(getenv("BURST"));
+        if (getenv("BURST_TEMP")) tempFactor = atof(getenv("BURST_TEMP"));
         vector<Route> out;
-        ruinAndRecreate(start, searchEnd, out);
+        ruinAndRecreate(start, end, out, tempFactor);
         return out;
     }
 #endif
