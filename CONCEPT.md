@@ -180,8 +180,9 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-Current version: idea 010 (`742b76f`): the decisions of 007 (008/009 are macros switched off), with exact
-faster pruning (t24 iterations ×1.2–1.56). The table below is still the 007 measurement. Single runs vary by about ±2% on the big tests, so the mean over seeds
+Current version: idea 010 (`742b76f`; same behaviour at `c43c0c0`, where 011 is a macro left at its default):
+the decisions of 007 (008/009 are macros switched off), with exact faster pruning (t24 iterations ×1.2–1.56).
+The table below is still the 007 measurement. The submitted version is 007 (judge 89.16). Single runs vary by about ±2% on the big tests, so the mean over seeds
 (`tools/compare.sh`, 5 seeds) is the fairer number.
 
 | Test | Cost X (logged run) | G/X | Score | Mean cost over 5 seeds |
@@ -214,19 +215,21 @@ Leaderboard on 2026-11-20 15:36: 1. Brandschott 90.35, **2. us (team "Claude") 8
 | 008 | [Larger ruins](ideas/008_iteration_of_007_larger_ruins.md) | failed | Ruin caps 40–140 and max(40, N/10) are a plateau; +0.006 on fresh seeds, reverted |
 | 009 | [Occasional removal of big routes](ideas/009_iteration_of_007_big_route_removal.md) | failed | Selection +0.045, fresh seeds −0.047 (t24 +2.3%); default off |
 | 010 | [Effective lower-bound pruning](ideas/010_iteration_of_007_effective_pruning.md) | partial | Exact (identical fixed-iteration costs); iterations t24 ×1.2–1.56, t18 ×1.1; cost neutral locally; kept |
+| 011 | [Short construction phase](ideas/011_iteration_of_010_short_construction.md) | failed | +10% iterations, no measurable effect on fresh seeds (sum −0.007); default kept |
 
 Status values: proposed / in progress / worked / partial / failed.
 
-**Next candidates** (after 007; not yet written as idea files):
-1. (done in 008: ruin sizes 40–140 are a plateau.)
-2. Route-level moves: whole-route removal of big routes (009) fails on t24; a worst-day removal (the
-   customers of a route on its duration-binding day) is untested.
-3. Tariff-aware ruin (urban customers on long rural route-days): upper bound 7% on t06, ≤ 1.2% elsewhere.
-4. Speed (010 done: pruning). Next: shorter construction phase (1 s of 8.5 s, its result is ~3× the final
-   cost); incremental rebuild of only the changed days (rebuild + day simulations ≈ 30% after 010).
-   Doubling the time gives −2% on t18/t24, 0 on t12 (006 profile on t24: bestInsertInRoute 56%,
-   rebuild + day simulations 30%, copies ~5%).
-5. Instance generator for robustness checks beyond the 5 local tests (see the robustness rule).
+**Next candidates** (after 011; not yet written as idea files):
+1. Search moves that target the structure (speed alone gives ≤ ~1% locally now, see 010/011):
+   - worst-day removal: remove the customers of a route on its duration-binding day (every route hits
+     M = 46800 s on some day; that day limits what the route can absorb);
+   - tariff-aware ruin: remove the urban customers of a long, mostly rural route-day (upper bound 7% on t06,
+     ≤ 1.2% elsewhere);
+   - day-overlap relatedness: remove customers that are active on the same days together.
+2. Instance generator (tools/) for robustness checks on all 5 N groups and both K regimes: the judge's large
+   tests (11–24) score 0.71–0.87 while local t18/t24 look much better, so the local set under-represents them.
+3. Speed, if a later idea makes the big tests iteration-bound again: incremental rebuild of only the changed
+   days (rebuild + day simulations ≈ 30% after 010).
 
 ## 8. What worked / what did not
 
@@ -281,3 +284,5 @@ _(Short, cumulative lessons; details live in the idea files.)_
   per-day lower bound gives t24 ×1.2–1.56 iterations; rebuild + day simulations are now ~30% of the time.
 - (010) `tools/compare.sh` used to run all jobs of one binary before the next (load drift bias); the binaries
   now alternate.
+- (011) A shorter construction phase (+10% iterations) is not measurable on 10 seeds. Selection runs on 5
+  seeds produced false winners three times (008, 009, 011): use them only for screening.

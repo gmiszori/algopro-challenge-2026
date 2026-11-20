@@ -47,11 +47,24 @@ recreate.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `c43c0c0` (macro `CONSTRUCT_END`, default 1.0 = the 010 behaviour; no logged run, nothing kept).
+- **Results:** selection run, seeds 1–5 (mean cost; sum of seed-mean scores of t06, t12, t18, t24):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| CONSTRUCT_END | t06 | t12 | t18 | t24 | Sum |
+|---|--:|--:|--:|--:|--:|
+| 1.0 (010) | 34.36M | 25.62M | 72.29M | 216.51M | 3.634 |
+| 0.3 | 34.37M | 25.53M | 71.64M | 212.48M | 3.712 |
+| 0.0 (one start) | 34.36M | 25.48M | 72.03M | 216.77M | 3.653 |
 
-- **Verdict:** worked | failed | partial
+  Deciding run, seeds 6–15, 1.0 → 0.3: t06 34.36M → 34.36M, t12 25.62M → 25.39M (−0.9%), t18 72.54M →
+  72.86M (+0.4%), t24 215.53M → 216.97M (+0.7%). Sum 3.6365 → 3.6297 (−0.007). Iterations at 0.3: +8–11%.
+  R&R starts at 0.30 s instead of 1.00 s. With 0.0 the single start is feasible at once also on the
+  K-limited t12/t18 (start costs: t06 43.2M, t12 42.6M, t18 139.0M, t24 533.5M).
+
+- **Verdict:** failed (no measurable effect). The selection winner's big t24 gain (+0.046) vanished on fresh
+  seeds. Only t12 improved in both runs (−0.9% / −0.4%), too little to keep.
 - **Lessons:**
+  - +10% iterations is not measurable with 10 seeds; together with 010 (t24 ×1.2–1.56 iterations, −0.7%):
+    locally, raw speed gives at most ~1% now. The big remaining gaps need better search moves, not only speed.
+  - Third false winner in a row from the 5-seed selection run (008, 009, 011): the max over configs on the
+    same seeds is inflated by ~0.05. Treat selection runs as screening only.
