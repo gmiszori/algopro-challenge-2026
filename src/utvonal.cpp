@@ -658,11 +658,13 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
         restCur += r.dcost[q];
     }
     if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
+    const uint64_t maskC = activeMask[c];
     for (int p = 0; p <= m; p++) {
         if (p > 0) {
-            int prevC = r.seq[p - 1];
-            for (int q : daysOf[prevC]) cnt[q]++;
-            if ((activeMask[prevC] & activeMask[c]) == 0) continue;  // same day sequences as position p - 1
+            // only c's days are read from cnt: count the days the previous customer shares with c (idea 031)
+            uint64_t sh = activeMask[r.seq[p - 1]] & maskC;
+            if (sh == 0) continue;  // same day sequences as position p - 1
+            for (; sh; sh &= sh - 1) cnt[__builtin_ctzll(sh)]++;
         }
         double lim = min(bound, best);
         const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
