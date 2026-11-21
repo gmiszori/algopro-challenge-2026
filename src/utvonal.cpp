@@ -1045,6 +1045,15 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef FM_TRIAL
 #define FM_TRIAL 1.5  // idea 050: if > 0, back to the old solution unless this many seconds find a new best
 #endif
+#ifndef FM_CAP
+#define FM_CAP 2  // idea 093: cap the fleet at its reduced size after fleet minimisation; 1 = for the rest of the search, 2 = only during its trial
+#endif
+#ifndef FM_CAP_END
+#define FM_CAP_END 2  // idea 093: search fraction from which the cap of FM_CAP 1 is lifted
+#endif
+#ifndef FM_CHAIN_END
+#define FM_CHAIN_END 0  // idea 093: after a kept trial, another attempt while the search fraction is below this
+#endif
 #ifndef FM_BUDGET
 #define FM_BUDGET 0.5  // idea 050: seconds for that attempt
 #endif
@@ -1416,14 +1425,19 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #endif
             if (fmTrial && now >= fmTrialEnd) {  // idea 050: no new best with one route fewer -> back
                 fmTrial = false;
+                if (FM_CAP == 2) routeCap = K;  // idea 093: cap only during the trial
                 DBG("fleetMin trial: %s (best %.0f, before %.0f)\n", bestCost < fmPreBest - 1e-6 ? "kept" : "undone",
                     bestCost, fmPreBest);
                 if (bestCost >= fmPreBest - 1e-6) {
                     cur = move(fmPre);
                     reindex();
                     curCost = fmPreCost;
+                    if (FM_CAP) routeCap = K;  // idea 093: the cap goes with the undone trial
+                } else if (frac < FM_CHAIN_END) {
+                    fmDone = false;  // idea 093: kept -> try to remove one more route right away
                 }
             }
+            if (FM_CAP == 1 && frac >= FM_CAP_END) routeCap = K;  // idea 093: open the fleet again at the end
             if (!fmDone && frac >= FM_AT) {
                 fmDone = true;
                 if (FM_TRIAL > 0) fmPre = cur;
@@ -1431,6 +1445,9 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 fmPreBest = bestCost;
                 double kend = min(endTime, now + FM_BUDGET);
                 if (fleetMin(kend)) {
+                    // idea 093: the trial (and, if kept, the rest of the search) runs with the reduced fleet;
+                    // otherwise the search reopens a route at once and the trial tests nothing
+                    if (FM_CAP) routeCap = liveRoutes();
                     fmTrial = FM_TRIAL > 0;
                     fmTrialEnd = elapsed() + FM_TRIAL;
                     curCost = totalCost(cur);
