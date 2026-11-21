@@ -456,10 +456,10 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
 // search objective and the reported cost stay exact; only the choice of the insertion position (and of a new
 // route) sees the time a customer uses up. LAM = SLACK_W * min(S0, S1) / M, set in main (0 = off).
 #ifndef SLACK_W
-#define SLACK_W 0.3  // idea 055 judge probe: time shadow price in the insertion key
+#define SLACK_W 0.0
 #endif
 #ifndef SLACK_F
-#define SLACK_F 0.0  // like SLACK_W, but only on days that stay within the free allowance (no distance gradient)
+#define SLACK_F 1.0  // like SLACK_W, but only on days that stay within the free allowance (no distance gradient)
 #endif
 #ifndef SLACK_R
 #define SLACK_R 0.0  // weight of the delay of the day's return time (scaled like SLACK_W)
@@ -1015,6 +1015,9 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef CD_COUNT
 #define CD_COUNT 3  // idea 056: number of lightest car-days emptied by that attempt
 #endif
+#ifndef BACKUP_LITE
+#define BACKUP_LITE 0  // idea 059: 1 = back up only the sequence of a touched route, rebuild it on undo
+#endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 
@@ -1036,6 +1039,7 @@ static vector<GRoute> cur;
 static vector<int> routeOf;  // route index of each customer, -1 while removed
 static vector<int> touchedIdx;
 static vector<GRoute> touchedBak;
+static vector<vector<int>> touchedSeq;  // idea 059: only the sequences are backed up (BACKUP_LITE)
 static vector<char> isTouched;
 static size_t sizeBefore;
 
@@ -1044,7 +1048,26 @@ static void touch(int ri) {
     isTouched[ri] = 1;
     WORK(W_COPY, cur[ri].dseq.size());
     touchedIdx.push_back(ri);
+#if BACKUP_LITE
+    if (touchedSeq.size() < touchedIdx.size()) touchedSeq.resize(touchedIdx.size());
+    touchedSeq[touchedIdx.size() - 1] = cur[ri].seq;  // reuses the vector's capacity
+#else
     touchedBak.push_back(cur[ri]);
+#endif
+}
+
+// Undo of a rejected move: the touched routes get their old state back (the full copy, or with BACKUP_LITE the
+// old sequence and a rebuild, which recomputes exactly the same days, tau and costs).
+static void restoreTouched() {
+    for (size_t x = 0; x < touchedIdx.size(); x++) {
+#if BACKUP_LITE
+        GRoute &r = cur[touchedIdx[x]];
+        r.seq.swap(touchedSeq[x]);
+        rebuild(r);
+#else
+        cur[touchedIdx[x]] = move(touchedBak[x]);
+#endif
+    }
 }
 
 static void reindex() {
@@ -1274,7 +1297,7 @@ static bool repairPool(vector<int> U, double endTime, const char *tag) {
             compact();
         } else {  // undo
             cur.resize(sizeBefore);
-            for (size_t x = 0; x < touchedIdx.size(); x++) cur[touchedIdx[x]] = move(touchedBak[x]);
+            restoreTouched();
             for (int c : order) routeOf[c] = -1;
             for (int ri : touchedIdx)
                 for (int c : cur[ri].seq) routeOf[c] = ri;
@@ -1448,7 +1471,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             }
         } else {  // undo
             cur.resize(sizeBefore);
-            for (size_t x = 0; x < touchedIdx.size(); x++) cur[touchedIdx[x]] = move(touchedBak[x]);
+            restoreTouched();
             for (int c : removed) routeOf[c] = -1;
             for (int ri : touchedIdx)
                 for (int c : cur[ri].seq) routeOf[c] = ri;
