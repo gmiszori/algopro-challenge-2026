@@ -493,6 +493,8 @@ t18 71,304,621 / t24 213,119,912.
 | 112 | [Late acceptance](ideas/112_iteration_of_065_late_acceptance.md) | failed | +1.3 / +2.8% |
 | 113 | [Pure-type early phase](ideas/113_iteration_of_111_pure_type_phase.md) | failed | −0.18 / +0.5 / +0.6% |
 | 114 | [Extra candidate route](ideas/114_iteration_of_007_extra_candidate_route.md) | worked | Village customers saw ~3 candidate routes; +1 random route of neighbours 40–100: real tests −0.38% (t24 −1.5%), suite −0.15%; judge 93.88 |
+| 115 | [String route fill](ideas/115_iteration_of_114_string_route_fill.md) | failed | +0.48% on the village set; 114 variants also worse |
+| 116 | [Space-time neighbours](ideas/116_iteration_of_007_time_window_neighbours.md) | failed | +0.15 / +0.29% on many-window instances; 6× compute only −1.2% on r22 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
