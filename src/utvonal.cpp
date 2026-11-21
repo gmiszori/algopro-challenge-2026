@@ -456,7 +456,10 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
 // search objective and the reported cost stay exact; only the choice of the insertion position (and of a new
 // route) sees the time a customer uses up. LAM = SLACK_W * min(S0, S1) / M, set in main (0 = off).
 #ifndef SLACK_W
-#define SLACK_W 0.0
+#define SLACK_W 0.3  // idea 055 judge probe: time shadow price in the insertion key
+#endif
+#ifndef SLACK_F
+#define SLACK_F 0.0  // like SLACK_W, but only on days that stay within the free allowance (no distance gradient)
 #endif
 #ifndef SLACK_R
 #define SLACK_R 0.0  // weight of the delay of the day's return time (scaled like SLACK_W)
@@ -464,14 +467,14 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
 #ifndef SLACK_D
 #define SLACK_D 0.0  // weight of the added distance below the free allowance, as a fraction of P (0 = off)
 #endif
-static double LAM = 0, LAM_R = 0;
+static double LAM = 0, LAM_R = 0, LAM_F = 0;
 
 // Idea 055: the insertion-key extra of the singleton route {c} (see fastSlot).
 static double singletonExtra(int c) {
     int t = rcat[c];
     long long d = (long long)D(0, c) + D(c, 0);
-    return (double)daysOf[c].size() *
-           ((LAM + LAM_R) * (double)(TT(0, c) + V + TT(c, 0)) + SLACK_D * P[t] * (double)min(d, Dfree[t]));
+    return (double)daysOf[c].size() * ((LAM + LAM_R + (d <= Dfree[t] ? LAM_F : 0.0)) * (double)(TT(0, c) + V + TT(c, 0)) +
+                                       SLACK_D * P[t] * (double)min(d, Dfree[t]));
 }
 
 // Result of fastSlot.
@@ -515,7 +518,8 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     cost = (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)pen;
     // idea 055: shadow prices of the added duration and of the added distance inside the free allowance (>= 0)
     extra = LAM * (double)addT + SLACK_D * P[kk] * (double)(min(d, Dfree[kk]) - min(r.ddist[q], Dfree[kk])) +
-            LAM_R * (double)(ret - (L == 0 ? r.tau : r.ret[q]));  // delay of the return (0 if waiting absorbs it)
+            LAM_R * (double)(ret - (L == 0 ? r.tau : r.ret[q])) +  // delay of the return (0 if waiting absorbs it)
+            (d <= Dfree[kk] ? LAM_F * (double)addT : 0.0);  // time only where the distance cost is flat
     return ret - r.tau > M ? FAST_LATER_TAU : FAST_OK;
 }
 
@@ -813,7 +817,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
                 }
 #endif
                 double delta = total - r.total;
-                if (LAM > 0 || LAM_R > 0 || SLACK_D > 0)
+                if (LAM > 0 || LAM_R > 0 || LAM_F > 0 || SLACK_D > 0)
                     for (int k = 0; k < nd; k++) delta += fastExtra[off[k] + cnt[cd[k]]];
                 if (delta < best) {
                     best = delta;
@@ -1002,6 +1006,9 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef FM_BUDGET
 #define FM_BUDGET 0.5  // idea 050: seconds for that attempt
 #endif
+#ifndef RUIN_CW
+#define RUIN_CW 0.0  // idea 058: probability that a ruin seed (or the whole route) is chosen by route cost
+#endif
 #ifndef CD_AT
 #define CD_AT 0.0  // idea 056: one car-day-minimisation attempt at this fraction of the search time (0 = off)
 #endif
@@ -1059,6 +1066,29 @@ static int liveRoutes() {
     return n;
 }
 
+// Idea 058: a ruin seed from a route chosen with probability proportional to its cost (then a uniform customer of
+// it), so that the search effort follows the cost: on mostly urban tests 9-14% rural customers carry 48-68% of
+// the cost, but uniform seeds spend ~90% of the ruins on the cheap urban part.
+static int costRoute() {
+    double sum = 0;
+    for (auto &r : cur) sum += r.total;
+    double x = urand() * sum;
+    int ri = 0;
+    for (; ri + 1 < (int)cur.size(); ri++) {
+        x -= cur[ri].total;
+        if (x < 0 && !cur[ri].seq.empty()) break;
+    }
+    while (cur[ri].seq.empty()) ri = (ri + 1) % (int)cur.size();
+    return ri;
+}
+static int seedCustomer() {
+    if (RUIN_CW > 0 && urand() < RUIN_CW) {
+        const vector<int> &seq = cur[costRoute()].seq;
+        return seq[irand((int)seq.size())];
+    }
+    return 1 + irand(N);
+}
+
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
     int k = 1 + irand(min(N, RUIN_MAX));
@@ -1070,14 +1100,14 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
     };
     double u = urand();
     if (u < 0.40) {  // related: seed + nearest neighbours
-        int s = 1 + irand(N);
+        int s = seedCustomer();
         take(s);
         for (int j : nbr[s]) {
             if ((int)removed.size() >= k) break;
             if (urand() < 0.7) take(j);
         }
     } else if (u < 0.65) {  // strings around the seed and its neighbours, in up to 3 routes
-        int s = 1 + irand(N);
+        int s = seedCustomer();
         vector<int> rts = {routeOf[s]};
         vector<int> centers = {s};
         for (int j : nbr[s]) {
@@ -1099,7 +1129,7 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
     } else if (u < 0.80) {  // random
         while ((int)removed.size() < k) take(1 + irand(N));
     } else {  // a whole route
-        int ri = irand((int)cur.size());
+        int ri = RUIN_CW > 0 && urand() < RUIN_CW ? costRoute() : irand((int)cur.size());
         if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX) {
             k = N;
             for (int c : cur[ri].seq) take(c);
@@ -1822,6 +1852,7 @@ int main() {
     readInput();
     LAM = SLACK_W * (double)min(S[0], S[1]) / M;
     LAM_R = SLACK_R * (double)min(S[0], S[1]) / M;
+    LAM_F = SLACK_F * (double)min(S[0], S[1]) / M;
     DBG("N=%d Q=%d K=%d C=%d M=%d V=%d T=%d G=%lld (read %.2fs)\n", N, Q, K, C, M, V, T, G, elapsed());
     vector<Route> routes = solve();
     if (singletonsFeasible()) {
