@@ -784,6 +784,19 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nul
 // idea 087: the day slots (per day of c, in daysOf order) of the last best position found by bestInsertImpl, so
 // that insertCustomer does not count them again
 static int insSlot[64];
+// Idea 103: granular positions. While granOn, only the positions whose day neighbours (the customers sharing a
+// day with c just before and after the position, or the depot) include one of c's GRAN nearest neighbours are
+// evaluated (granMark[x] == granStamp).
+#ifndef GRAN
+#define GRAN 60  // idea 103: granular positions from the GRAN nearest customers (0 = off)
+#endif
+#ifndef GRAN_END
+#define GRAN_END 2.0  // idea 103: granular positions only while the search fraction is below this
+#endif
+static bool granOn = false;
+static double searchFrac = 0;  // idea 103: fraction of the R&R search time, updated every 16 iterations
+static int granStamp = 0;
+static vector<int> granMark;
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<int> cur, off;  // idea 099: cur[k] = slot-cache index of c's k-th day at the current position
@@ -849,12 +862,18 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     }
     if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
     const uint64_t maskC = activeMask[c];
+    int nx = 0;  // idea 103: next customer at or after p that shares a day with c
     for (int p = 0; p <= m; p++) {
         if (p > 0) {
             // only c's days change: advance the slots of the days the previous customer shares with c (idea 031)
             uint64_t sh = activeMask[r.seq[p - 1]] & maskC;
             if (sh == 0) continue;  // same day sequences as position p - 1
             for (; sh; sh &= sh - 1) cur[kOf[__builtin_ctzll(sh)]]++;
+        }
+        if (GRAN > 0 && !REF && granOn && p > 0 && granMark[r.seq[p - 1]] != granStamp) {
+            if (nx < p) nx = p;
+            while (nx < m && !(activeMask[r.seq[nx]] & maskC)) nx++;
+            if (nx < m && granMark[r.seq[nx]] != granStamp) continue;
         }
         double lim = min(bound, best);
         const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
@@ -997,6 +1016,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
 
 static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP) {
 #ifdef CHECK_PRUNE
+    if (granOn) return bestInsertImpl<false>(r, c, bound, bestP);  // idea 103: granular scans are not exact
     int refP;
     double ref = bestInsertImpl<true>(r, c, bound, refP);
     double got = bestInsertImpl<false>(r, c, bound, bestP);
@@ -1318,6 +1338,36 @@ static double singletonCost(int c) {
 
 static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
+// Idea 103: neighbours for the granular positions by a time-window-aware score: j directly after i costs the
+// travel time plus the waiting before j's window plus the lateness at j (when i is served at the start of its
+// window); score(i, j) = the cheaper of the two orders.
+#ifndef GRAN_TW
+#define GRAN_TW 1  // idea 103: 1 = time-window-aware neighbour score, 0 = the ruin neighbours (by distance)
+#endif
+#ifndef GRAN_MINR
+#define GRAN_MINR 0  // idea 103: granular positions only if at least this many of the GRAN neighbours are routed
+#endif
+#ifndef GRAN_RECHECK
+#define GRAN_RECHECK 1  // idea 103: exact rescan of the candidate routes before a new route is opened
+#endif
+static vector<vector<int>> gnbr;
+static void buildGranNeighbors() {
+    gnbr.assign(N + 1, {});
+    vector<pair<long long, int>> v;
+    auto f = [](int i, int j) {
+        long long arr = (long long)A[i] + V + TT(i, j);
+        return (long long)TT(i, j) + max(0LL, (long long)A[j] - arr) + max(0LL, arr - (long long)B[j]);
+    };
+    for (int i = 1; i <= N; i++) {
+        v.clear();
+        for (int j = 1; j <= N; j++)
+            if (j != i) v.push_back({min(f(i, j), f(j, i)), j});
+        int L = min(GRAN, (int)v.size());
+        partial_sort(v.begin(), v.begin() + L, v.end());
+        for (int k = 0; k < L; k++) gnbr[i].push_back(v[k].second);
+    }
+}
+
 static bool reinsert(int c) {
     static vector<int> cand;
     candRoutes(c, cand);
@@ -1336,7 +1386,25 @@ static bool reinsert(int c) {
             memcpy(bestSlot, insSlot, sizeof(int) * nd);
         }
     };
+    bool gran = GRAN > 0 && searchFrac < GRAN_END;
+    if (gran) {
+        if (granMark.empty()) granMark.assign(N + 1, 0);
+        if (GRAN_TW && gnbr.empty()) buildGranNeighbors();
+        granStamp++;
+        const vector<int> &gl = GRAN_TW ? gnbr[c] : nbr[c];
+        int routed = 0;
+        for (int x = 0; x < GRAN && x < (int)gl.size(); x++) {
+            granMark[gl[x]] = granStamp;
+            routed += routeOf[gl[x]] >= 0;
+        }
+        gran = routed >= GRAN_MINR;  // idea 103: most neighbours removed (e.g. a whole route): exact scan
+        granOn = gran;
+    }
     for (int ri : cand) scan(ri);
+    granOn = false;
+    // idea 103: a new route (or the scan of every route) only after the exact scan of the candidates
+    if (gran && GRAN_RECHECK && (bestR < 0 || (liveRoutes() < routeCap && singletonCost(c) < bestDelta)))
+        for (int ri : cand) scan(ri);
     if (bestR < 0)
         for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri);
     if (liveRoutes() < routeCap && singletonCost(c) < bestDelta) {
@@ -1466,6 +1534,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
             temp = temp0 * pow(tempEnd / temp0, frac);
+            searchFrac = frac;
 #ifndef EVAL
             {
                 static int nextTrace = 1;
