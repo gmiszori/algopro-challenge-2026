@@ -743,6 +743,16 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nul
 // idea 087: the day slots (per day of c, in daysOf order) of the last best position found by bestInsertImpl, so
 // that insertCustomer does not count them again
 static int insSlot[64];
+#ifndef PF_NBR
+#define PF_NBR 0  // idea 095: neighbours whose positions are evaluated first in the insertion search (0 = off)
+#endif
+#ifndef PF_ND
+#define PF_ND 10  // idea 095: only for customers with at least this many days
+#endif
+#ifndef PF_MIN
+#define PF_MIN 8  // idea 095: only for routes with at least this many customers
+#endif
+static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<int> cnt, off;
@@ -803,6 +813,18 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     }
     if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
     const uint64_t maskC = activeMask[c];
+    // idea 095: pass 0 evaluates only the positions next to one of c's PF_NBR nearest neighbours, so that `best`
+    // is tight when pass 1 scans the other positions. Ties go to the smaller position, as in one ordered scan.
+    static vector<int> nbStamp;
+    static int stampId = 0;
+    const bool twoPass = !REF && PF_NBR > 0 && m >= PF_MIN && nd >= PF_ND && (int)nbr.size() == N + 1;
+    if (twoPass) {
+        if ((int)nbStamp.size() != N + 1) nbStamp.assign(N + 1, 0);
+        ++stampId;
+        for (int i = 0; i < PF_NBR && i < (int)nbr[c].size(); i++) nbStamp[nbr[c][i]] = stampId;
+    }
+    for (int pass = twoPass ? 0 : 1; pass < 2; pass++) {
+    if (pass == 1 && twoPass) cnt.assign(Q, 0);
     for (int p = 0; p <= m; p++) {
         if (p > 0) {
             // only c's days are read from cnt: count the days the previous customer shares with c (idea 031)
@@ -810,8 +832,13 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
             if (sh == 0) continue;  // same day sequences as position p - 1
             for (; sh; sh &= sh - 1) cnt[__builtin_ctzll(sh)]++;
         }
+        if (twoPass) {
+            bool near = (p > 0 && nbStamp[r.seq[p - 1]] == stampId) || (p < m && nbStamp[r.seq[p]] == stampId);
+            if (near != (pass == 0)) continue;
+        }
         double lim = min(bound, best);
-        const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
+        // prune only above this (rounding safety; idea 095: in two passes the scale of the summed day costs)
+        const double limP = lim + 1e-9 * max(twoPass ? max(1.0, r.total) : 1.0, fabs(lim));
         // fast path: every day of c feasible at the current tau -> tau stays optimal
         {
             double total = restCur, run = sumLB;
@@ -859,7 +886,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
                 double delta = total - r.total;
                 if (LAM_F > 0)
                     for (int k = 0; k < nd; k++) delta += fastExtra[off[k] + cnt[cd[k]]];
-                if (delta < best) {
+                if (delta < best || (twoPass && delta == best && p < bestP)) {
                     best = delta;
                     bestP = p;
                     for (int k = 0; k < nd; k++) insSlot[k] = cnt[cd[k]];
@@ -934,11 +961,12 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
         }
         if (pruned) continue;
         double delta = total - r.total;
-        if (delta < best) {
+        if (delta < best || (twoPass && delta == best && p < bestP)) {
             best = delta;
             bestP = p;
             for (int k = 0; k < nd; k++) insSlot[k] = cnt[cd[k]];
         }
+    }
     }
     return best;
 }
@@ -1061,7 +1089,6 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #define RUIN_CW 0.8  // idea 058: probability that a ruin seed (or the whole route) is chosen by route cost
 #endif
 static const int NBR = 40;
-static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 
 static void buildNeighbors() {
     nbr.assign(N + 1, {});
