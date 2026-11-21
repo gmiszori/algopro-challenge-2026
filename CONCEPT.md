@@ -495,6 +495,8 @@ t18 71,304,621 / t24 213,119,912.
 | 114 | [Extra candidate route](ideas/114_iteration_of_007_extra_candidate_route.md) | worked | Village customers saw ~3 candidate routes; +1 random route of neighbours 40–100: real tests −0.38% (t24 −1.5%), suite −0.15%; judge 93.88 |
 | 115 | [String route fill](ideas/115_iteration_of_114_string_route_fill.md) | failed | +0.48% on the village set; 114 variants also worse |
 | 116 | [Space-time neighbours](ideas/116_iteration_of_007_time_window_neighbours.md) | failed | +0.15 / +0.29% on many-window instances; 6× compute only −1.2% on r22 |
+| 117 | [Rural-tariff candidates](ideas/117_iteration_of_114_rural_tariff_candidates.md) | failed | Judge 93.27 / 93.04; the tariff flip is not the test-19 gap |
+| 118 | [Type-pure early phase (judge)](ideas/118_iteration_of_113_pure_phase_judge.md) | open | Judge 94.23 (our best) and 93.70; locally +0.26% on the village set |
 
 Status values: proposed / in progress / worked / partial / failed.
 
