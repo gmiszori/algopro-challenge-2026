@@ -479,6 +479,8 @@ t18 71,304,621 / t24 213,119,912.
 | 098 | [Closed-form delay propagation](ideas/098_iteration_of_071_closed_form_propagation.md) | worked | Decision-identical; per-stop wait sums make the propagation steps independent: judge −3.7% time |
 | 099 | [Slot-index array, lazy slow-path caches](ideas/099_iteration_of_098_slot_index_and_lazy_caches.md) | worked | Decision-identical; judge −4.5% time (−8.0% with 098) |
 | 100 | [Cheaper pruning pass](ideas/100_iteration_of_099_cheaper_pruning_pass.md) | failed | Decision-identical; per-slot bound, last-pruning-day-first, incremental known sum: −2% to +4% time |
+| 101 | [Forced move: no no-op recreate](ideas/101_iteration_of_100_forced_move_no_op.md) | failed | No-op share 19–46% → 4–6%, but pooled +0.08% / +0.12% |
+| 102 | [Chained fleet minimisation, grouped](ideas/102_iteration_of_093_chained_fleet_min_grouped.md) | failed | `FM_CHAIN_END` 0.6/0.8: +0.01 to +0.09% on the suite and on six new grouped instances |
 
 Status values: proposed / in progress / worked / partial / failed.
 
