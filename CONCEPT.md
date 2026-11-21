@@ -449,6 +449,9 @@ t18 71,304,621 / t24 213,119,912.
 | 074 | [Whole-route ruin for big routes](ideas/074_iteration_of_072_big_route_ruin.md) | failed | `ROUTE_REMOVE_MAX` 70/100 +0.2–0.3%; route strings neutral; `RUIN_CW`, FM knobs neutral |
 | 075 | [Polish phase (single relocations)](ideas/075_iteration_of_072_polish_phase.md) | failed | From 95%: −0.02% (t −3.7, negligible); from 80%: +0.15%; SA end is locally optimal |
 | 076 | [Cooling schedule exponent](ideas/076_iteration_of_065_schedule_exponent.md) | failed | frac^1.5/2 neutral, ^0.7 +0.22% |
+| 077 | [Light car-day ruin](ideas/077_iteration_of_072_light_carday_ruin.md) | failed | `CARDAY_P` 0.05 / 0.15: +0.08 / −0.05%, noise |
+| 078 | [Route cap, route opening penalty](ideas/078_iteration_of_050_route_cap_and_opening_penalty.md) | failed | Cap at the best's fleet: g19 −1.3% but g22 +3.5%, g20 +2.6%; opening penalty: g19 −0.4 to −0.7%, g22 +0.6 to +1.0%; pooled neutral |
+| 079 | [Prefix-sum lateness evaluation](ideas/079_iteration_of_071_prefix_sum_lateness.md) | failed | Decision-identical; propagation steps only −17% (late stops dominate), extra per-stop arrays +20% time |
 
 Status values: proposed / in progress / worked / partial / failed.
 
