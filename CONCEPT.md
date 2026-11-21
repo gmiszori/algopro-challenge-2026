@@ -481,6 +481,7 @@ t18 71,304,621 / t24 213,119,912.
 | 100 | [Cheaper pruning pass](ideas/100_iteration_of_099_cheaper_pruning_pass.md) | failed | Decision-identical; per-slot bound, last-pruning-day-first, incremental known sum: −2% to +4% time |
 | 101 | [Forced move: no no-op recreate](ideas/101_iteration_of_100_forced_move_no_op.md) | failed | No-op share 19–46% → 4–6%, but pooled +0.08% / +0.12% |
 | 102 | [Chained fleet minimisation, grouped](ideas/102_iteration_of_093_chained_fleet_min_grouped.md) | failed | `FM_CHAIN_END` 0.6/0.8: +0.01 to +0.09% on the suite and on six new grouped instances |
+| 103 | [Granular positions, time-window neighbours](ideas/103_iteration_of_012_tw_granular_positions.md) | failed | Model −0.26% (×1.1–2 iterations) but judge speedup only ×1.05: neutral at true speed; judge 92.95. Fixed-work overstates skip-type speedups |
 
 Status values: proposed / in progress / worked / partial / failed.
 
