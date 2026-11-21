@@ -1853,6 +1853,8 @@ static vector<Route> solve() {
         }
         vector<GRoute> start(R);
         vector<char> seen(N + 1, 0);
+        vector<int> inId(n1);  // input id -> internal id (idea 067 renumbers the customers)
+        for (int i = 0; i < n1; i++) inId[origId[i]] = i;
         int count = 0;
         for (auto &r : start) {
             int m = 0;
@@ -1862,10 +1864,11 @@ static vector<Route> solve() {
             }
             r.seq.resize(m);
             for (int &c : r.seq) {
-                if (fscanf(f, "%d", &c) != 1 || c < 1 || c > N || seen[c]) {
+                if (fscanf(f, "%d", &c) != 1 || c < 1 || c > N || seen[inId[c]]) {
                     fprintf(stderr, "INIT: bad or duplicated customer\n");
                     exit(1);
                 }
+                c = inId[c];
                 seen[c] = 1;
                 count++;
             }
