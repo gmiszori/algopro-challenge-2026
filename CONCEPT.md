@@ -457,6 +457,8 @@ t18 71,304,621 / t24 213,119,912.
 | 082 | [O3 / unroll pragma on the judge](ideas/082_iteration_of_066_o3_pragma_probe.md) | failed | Judge probe +5.0% time (22 of 25 tests slower) |
 | 083 | [Approximate lateness in the hot phase; phase-compute diagnostic](ideas/083_iteration_of_065_approximate_lateness_phase.md) | failed | Approximation +0.6 to +2.6%; diagnostic: +50% iterations in any third ≈ −0.3% (late third most reliable, t −8) |
 | 084 | [Late-phase knobs re-screen](ideas/084_iteration_of_072_late_phase_knobs.md) | failed | `TEMP_END`, `RUIN_MAX`, shrinking ruin, `TEMP_FACTOR` per test: all at the optimum |
+| 085 | [Detour tournament ruin seeds](ideas/085_iteration_of_058_detour_tournament_seeds.md) | failed | 20 seeds pooled −0.03%; g23 better, t18 / g14 worse |
+| 086 | [Shortest day first in the pruning pass](ideas/086_iteration_of_070_shortest_day_first_pruning.md) | failed | Decision-identical but +7 to +22% positions evaluated |
 
 Status values: proposed / in progress / worked / partial / failed.
 
