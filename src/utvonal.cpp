@@ -966,7 +966,7 @@ static double urand() { return uniform_real_distribution<double>(0.0, 1.0)(rng);
 static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 
 #ifndef TEMP_FACTOR
-#define TEMP_FACTOR 6.0  // start temperature = TEMP_FACTOR * cost / N (5-seed sweep, idea 006)
+#define TEMP_FACTOR 18.0  // start temperature = TEMP_FACTOR * cost / N (idea 065: judge-level screen; was 6, idea 006)
 #endif
 #ifndef TEMP_END
 #define TEMP_END 1e-3  // end temperature = TEMP_END * start temperature (1e-2, 1e-4 not better)

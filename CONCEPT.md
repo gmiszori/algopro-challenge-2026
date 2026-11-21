@@ -125,7 +125,7 @@ Pipeline of `solve()`:
    - recreate (`reinsert`): random order or most active days first (50/50); each customer goes to the best
      slot over at most `CAND_ROUTES` = 20 candidate routes (the routes of its neighbours) or to a new route
      while fewer than K run;
-   - acceptance: SA, start temperature `TEMP_FACTOR` · cost / N (6, 006), geometric to `TEMP_END` = 10⁻³ of it;
+   - acceptance: SA, start temperature `TEMP_FACTOR` · cost / N (18, 065; was 6, 006), geometric to `TEMP_END` = 10⁻³ of it;
    - fleet minimisation (`fleetMin`, 050): at 40% of the time the route with the fewest customers is emptied
      and its customers reinserted with one route fewer (`FM_AT` = 0.4, `FM_BUDGET` = 0.5 s); rolled back
      unless the next `FM_TRIAL` = 1.5 s find a new best.
@@ -230,6 +230,10 @@ CPU is the bottleneck, so each idea gets the cheapest measurement that can decid
    per-test and pooled statistics with the worst seed. Never for speed ideas (they stay timed). Converged tests
    (t04, t06, t12, g01) only in a no-harm pass. Procedure: 5 seeds (11–15) screen, then fresh seeds (16–25)
    to confirm: a 5-seed result can mislead on a single test (058: t24 +1.24% then −0.43%).
+9. **Screen at the judge's compute level (065, since 2026-11-21).** The judge gives us ~0.4× the compute of the
+   local M5 (its t24 mean over 8 submissions = local fixed-work at 0.33–0.5×). Search-behaviour screens use
+   `FW=tools/fw_calib_judge.txt` (rates × 0.4); a check at full compute (`tools/fw_calib.txt`) guards against
+   a faster final judge run.
 
 ### Roles in the ideas workflow (since idea 006)
 
@@ -422,6 +426,9 @@ t18 71,304,621 / t24 213,119,912.
 | 060 | [Flat-time shadow price in the SA acceptance](ideas/060_iteration_of_055_flat_shadow_acceptance.md) | failed | +0.38% (0.3), +0.61% (1.0): acceptance must stay on the true cost |
 | 061 | [Insertion blinks (SISR)](ideas/061_iteration_of_055_insertion_blinks.md) | failed | 0.01: +0.47% (t 1.9) |
 | 062 | [Conditional second fleet attempt](ideas/062_iteration_of_050_conditional_second_fleet_attempt.md) | failed | Neutral: g14 −0.8%, g17 +0.8% |
+| 063 | [Price for opening a route](ideas/063_iteration_of_050_new_route_penalty.md) | failed | g22 / g23 +1 to +3%: the rural parts need their routes |
+| 064 | [No new route during the fleet trial](ideas/064_iteration_of_050_route_cap_during_fleet_trial.md) | failed | Keeps R − 1 routes but km rises as much as fees fall: the bad basin is the grouping, not the route count |
+| 065 | [Judge-level screens; hotter start temperature](ideas/065_iteration_of_057_judge_level_compute_and_temperature.md) | worked | Judge ≈ 0.4× local compute; `TEMP_FACTOR` 6 → 18: −0.82% (t −5.0) at judge level, every test better, worst seeds much better; −0.50% at full compute |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -572,3 +579,7 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (060, 061) The SA acceptance must stay on the true cost (shadow price harmful), and the recreate needs no
   extra noise (blinks harmful).
 - (056, 062) Extra fleet or car-day kicks are neutral: without a cost guard the repair is a random kick.
+- (065) Our results vary a lot between runs: the per-test best of our judge draws sums to 94.50 (leader
+  94.68), the mean to 91.38. The basin (the grouping of customers into routes) is fixed by 20–25% of the search;
+  on t24 the bad runs pay 8–10M more fees for 75–115 more car-days. The judge gives ~0.4× the local compute;
+  at that level a hotter start (`TEMP_FACTOR` 18) lowers mean and worst seeds on every test.
