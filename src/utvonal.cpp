@@ -347,6 +347,7 @@ struct GRoute {
     vector<long long> preA, preB, sufA, sufB;
     vector<long long> load0, ddist, dpen, ret, dnw;
     vector<char> urban;
+    vector<long long> fsl;  // idea 071: forward slack of stop j (see simulateDay)
 };
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
@@ -365,6 +366,7 @@ static inline void compose(long long &a1, long long &b1, long long a2, long long
 // Simulates day q at r.tau: fills dcost[q], the day's per-day values and its stop and slot entries of the
 // incremental-evaluation arrays (which must already have their size; offV and offS must be set). Does not
 // update total.
+static const long long BIG_SLACK = LLONG_MAX / 8;
 static void simulateDay(GRoute &r, int q) {
     const int *ds = day(r, q);
     int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
@@ -389,7 +391,11 @@ static void simulateDay(GRoute &r, int q) {
         nw += TT(prev, c) + V;
         tm += TT(prev, c);
         d += D(prev, c);
-        if (tm < A[c]) tm = A[c];
+        r.fsl[v + j] = 0;  // waiting at stop j, turned into the forward slack below
+        if (tm < A[c]) {
+            r.fsl[v + j] = A[c] - tm;
+            tm = A[c];
+        }
         if (tm > B[c]) pen += (long long)W[c] * (tm - B[c]);
         r.st[v + j] = tm;
         tm += V;
@@ -407,7 +413,16 @@ static void simulateDay(GRoute &r, int q) {
     long long sa = 0, sb = NEG;  // time map arrival at stop j -> return time
     r.sufA[b + L] = sa;
     r.sufB[b + L] = sb;
+    // Idea 071: forward slack fsl[j] = the largest delay of the arrival at stop j that changes no lateness at j
+    // or after it (waiting absorbs part of a delay; a stop already late, with W > 0, allows none).
+    long long fs = BIG_SLACK;
     for (int j = L - 1, nxt = 0; j >= 0; j--) {
+        {
+            int c = ds[j];
+            long long lim = W[c] == 0 ? BIG_SLACK : max(0LL, (long long)B[c] - r.st[v + j]);
+            fs = min(BIG_SLACK, r.fsl[v + j] + min(lim, fs));
+            r.fsl[v + j] = fs;
+        }
         sm = max(sm, r.loadAfter[v + j]);
         r.sufMax[b + j] = sm;
         // serve stop j and travel to the next stop: x -> max(x + V + t, A + V + t), then the rest of the day
@@ -437,6 +452,7 @@ static void simulateDays(GRoute &r) {
     for (int q = 0; q <= Q; q++) r.offS[q] = r.offV[q] + q;  // one slot more than stops per day
     r.st.resize(r.offV[Q]);
     r.dep.resize(r.offV[Q]);
+    r.fsl.resize(r.offV[Q]);
     r.loadAfter.resize(r.offV[Q]);
     r.preMax.resize(r.offS[Q]);
     r.sufMax.resize(r.offS[Q]);
@@ -488,6 +504,7 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
     const int *ds = day(r, q);
     int L = dayLen(r, q), v = r.offV[q];
     long long inc = 0, tm = r.tau + delta;
+    if (L > 0 && delta <= r.fsl[v]) return 0;  // idea 071: absorbed without new lateness
     int prev = 0;
     for (int j = 0; j < L; j++) {
         int c = ds[j];
@@ -541,6 +558,19 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     if (tm < A[c]) tm = A[c];
     long long dpen = tm > B[c] ? (long long)W[c] * (tm - B[c]) : 0;
     long long arr = tm + V + TT(c, next);
+    // idea 071: a delay within the forward slack changes no lateness; the return time follows from the time map
+    if (k < L) {
+        long long dl = arr - ((k == 0 ? r.tau : r.dep[v + k - 1]) + TT(prev, next));
+        if (dl >= 0 && dl <= r.fsl[v + k]) {
+            long long ret = max(arr + r.sufA[b + k], r.sufB[b + k]);
+            long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
+            int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
+            pen = r.dpen[q] + dpen;
+            cost = (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)pen;
+            extra = d <= Dfree[kk] ? LAM_F * (double)addT : 0.0;
+            return ret - r.tau > M ? FAST_LATER_TAU : FAST_OK;
+        }
+    }
     // propagate the delay until a service start is unchanged
     int j = k;
     for (; j < L; j++) {
@@ -605,6 +635,11 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
     tm = max(tm + TT(prev, c), (long long)A[c]);
     if (tm > B[c]) dpen += (long long)W[c] * (tm - B[c]);
     long long arr = tm + V + TT(c, next);
+    if (k < L) {  // idea 071 (the stops from k on keep their schedule at r.tau up to the forward slack)
+        long long dl = arr - ((k == 0 ? r.tau : r.dep[v + k - 1]) + TT(prev, next));
+        if (dl >= 0 && dl <= r.fsl[v + k])
+            return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(r.dpen[q] + dpen);
+    }
     for (int j = k; j < L; j++) {
         int sj = ds[j];
         long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
