@@ -66,3 +66,5 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Verdict:** worked (mean of the four screens −0.09%; large on the grouped type, t24 slightly worse).
 - **Lessons:** an attempt at a smaller fleet has to be protected from the search's own repair (reopening a route
   is always the cheapest repair).
+  064 tested the same cap, but only as a t24 smoke test (2 seeds), the one type where 093 is also slightly
+  worse.

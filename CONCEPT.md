@@ -471,6 +471,7 @@ t18 71,304,621 / t24 213,119,912.
 | 093 | [Capped fleet trial](ideas/093_iteration_of_050_capped_fleet_trial.md) | worked | `FM_CAP` 2: the search cannot reopen a route during the trial; −0.09% mean of 4 screens, g19 up to −1.6%; judge 93.25 (test 19 G/X 0.970) |
 | 094 | [Ruin probability by visit frequency](ideas/094_iteration_of_072_ruin_daily_share.md) | failed | Fewer daily customers in ruins +1.3 to +2.5%, fewer sparse ones +0.4 to +0.8% |
 | 095 | [Neighbour positions first in the insertion scan](ideas/095_iteration_of_087_neighbour_positions_first.md) | failed | Decision-identical, local −3 to −7% time, judge probe +2.8% |
+| 096 | [Fee-share gate for the fleet cap](ideas/096_iteration_of_093_fee_share_gate.md) | failed | Gated at 0.5/0.55/0.6: +0.03 to +0.16% vs cap everywhere (urban types lose the gain) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
