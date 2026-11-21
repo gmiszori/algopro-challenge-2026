@@ -478,6 +478,7 @@ t18 71,304,621 / t24 213,119,912.
 | 097 | [No new route after a whole-route ruin](ideas/097_iteration_of_093_no_open_whole_route_ruin.md) | failed | −0.04% / +0.15%, high variance |
 | 098 | [Closed-form delay propagation](ideas/098_iteration_of_071_closed_form_propagation.md) | worked | Decision-identical; per-stop wait sums make the propagation steps independent: judge −3.7% time |
 | 099 | [Slot-index array, lazy slow-path caches](ideas/099_iteration_of_098_slot_index_and_lazy_caches.md) | worked | Decision-identical; judge −4.5% time (−8.0% with 098) |
+| 100 | [Cheaper pruning pass](ideas/100_iteration_of_099_cheaper_pruning_pass.md) | failed | Decision-identical; per-slot bound, last-pruning-day-first, incremental known sum: −2% to +4% time |
 
 Status values: proposed / in progress / worked / partial / failed.
 
