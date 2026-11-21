@@ -11,6 +11,7 @@ using namespace std;
 #define WORK_W_DEFAULT 1, 1, 1, 1, 1, 1
 #endif
 static const auto START = chrono::steady_clock::now();
+#define FIXED_ITERS 8000  // idea 068: judge speed probe (reverted after the submission)
 #ifdef EVAL
 #define WORK(i, n) ((void)0)
 static double elapsed() { return chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
