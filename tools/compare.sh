@@ -16,6 +16,7 @@ cd "$(dirname "$0")/.."
 BINS="$1"; TESTS="$2"; SEEDS="${3:-1 2 3}"
 if [ -n "$FW" ]; then PAR="${4:-$(getconf _NPROCESSORS_ONLN)}"; else PAR="${4:-4}"; fi
 [ "$TESTS" = "-" ] && TESTS="$(grep -v '^#' tools/screen_tests.txt | tr '\n' ' ')"
+[ "$TESTS" = "-2" ] && TESTS="$(grep -v '^#' tools/screen_tests2.txt | tr '\n' ' ')"  # idea 089: realistic suite
 TMP="build/compare_$$"; mkdir -p "$TMP" build/fw_cache
 JOBS=()
 # binaries innermost, so that their runs alternate and load drift during the comparison affects all alike

@@ -687,14 +687,19 @@ static void removeMarked(GRoute &r, const vector<char> &isRem) {
 // time maps in O(1); if tau does not change, the other days keep their schedule and their place in the arrays
 // (idea 045: each day has spare capacity) and only c's days are simulated again. If a day of c is full, the
 // route is rebuilt (fresh layout).
-static void insertCustomer(GRoute &r, int c, int pos) {
+static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nullptr) {
     static vector<int> slot;
     const vector<int> &cd = daysOf[c];
     // slot of c on each day = number of customers before pos that are active that day
     slot.assign(Q, 0);
-    WORK(W_COPY, r.seq.size() + r.dseq.size() / 2);
-    for (int p = 0; p < pos; p++)
-        for (int q : daysOf[r.seq[p]]) slot[q]++;
+    if (knownSlot) {  // idea 087: from the insertion search
+        WORK(W_COPY, r.seq.size());
+        for (size_t k = 0; k < cd.size(); k++) slot[cd[k]] = knownSlot[k];
+    } else {
+        WORK(W_COPY, r.seq.size() + r.dseq.size() / 2);
+        for (int p = 0; p < pos; p++)
+            for (int q : daysOf[r.seq[p]]) slot[q]++;
+    }
     r.seq.insert(r.seq.begin() + pos, c);
     for (int q : cd)
         if (r.lenV[q] == r.offV[q + 1] - r.offV[q]) {  // no spare capacity left on a day of c
@@ -735,6 +740,9 @@ static void insertCustomer(GRoute &r, int c, int pos) {
 // sum `run` = sum over c's days of (new cost - old cost), with the days not yet evaluated taken at their lower
 // bound, is a lower bound of the final cost increase at every step (idea 010). REF = reference mode for
 // CHECK_PRUNE: no pruning at all, so that the exact minimum over all positions is returned.
+// idea 087: the day slots (per day of c, in daysOf order) of the last best position found by bestInsertImpl, so
+// that insertCustomer does not count them again
+static int insSlot[64];
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<int> cnt, off;
@@ -854,6 +862,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
                 if (delta < best) {
                     best = delta;
                     bestP = p;
+                    for (int k = 0; k < nd; k++) insSlot[k] = cnt[cd[k]];
                 }
                 continue;
             }
@@ -928,6 +937,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
         if (delta < best) {
             best = delta;
             bestP = p;
+            for (int k = 0; k < nd; k++) insSlot[k] = cnt[cd[k]];
         }
     }
     return best;
@@ -1252,6 +1262,8 @@ static bool reinsert(int c) {
     candRoutes(c, cand);
     double bestDelta = INF;
     int bestR = -1, bestP = -1;
+    static int bestSlot[64];
+    const int nd = (int)daysOf[c].size();
     auto scan = [&](int ri) {
         if (cur[ri].seq.empty()) return;
         int p;
@@ -1260,6 +1272,7 @@ static bool reinsert(int c) {
             bestDelta = delta;
             bestR = ri;
             bestP = p;
+            memcpy(bestSlot, insSlot, sizeof(int) * nd);
         }
     };
     for (int ri : cand) scan(ri);
@@ -1274,7 +1287,7 @@ static bool reinsert(int c) {
     }
     if (bestR < 0) return false;
     touch(bestR);
-    insertCustomer(cur[bestR], c, bestP);
+    insertCustomer(cur[bestR], c, bestP, bestSlot);
     routeOf[c] = bestR;
     return true;
 }

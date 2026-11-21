@@ -1,0 +1,11 @@
+# Realistic screening set (idea 089): gen2/ from tools/gen_suite2.sh plus the two real big tests.
+gen2/r14_mixed_grouped.in
+gen2/r16_mixed_scattered.in
+gen2/r17_urban.in
+gen2/r19_mixed_grouped.in
+gen2/r20_urban_many.in
+gen2/r21_mixed_scattered_k.in
+gen2/r22_urban_many.in
+gen2/r25_rural_afternoon.in
+t18_budapest
+t24_kecskemet

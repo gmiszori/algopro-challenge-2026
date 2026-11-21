@@ -27,6 +27,9 @@ def main():
     ap.add_argument('--spread', choices=['normal', 'scattered', 'grouped'], default='normal')
     ap.add_argument('--windows', choices=['standard', 'many', 'afternoon'], default='standard')
     ap.add_argument('--visits', choices=['rare', 'frequent'], default='frequent')
+    ap.add_argument('--model', choices=['v1', 'real'], default='v1',
+                    help='real (idea 089): visits, demands and priorities modelled on t06/t12/t18/t24')
+    ap.add_argument('--daily', type=float, default=0.25, help='real model, non-rare visits: share of daily customers')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('-o', '--output')
     a = ap.parse_args()
@@ -115,7 +118,34 @@ def main():
 
     # ---- visits: act[q] = list of customers (0-based)
     active = np.zeros((Q, N), dtype=bool)
-    if a.visits == 'rare':
+    if a.model == 'real':
+        # Real tests (t06/t24 frequent, t12/t18 rare): frequent = 20-28% daily customers (larger, day-varying demand,
+        # higher priority) + customers on round(j * Q / 13) random days (j = 1 for ~60%); rare = one visit for ~70%,
+        # 2 .. Q/2 random days for the rest. Sparse demands are small and stable; 2-6% of visits pick up 340-480.
+        daily = np.zeros(N, dtype=bool)
+        if a.visits == 'rare':
+            for i in range(N):
+                cnt = 1 if rng.random() < 0.7 else int(rng.integers(2, max(3, Q // 2 + 2)))
+                active[rng.choice(Q, cnt, replace=False), i] = True
+        else:
+            daily = rng.random(N) < a.daily
+            jp = np.array([0.62, 0.19, 0.08, 0.02, 0.02, 0.012, 0.012, 0.012, 0.012, 0.006, 0.008, 0.01])
+            jp = jp / jp.sum()
+            for i in range(N):
+                if daily[i]:
+                    active[:, i] = True
+                    continue
+                j = int(rng.choice(np.arange(1, 13), p=jp))
+                cnt = max(1, min(Q - 1, int(round(j * Q / 13))))
+                active[rng.choice(Q, cnt, replace=False), i] = True
+        base = np.exp(rng.normal(np.log(2.5), 0.9, N))
+        Es = base[None, :] * np.exp(rng.normal(0, 0.2, (Q, N)))
+        Ed = np.exp(rng.normal(np.log(8), 1.2, (Q, N)))
+        E = np.minimum(300, np.maximum(1, np.rint(np.where(daily[None, :], Ed, Es)))).astype(int)
+        F = np.where((rng.random((Q, N)) < 0.03) & ~daily[None, :], rng.integers(340, 481, (Q, N)), 0)
+        w = np.maximum(1, np.rint(np.where(daily, np.exp(rng.normal(np.log(35), 0.6, N)),
+                                            np.exp(rng.normal(np.log(10), 0.6, N))))).astype(int)
+    elif a.visits == 'rare':
         for i in range(N):
             if rng.random() < 0.7:
                 cnt = 1
@@ -128,8 +158,9 @@ def main():
             ph = int(rng.integers(per[i]))
             active[ph::per[i], i] = True
     assert active.any(axis=0).all()
-    E = np.minimum(300, np.maximum(1, np.rint(rng.lognormal(np.log(15) - 0.5, 1.0, (Q, N))))).astype(int)
-    F = np.where(rng.random((Q, N)) < 0.02, rng.integers(50, 481, (Q, N)), 0)
+    if a.model != 'real':
+        E = np.minimum(300, np.maximum(1, np.rint(rng.lognormal(np.log(15) - 0.5, 1.0, (Q, N))))).astype(int)
+        F = np.where(rng.random((Q, N)) < 0.02, rng.integers(50, 481, (Q, N)), 0)
 
     # ---- tariffs
     S0, D0, P0 = 100000, int(rng.integers(215000, 274001)), round(rng.uniform(0.416, 0.433), 3)
