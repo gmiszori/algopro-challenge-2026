@@ -438,6 +438,8 @@ t18 71,304,621 / t24 213,119,912.
 | 067 | [Renumber customers for matrix locality](ideas/067_iteration_of_066_renumber_for_matrix_locality.md) | worked | Nearest-neighbour relabeling: judge work rate +30% on t24, +7% t18, −22% time on tests 21/23; quality per work neutral (+0.04%, t 0.4); judge 93.52 |
 | 068 | [Packed 5-byte matrix](ideas/068_iteration_of_067_packed_matrix.md) | failed | Decision-identical; judge probe 10–15% slower on every test (shift/mask cost > smaller footprint after 067) |
 | 069 | [Huge pages for the matrix](ideas/069_iteration_of_067_huge_pages.md) | failed | Decision-identical; judge probe within noise (±7% per big test) |
+| 070 | [Bidirectional matrix rows, route leg arrays](ideas/070_iteration_of_067_bidirectional_rows_and_legs.md) | failed | Decision-identical; judge probe neutral |
+| 071 | [Forward-slack propagation shortcut](ideas/071_iteration_of_067_forward_slack.md) | failed | Decision-identical; propagation steps −27%, local −2%, judge probe neutral |
 
 Status values: proposed / in progress / worked / partial / failed.
 
