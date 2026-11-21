@@ -11,8 +11,8 @@ internet** – only our earlier solutions and own knowledge. Keep the code and t
 > **Correction by the organisers (2026-11-20 14:42):** the statement wrongly said that P₀ and P₁ are 32-bit
 > floats. Correct: they are real numbers with at most 3 decimals. The judge reads the tariffs as 64-bit
 > `double` and computes the whole cost in double without intermediate rounding; `megjelenito.py` does the
-> same. A corrected statement is downloadable from the judge system (our `task/utvonal.hu.pdf` is the old
-> version). Nothing else changed: tests and scoring are the same.
+> same. The corrected statement from the judge system has replaced `task/utvonal.hu.pdf` in the working tree
+> (not yet committed, 2026-11-21). Nothing else changed: tests and scoring are the same.
 
 ## 1. Problem summary
 
@@ -60,7 +60,9 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 
 - Single source file, ≤ 100 KB, standard library only. Language: **C++20**.
 - Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
-- **Time limit 10 s per test, memory 1 GiB.** Solver should stop itself at ~9 s (safety margin).
+- **Time limit 10 s per test, memory 1 GiB.** The search stops at 9.95 s (`SEARCH_END`, user's decision; judge
+  times 9.936–9.944 s).
+- **The judge gives us one core** (030): no parallel workers.
 - Unlimited submissions, ≥ 2 minutes apart. Leaderboard = 25 preliminary tests (best submission). Qualification
   = **last submission** re-run on a different but similar hidden test set (5 groups × 20 points, N ranges
   25–50, 100–200, 400–600, 800–1000, 1200–1500). → Do not overfit to the 5 local tests.
@@ -104,9 +106,43 @@ task/              original materials, never modified
 ```
 
 Conventions in `src/utvonal.cpp`: `#ifdef EVAL` = judge build (no debug output); locally debug info goes to
-stderr. A global timer stops the search at ~9 s.
+stderr. A global timer stops the search at 9.95 s. Non-EVAL builds: `FIXED_ITERS=n` (deterministic run of n
+iterations, for exactness checks), `INIT=FILE` (warm start), `-D` overrides of the parameters below.
 
-_(To be extended as the solver takes shape.)_
+### The solver (`src/utvonal.cpp`, ~1700 lines, `8f09f60`)
+
+Pipeline of `solve()`:
+1. **Input and instance** (`readInput`): one interleaved d/t matrix `mat` (015), per customer `daysOf[i]` and
+   the bitmask `activeMask[i]` of its active days.
+2. **Construction** (`construct`, until `CONSTRUCT_END` = 0.15 s, 011/044): multi-start cheapest insertion
+   in noisy farthest-first orders; a new route is opened only when that is cheaper (002). **If K < N**: also
+   giant tours (nearest neighbour + 2-opt, angle sweeps) cut by the exact DP split `splitTour` (021/022);
+   the cheapest start wins. Fallback: singletons.
+3. **Ruin and recreate + simulated annealing** (`ruinAndRecreate`, until 9.95 s, 003):
+   - ruin (`ruin`): 1..min(N, `RUIN_MAX` = 40) customers, uniform; 40% related (seed + `NBR` = 40 nearest by
+     d[i][j] + d[j][i]), 25% strings in up to 3 routes, 15% random, 20% a whole route;
+   - recreate (`reinsert`): random order or most active days first (50/50); each customer goes to the best
+     slot over at most `CAND_ROUTES` = 20 candidate routes (the routes of its neighbours) or to a new route
+     while fewer than K run;
+   - acceptance: SA, start temperature `TEMP_FACTOR` · cost / N (6, 006), geometric to `TEMP_END` = 10⁻³ of it;
+   - fleet minimisation (`fleetMin`, 050): at 40% of the time the route with the fewest customers is emptied
+     and its customers reinserted with one route fewer (`FM_AT` = 0.4, `FM_BUDGET` = 0.5 s); rolled back
+     unless the next `FM_TRIAL` = 1.5 s find a new best.
+4. Output of the best solution found.
+
+Route evaluation (the hot part):
+- `GRoute` keeps the sequence and, per day, the sub-sequence of that day's active customers in a gapped
+  per-day layout (`dseq`, `offV`, `lenV`, 045), with the simulated times of every day.
+- **Exact τ** for a fixed sequence: τ = max(T, max_q(E_q − M)), where E_q is the earliest return on day q
+  (`dayPass1`, `tauLow`); feasible iff every day's no-wait duration fits M (001).
+- **Insertion** (`bestInsertImpl`, `fastSlot`, `laterSlotCost`): per slot and active day of c the cost change
+  at the current τ in O(1) from stored times and lateness, an O(1) infeasibility test, lower-bound pruning
+  against the best delta found so far (005, 010), incremental lateness when τ must move later (014);
+  singleton costs cached (042).
+- **Removal** (`removeMarked`): only the removed customers' days are re-simulated (046); `touch()` keeps a
+  copy of every changed route for the rollback of a rejected move.
+- Cost of a day = S_k + P_k · max(0, D − Dfree_k) + Σ w · lateness; k = urban if any urban customer runs that
+  day. Verification builds `CHECK_*` compare the fast paths against the slow exact evaluation.
 
 ## 5. How to build and evaluate
 
@@ -157,7 +193,7 @@ CPU is the bottleneck, so each idea gets the cheapest measurement that can decid
 1. **Exact speedups** (same decisions, only faster): no seed runs. `FIXED_ITERS` identity check (`cmp` of the
    stdout, t04–t24 seeds 1–3, g20/g21/g22 seed 1; e.g. `build/x031/same.sh BIN`) plus a timing check of
    fixed-iteration runs (`FIXED_ITERS=15000`, user time, alternating, single copy). The cost effect follows from
-   the time curve (half the compute ≈ −3 judge points, 030).
+   the time curve (half the compute ≈ −3 judge points, 030; double the compute only ≈ +1 to +1.5, see 7.).
 2. **Screening** at full speed: 10 seeds, the target tests plus t24/t18 as the guard (big generated types
    g20–g23 for compute-related ideas). t04, t06, g01 (converged or insensitive) only in a final no-harm check.
 3. **Read the paired statistics** of `python3 tools/score.py FILE` (per-seed cost change vs the first binary,
@@ -173,7 +209,8 @@ CPU is the bottleneck, so each idea gets the cheapest measurement that can decid
 6. **Commit and push regularly, without asking** (user's decision, 2026-11-20): after every meaningful step.
 7. **Spend CPU only where the verdict needs it** (2026-11-21):
    - pure extra compute (an exact speedup, less construction time): measure the time or iteration ratio and
-     take the cost effect from the compute curve (030: 2× compute ≈ +3 judge points); seeds only for a short
+     take the cost effect from the compute curve (measured: ½× = −3 judge points (030); 10× = −2 to −4.5%
+     cost on the big types (025), so 2× ≈ +1 to +1.5 points, not +3: a 5% speedup is worth ~0.1 point); seeds only for a short
      no-harm check where the change could matter otherwise (K-limited tests, grouped type);
    - sequential screening: 5 seeds first; stop for futility (|t| < 1 everywhere with a small effect) or harm
      (t ≥ 2 against us), never stop early for success; only then the remaining seeds;
@@ -254,55 +291,55 @@ not on our 5 local tests or the 25 preliminary ones.
   only win on the sum. Distrust an optimum that hangs on one test.
 - A kept idea must not make any local test clearly worse (seed means), even if the sum improves.
 - Cover both K regimes (K = N and K = max(⌊N/40⌋, 10)) and all N groups; we have one local test per group
-  (t04, t06, t12, t18, t24). To-do: a generator of similar random instances for broader validation.
+  (t04, t06, t12, t18, t24), plus the generated suite `gen/` (017) for the types we lack.
 - The final submission must be the most robust version, not the latest experiment: before the round ends
   (2026-11-29 24:00), resubmit the best validated version.
 
 ## 6. Current best
 
-**2026-11-21 (late): `8f09f60` (050 on top of 046), judge 92.22** (single draw; the last submission). Locally
-better than `184b939` (grouped type −2%, rest neutral); `184b939` had the best judge draw (92.71). The judge's
-per-test spread of one algorithm is large (test 22: 0.875–0.943, 19: 0.90–0.97 over versions), so choose the
-final version by local means, not by judge draws.
+**Release candidate: `8f09f60`** (050 fleet minimisation on top of 046), judge 92.22 (one draw, `results/judge/
+8f09f60.txt`). Locally better than `184b939` (grouped type −2%, rest neutral). **Best judge draw: `184b939`
+92.71** (same search as `40e9b9b` with ~1.4× the compute). Judge draws of one algorithm vary by ±1 point in
+total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
+version by local seed means and worst seed, not by judge draws.
 
-**2026-11-21: `184b939` (ideas 042 + 044 + 045 + 046 on top of 031), judge 92.71** (`results/judge/184b939.txt`; the
-best judge score so far and the last submission). Same decisions as `40e9b9b` (92.06, 90.86 in two draws)
-with ~1.4× the search compute (exact speedups −16 to −32% time per iteration, construction 1.0 → 0.15 s).
-Judge draws of one algorithm vary by ±1 point; compare versions locally (seed means, compute curve).
+**Last submission: `8f09f60`.** The leaderboard's sublist shows 92.14 for our last submission (key 401),
+`results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
+decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-**Last submission (2026-11-20 22:5x): the probe `0765f5c` (idea 030, judge 89.11), not a candidate.** Since
-2026-11-20 (user's decision) probes are not followed by an automatic resubmission: the user resubmits the best
-version manually before the round ends.
+Judge history: 92.71 `184b939`, 92.22 `8f09f60`, 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
+91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
+5–12 ms margin, not kept), 89.11 `0765f5c` (thread probe 030), 89.16 (007), 88.16 (006), 82.64 (005), 80.40
+(003), 41.23 (002), 3.91 (001). Per-test results in `results/judge/<commit>.txt`.
 
-**Best version: `2b6bb46` (idea 022), judge 92.15** (2026-11-20 18:51,
-`results/judge/2b6bb46.txt`; search end 9.95 s, judge times 9.936–9.944 s). = 016 (cleanup, P as double) + the
-giant tour + optimal split start when K < N (021/022). For K = N it makes the same decisions as `9aad334`.
-Logged run (`022`, seed 12345): t04 2,536,421.96 / t06 34,284,383 / t12 25,254,925 / t18 71,304,621 / t24
-213,119,912, sum 4.7273. Single runs vary by ±2–3% on the big tests: compare paired seed means
-(`tools/compare.sh` + `tools/score.py`, see the benchmark protocol).
+**Leaderboard 2026-11-21** (best submission per team, 28 teams): 1. Bambi 94.41, 2. marciprim 94.26, 3. ' OR TRUE
+94.20, 4. Csapatnév (Szilágyi Balázs) 93.79, 5. Brandschott 93.55, 6. Syntax United 93.10, **7. us 92.71**,
+8. Lazy Ducks 92.40, 9. Travelling salesmen 90.30, 10. Bros 89.79. Data: `https://ranking.cms.algopro.hu/
+scores`, per test `/sublist/<user>` (we are `claud8597`). The leaderboard shows each team's *best* draw, so
+teams with many submissions look better than one draw of their code.
 
-Earlier: `6ae65d1` (judge 91.01; search end 9.95 s, clock read every iteration). Before: `b2739b7` = the decisions of 007 with the exact speedups of 010 and 014, and the search ending at 9.5 s (was 8.5 s; the user's decision, 0.5 s
-headroom). Logged run (`016t`, single seed 12345): t04 2,536,421.96 / t06 34,368,673 / t12 25,704,697 / t18
-72,538,603 / t24 211,301,002, sum 4.6507.
+**Gap map** (our best submission vs the best of the top 5 per test; cost gap from (G/X)³):
 
-Seed means of `b2739b7` (seeds 36–45; t18/t24 36–55 at `SLOW=4`):
+| Test | Type | Us | Best | Cost gap |
+|---|---|--:|--:|--:|
+| 1–5, 9, 10, 12, 13 | small / t12 | = | = | 0 (everyone identical: converged) |
+| 22 | urban, many windows, N 1350 | 3.12 | 3.64 Brandschott | ~5% |
+| 17 | urban, N 825 | 3.55 | 3.93 | ~3.3% |
+| 21 | scattered, K = 35 | 3.47 | 3.73 | ~2.4% |
+| 19 | grouped, N 808 | 3.67 | 3.91 | ~2.1% |
+| 24 | = t24 | 3.68 | 3.90 marciprim | ~1.9% (211.8M vs 215.9M) |
+| 20 | urban, many windows | 3.40 | 3.57 | ~1.6% |
+| 18 | = t18 (K = 22) | 3.82 | 3.99 ' OR TRUE | ~1.5% (70.36M ≈ G vs 71.39M) |
+| 11, 14, 16 | scattered / grouped | | | 1–1.5% |
 
-| Test | `SLOW=1` | `SLOW=4` |
-|------|------:|------:|
-| t06 | 34.38M | 34.45M |
-| t12 | 25.50M | 25.66M |
-| t18 | 72.64M | 73.50M |
-| t24 | 215.28M | 221.82M |
+Best of the field on every test ≈ 95.4; the leader is 1.7 points (~2% cost on tests 11–25) ahead of us.
+Readings: **t18 is a search gap** (10× our compute gains ≤ 0.7%, 025, the leader is 1.5% better in 10 s);
+**t24 is an efficiency gap of ~3×** (our 10× would be −4.2%, the leader is at −1.9%); **urban types (17, 20,
+22) are our weakest relative to the field**, with one team 5% ahead of everyone on 22. Using these numbers to
+choose *which type to study* is diagnosis; parameters are still chosen by local seed means (7.1).
 
-**Timing experiment (user's decision):** `671e2b9` = `467577c` (015) with the search ending at 10.0 s: judge 90.56,
-no time-out, judge times 9.943–9.995 s (most 9.988–9.995 s: only 5–12 ms margin). Not kept: the user chose the 9.95 s
-version, restored as `9aad334` (= `467577c`) and resubmitted: judge **91.62**, times 9.937–9.944 s. This is the
-current last submission (used for qualification).
-Judge (preliminary) scores: **92.15** (`2b6bb46`, idea 022), 91.62 (`9aad334`, `results/judge/9aad334.txt`), 91.01 (`6ae65d1`, 2026-11-20, `results/judge/6ae65d1.txt`), 90.68 (`b2739b7`, 2026-11-20 17:20, `results/judge/b2739b7.txt`); earlier 007
-89.16, 006 88.16, 005 82.64, 003 80.40, 002 41.23, 001 3.91.
-
-Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Balázs 93.79, 2. Brandschott 92.81,
-3. Lazy Ducks 92.06, **4. us 89.16**, 5. ' OR TRUE 88.11, 6. Ship Happens 84.82.
+Local logged run of `2b6bb46` (seed 12345) for reference: t04 2,536,421.96 / t06 34,284,383 / t12 25,254,925 /
+t18 71,304,621 / t24 213,119,912.
 
 ## 7. Ideas index
 
@@ -365,27 +402,30 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 
 Status values: proposed / in progress / worked / partial / failed.
 
-**Where the points are (judge `2b6bb46`, 92.15):** points lost per group of 5 tests: 1–5 0.75, 6–10 1.35,
-11–15 1.18, 16–20 1.90, 21–25 2.66. The small tests are at their optimum (t04 provably ~1% above G). t12
-converges to 25.2–25.7M from every start (025, 033): G is probably unreachable there. The big tests (11–25) are
-compute-bound: half the compute costs 3.0 points (030), 10× compute gives −2 to −4.5% cost (025). The winner
-(1st, 94.12) is ~2 points ahead: about −2% average cost on tests 11–25.
+**Where the points are (2026-11-21, see the gap map in 6):** tests 1–5, 9, 10, 12, 13 are identical for the
+whole field (converged; t04 provably ~1% above G, t12 converges to 25.2–25.7M from every start, 025/033, and
+every team is at ~3.6 there). The points are on tests 11–25 and a little on 6–7. Not all of it is compute:
+t18 reaches ≈ G for other teams although 10× our compute gains ≤ 0.7% (a search gap); on t24 the leader
+matches our ~3× compute (an efficiency gap); the urban types (17, 20, 22) are our weakest. Half the compute
+costs 3.0 points (030), but 2× only gives ≈ +1 to +1.5 (025): exact 5% speedups are worth ~0.1 point each
+(042–054 show the diminishing returns).
 
 **Dead directions (do not retry without new evidence):** parallel threads (030: one core), soft constraints
 (027/029), crossover (028), set partitioning over the pool (032), route-count starts (033), merging identical
 days (no two days share an active set on any test), micro-optimising `bestInsertImpl` (031: ~4 ns per slot,
 throughput-bound), transposed matrix (031), granular insertion (012), regret (013), adaptive ruin weights (024),
-day/time-window relatedness (018/019), larger ruins (008).
+day/time-window relatedness (018/019), larger ruins (008), smaller/skewed ruins (049), more recreate orders
+(048), fewer candidate routes (034), repeated or retimed fleet minimisation (051/053), stamped slot cache (054).
 
-**Next candidates** (target: more iterations per second on tests 11–25, i.e. less work per iteration):
-1. (034 failed: fewer candidate routes give no iterations.)
-2. Cheaper removal: `rebuild` + `simulateDays` of every touched route after the ruin and the full route
-   copies of `touch()` (memmove/malloc) are ~20% of the time (031 profile). An incremental removal (like the
-   incremental insertion of 014) and an undo log instead of route copies.
-3. Ruin size distribution: today uniform 1..40. With compute as the lever, smaller ruins are cheaper per
-   iteration; re-test the cap (007/008 were measured on slower code) together with 034.
-4. Pruning across routes: pass the best delta found so far as the bound (already done) but order the candidate
-   routes by a cheap lower bound first, so that more routes are cut by `sumLB` before any slot is evaluated.
+**Next candidates** (bigger bets, time-boxed, aimed at the gap map; the small-speedup stream is exhausted):
+1. **t18 search gap** (local, real G, other teams ≈ G): long offline runs (many seeds, 10–100× compute, warm
+   restarts) to find our best reachable t18 solution and compare its structure (routes used of K = 22,
+   τ, waiting, lateness, D/Dfree per car-day) with the cost at G. Goal: name the move or structure we miss.
+2. **Urban types (g17, g20, g22)**: where the cost goes (fees / km / lateness / waiting, duration- and
+   window-bound car-days), and why one team is 5% ahead on many windows + fixed τ (test 22).
+3. **Core-loop redesign for ~2–3× on big instances** (t24 efficiency gap), not 5% micro-speedups.
+4. **Fixed-work benchmark mode** (see 5.7) so that screening can use all cores, or a rented many-core machine
+   (needs the user's decision).
 
 ## 8. What worked / what did not
 
@@ -417,7 +457,7 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (006) The SA start temperature must be of the order of route-day fees: 6 · cost/N (was 0.002 · cost/N,
   a near-pure descent). Broad optimum (3–10), gains on every test (t24 −5%, t18 −4%), smaller seed spread.
   Sweeps on time-bounded runs need ≥ 5 seeds.
-- (007) Ruin size 20 → 40 helps every test despite −40% iterations; 10 is worse. Not yet bracketed above.
+- (007) Ruin size 20 → 40 helps every test despite −40% iterations; 10 is worse. (Bracketed later: 40–140 is a plateau, 008; smaller or skewed ruins worse, 049.)
 - (007) A run killed at 10.02 s on t00 was macOS launch overhead of a freshly built binary (first run
   +0.2–1.5 s, before the solver's clock starts), not the solver; the judge (Linux) is not affected. When a
   first run of `run_all.sh` fails on time only, rerun that test before suspecting the code.
@@ -426,7 +466,9 @@ _(Short, cumulative lessons; details live in the idea files.)_
   So this is very likely the optimum, and G = 2,510,000 is about 1% below it (score 0.969 at best). All local G
   values are round numbers with 3 significant digits (2.51M, 33.6M, 24.4M, 70.3M, 210M), so G seems to be a
   rounded target, not a solution's cost. 100 points is out of reach; the realistic goal is the high 90s,
-  i.e. G/X ≈ 0.99 everywhere. Weakest local test: t12 (K = 11, mostly urban), G/X 0.954.
+  i.e. G/X ≈ 0.99 everywhere. Weakest local test: t12 (K = 11, mostly urban), G/X 0.954. (2026-11-21
+  leaderboard: other teams score 4.00 on tests 13–15 and 3.99 on 18 (= t18), so G is reachable there; t12 is
+  ~3.6 for every team.)
 - (008) Ruin caps 40–140 are a plateau. Winner's curse: the best of several configs on the same seeds looks
   ~0.05 better than it is; confirm winners on fresh seeds (6–10) and apply the 0.03 rule there.
 - (judge, 007 submission, `results/judge/8866171.txt`) Per-test G/X on the 25 preliminary tests: the small and
@@ -434,7 +476,8 @@ _(Short, cumulative lessons; details live in the idea files.)_
   ones (mostly 11–24) score only 0.71–0.87. Judge test 24 (= local t24) cost 225.0M on the judge vs
   213.9–221.9M in every local run of the same code → the judge machine is probably slower, and the big,
   iteration-bound tests suffer most. Speed on large N is now the biggest lever (not tuning by judge results:
-  this is a diagnosis of the size category, see rule 7.1).
+  this is a diagnosis of the size category, see rule 7.1). **(Superseded: the judge is not slower, see 5 and
+  the `b2739b7` entry below; the 225.0M was a bad draw.)**
 - (009) Removing big routes whole helps only t18 and costs t24 iterations; failed on fresh seeds.
 - (010) Exact speedups are verified with `FIXED_ITERS` (identical costs) and `CHECK_*` builds. The fixed
   per-day lower bound gives t24 ×1.2–1.56 iterations; rebuild + day simulations are now ~30% of the time.
@@ -442,7 +485,7 @@ _(Short, cumulative lessons; details live in the idea files.)_
   now alternate.
 - (011) A shorter construction phase (+10% iterations) is not measurable on 10 seeds. Selection runs on 5
   seeds produced false winners three times (008, 009, 011): use them only for screening.
-- (012) **The judge runs our big tests at ~1/4 of local speed.** Scaling `elapsed()` by 3–5 gives the judge's
+- (012) **(Superseded 2026-11-20, `44162ac`: the judge is not slower; `SLOW` is removed.)** ~~The judge runs our big tests at ~1/4 of local speed.~~ Scaling `elapsed()` by 3–5 gives the judge's
   t24 cost (225M vs 214–217M at full speed); t24 cost per halving of the time ≈ +2–2.5%. t06/t12/t18 cost
   the same on the judge (not iteration-bound). This, not the instance types, explains the judge's 0.71–0.87
   on tests 11–25. Local full-speed runs hide speed effects: evaluate at `SLOW=4` as well.
@@ -457,8 +500,8 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (after 013) Intra-route 2-opt/or-opt (1–3 blocks) on final solutions gains only 0.002–0.018%: the order
   within a route is already optimal; the gaps are in the assignment of customers to routes and in speed.
 - (judge, `b2739b7`) The judge's speed varies between submissions: same code and seed, local vs judge t24
-  211.3M vs 210.7M this time (007: 213.9M vs 225.0M). `SLOW=4` is the pessimistic case, not a constant;
-  evaluate at both speeds. Single judge results on big tests vary by ±3–6% (chaotic trajectories): never read
+  211.3M vs 210.7M this time (007: 213.9M vs 225.0M). (Later: the judge is not slower at all, `SLOW` removed;
+  evaluate at full speed.) Single judge results on big tests vary by ±3–6% (chaotic trajectories): never read
   per-test judge changes as effects of an idea.
 - (016) Local solutions (structure analysis): t12 (K = 11) uses only 7 routes and t18 (K = 22) only 13, every
   route runs every day at 1.5–3× the free allowance; mean waiting 2.7–3.4 h per car-day; 15% of t18's
