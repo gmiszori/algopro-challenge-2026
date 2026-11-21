@@ -483,6 +483,8 @@ t18 71,304,621 / t24 213,119,912.
 | 102 | [Chained fleet minimisation, grouped](ideas/102_iteration_of_093_chained_fleet_min_grouped.md) | failed | `FM_CHAIN_END` 0.6/0.8: +0.01 to +0.09% on the suite and on six new grouped instances |
 | 103 | [Granular positions, time-window neighbours](ideas/103_iteration_of_012_tw_granular_positions.md) | failed | Model −0.26% (×1.1–2 iterations) but judge speedup only ×1.05: neutral at true speed; judge 92.95. Fixed-work overstates skip-type speedups |
 | 104 | [Packed per-slot record](ideas/104_iteration_of_099_packed_slot_record.md) | failed | Decision-identical; judge probe ×1.065 time (slower on 19 of 20 tests) |
+| 105 | [Reset to best late](ideas/105_iteration_of_093_reset_to_best.md) | failed | −0.03% (t −1.2 / −1.4), neutral |
+| 106 | [Run-skipping propagation](ideas/106_iteration_of_098_run_skipping_propagation.md) | failed | Decision-identical; propagation steps only −3%, time +25–45% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
