@@ -786,8 +786,8 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nul
 static int insSlot[64];
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
-    static vector<int> cnt, off;
-    static vector<long long> slotTau, fastPen;
+    static vector<int> cur, off;  // idea 099: cur[k] = slot-cache index of c's k-th day at the current position
+    static vector<long long> slotTau, fastPen, slotEqC;  // idea 099: slotEqC caches slotEq per slot
     static vector<double> fastExtra;
     static vector<double> slotCost, fastCost;
     static vector<char> fastState;  // 0 unknown, else the fastSlot result
@@ -796,11 +796,16 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     const vector<int> &cd = daysOf[c];
     const int nd = (int)cd.size();
     WORK(W_CALL, 1);
-    cnt.assign(Q, 0);
     off.resize(nd + 1);
     off[0] = 0;
     for (int k = 0; k < nd; k++) off[k + 1] = off[k] + dayLen(r, cd[k]) + 1;
-    slotTau.assign(off[nd], -1);
+    static int kOf[64];  // idea 099: index in cd of each day of c
+    cur.resize(nd);
+    for (int k = 0; k < nd; k++) {
+        kOf[cd[k]] = k;
+        cur[k] = off[k];
+    }
+    bool slotTauSet = false;  // idea 099: slotTau is reset only when the slow path is first needed
     slotCost.resize(off[nd]);
     fastState.assign(off[nd], 0);
     fastCost.resize(off[nd]);
@@ -846,10 +851,10 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     const uint64_t maskC = activeMask[c];
     for (int p = 0; p <= m; p++) {
         if (p > 0) {
-            // only c's days are read from cnt: count the days the previous customer shares with c (idea 031)
+            // only c's days change: advance the slots of the days the previous customer shares with c (idea 031)
             uint64_t sh = activeMask[r.seq[p - 1]] & maskC;
             if (sh == 0) continue;  // same day sequences as position p - 1
-            for (; sh; sh &= sh - 1) cnt[__builtin_ctzll(sh)]++;
+            for (; sh; sh &= sh - 1) cur[kOf[__builtin_ctzll(sh)]]++;
         }
         double lim = min(bound, best);
         const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
@@ -858,12 +863,12 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
             double total = restCur, run = sumLB;
             bool fastOk = true, pruned = false, infeasible = false;
             for (int k = 0; k < nd; k++) {
-                int idx = off[k] + cnt[cd[k]];
+                int idx = cur[k];
                 WORK(W_POS, 1);
-                if (fastState[idx] == 0) fastState[idx] = (char)fastSlot(r, cd[k], cnt[cd[k]], c, fastCost[idx], fastPen[idx], fastExtra[idx]);
+                if (fastState[idx] == 0) fastState[idx] = (char)fastSlot(r, cd[k], idx - off[k], c, fastCost[idx], fastPen[idx], fastExtra[idx]);
                 if (fastState[idx] == FAST_INFEASIBLE) {
 #ifdef CHECK_FAST
-                    build(k, cnt[cd[k]]);
+                    build(k, cur[k] - off[k]);
                     long long Eq;
                     if (dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq)) {
                         fprintf(stderr, "CHECK_FAST: infeasible claimed for a feasible slot\n");
@@ -887,7 +892,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
 #ifdef CHECK_FAST
                 double slow = restCur;
                 for (int k = 0; k < nd; k++) {
-                    build(k, cnt[cd[k]]);
+                    build(k, cur[k] - off[k]);
                     long long Eq;
                     if (!dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq) || tauLow(Eq) > r.tau) abort();
                     slow += dayCost(r.tau, tmp.data(), (int)tmp.size(), cd[k]);
@@ -899,22 +904,28 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
 #endif
                 double delta = total - r.total;
                 if (LAM_F > 0)
-                    for (int k = 0; k < nd; k++) delta += fastExtra[off[k] + cnt[cd[k]]];
+                    for (int k = 0; k < nd; k++) delta += fastExtra[cur[k]];
                 if (delta < best) {
                     best = delta;
                     bestP = p;
-                    for (int k = 0; k < nd; k++) insSlot[k] = cnt[cd[k]];
+                    for (int k = 0; k < nd; k++) insSlot[k] = cur[k] - off[k];
                 }
                 continue;
             }
         }
         // slow path (the duration limit forces a later tau). The fast path above has evaluated every day of c at
         // this position (none infeasible), so the new tau follows from the days' return-time constants.
+        if (!slotTauSet) {
+            slotTau.assign(off[nd], -1);
+            slotEqC.assign(off[nd], NEG);
+            slotTauSet = true;
+        }
         long long tau = tauRest;
         for (int k = 0; k < nd; k++) {
-            long long Eq = slotEq(r, cd[k], cnt[cd[k]], c);
+            long long &Eq = slotEqC[cur[k]];
+            if (Eq == NEG) Eq = slotEq(r, cd[k], cur[k] - off[k], c);
 #ifdef CHECK_FAST
-            build(k, cnt[cd[k]]);
+            build(k, cur[k] - off[k]);
             long long refEq;
             if (!dayPass1(tmp.data(), (int)tmp.size(), cd[k], refEq) || refEq != Eq) {
                 fprintf(stderr, "CHECK_FAST: slotEq %lld, pass 1 %lld\n", Eq, refEq);
@@ -952,13 +963,13 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
         double total = rest, run = sumLB + (rest - restCur);
         bool pruned = false;
         for (int k = 0; k < nd; k++) {
-            int idx = off[k] + cnt[cd[k]];
+            int idx = cur[k];
             WORK(W_POS, 1);
             if (slotTau[idx] != tau) {
-                slotCost[idx] = laterSlotCost(r, cd[k], cnt[cd[k]], c, tau, fastCost[idx], fastPen[idx]);
+                slotCost[idx] = laterSlotCost(r, cd[k], idx - off[k], c, tau, fastCost[idx], fastPen[idx]);
                 slotTau[idx] = tau;
 #ifdef CHECK_FAST
-                build(k, cnt[cd[k]]);
+                build(k, cur[k] - off[k]);
                 double ref = dayCost(tau, tmp.data(), (int)tmp.size(), cd[k]);
                 if (fabs(ref - slotCost[idx]) > 1e-9 * max(1.0, fabs(ref))) {
                     fprintf(stderr, "CHECK_FAST: later-tau cost %.6f, simulated %.6f\n", slotCost[idx], ref);
@@ -978,7 +989,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
         if (delta < best) {
             best = delta;
             bestP = p;
-            for (int k = 0; k < nd; k++) insSlot[k] = cnt[cd[k]];
+            for (int k = 0; k < nd; k++) insSlot[k] = cur[k] - off[k];
         }
     }
     return best;
