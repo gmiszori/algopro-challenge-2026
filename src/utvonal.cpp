@@ -1,4 +1,3 @@
-#pragma GCC optimize("O3,unroll-loops")  // idea 082: judge speed probe (reverted after the submission)
 // AlgoPro Challenge 2026 - utvonal (route planning).
 // Single-file submission: reads the instance from stdin, writes the routes to stdout.
 // Build (judge): g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm
@@ -12,7 +11,6 @@ using namespace std;
 #define WORK_W_DEFAULT 1, 1, 1, 1, 1, 1
 #endif
 static const auto START = chrono::steady_clock::now();
-#define FIXED_ITERS 8000  // idea 082: judge speed probe (reverted after the submission)
 #ifdef EVAL
 #define WORK(i, n) ((void)0)
 static double elapsed() { return chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
