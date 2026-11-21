@@ -31,8 +31,14 @@ static double workDone() {
     for (int i = 0; i < W_N; i++) w += workW[i] * (double)workCnt[i];
     return w;
 }
+static double phA = 0, phB = 0, phF = 1;  // diagnostic: the virtual clock runs phF times slower in [phA, phB]
 static double elapsed() {
-    if (fwRate > 0) return fwT0 + workDone() / fwRate;
+    if (fwRate > 0) {
+        double v = fwT0 + workDone() / fwRate;
+        if (phF == 1 || v <= phA) return v;
+        double span = (phB - phA) * phF;
+        return v <= phA + span ? phA + (v - phA) / phF : v - span + (phB - phA);
+    }
     return chrono::duration<double>(chrono::steady_clock::now() - START).count();
 }
 static void initFixedWork() {
@@ -41,6 +47,7 @@ static void initFixedWork() {
                &workW[5]);
     if (getenv("WORK_RATE")) fwRate = atof(getenv("WORK_RATE"));
     if (getenv("WORK_T0")) fwT0 = atof(getenv("WORK_T0"));
+    if (getenv("PH_F")) phA = atof(getenv("PH_A")), phB = atof(getenv("PH_B")), phF = atof(getenv("PH_F"));
 }
 #endif
 static const double SEARCH_END = 10.0;  // the search stops here; the judge limit is 10 s (user's decision, 2026-11-21)
@@ -517,6 +524,11 @@ static double singletonExtra(int c) {
     return (double)daysOf[c].size() * ((d <= Dfree[t] ? LAM_F : 0.0) * (double)(TT(0, c) + V + TT(c, 0)));
 }
 
+#ifndef APPROX_END
+#define APPROX_END 0.0  // idea 083: until this fraction of the search, fastSlot ignores the lateness change after c
+#endif
+static bool approxLate = false;
+
 // Result of fastSlot.
 enum { FAST_OK = 1, FAST_LATER_TAU = 2, FAST_INFEASIBLE = 3 };
 
@@ -541,6 +553,15 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     if (tm < A[c]) tm = A[c];
     long long dpen = tm > B[c] ? (long long)W[c] * (tm - B[c]) : 0;
     long long arr = tm + V + TT(c, next);
+    if (approxLate) {  // idea 083: no lateness change after c; the return time from the time map (exact)
+        long long ret = max(arr + r.sufA[b + k], r.sufB[b + k]);
+        long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
+        int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
+        pen = r.dpen[q] + dpen;
+        cost = (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)pen;
+        extra = d <= Dfree[kk] ? LAM_F * (double)addT : 0.0;
+        return ret - r.tau > M ? FAST_LATER_TAU : FAST_OK;
+    }
     // propagate the delay until a service start is unchanged
     int j = k;
     for (; j < L; j++) {
@@ -1392,6 +1413,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
             temp = temp0 * pow(tempEnd / temp0, frac);
+            approxLate = frac < APPROX_END;
 #ifndef EVAL
             {
                 static int nextTrace = 1;
