@@ -1137,6 +1137,12 @@ static int seedCustomer() {
 #ifndef R_RND
 #define R_RND 0.75
 #endif
+#ifndef STR_ROUTES
+#define STR_ROUTES 3  // the string ruin cuts strings from up to this many routes
+#endif
+#ifndef REL_P
+#define REL_P 0.7  // the related ruin takes each neighbour of the seed with this probability
+#endif
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
     int k = 1 + irand(min(N, RUIN_MAX));
@@ -1152,14 +1158,14 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
         take(s);
         for (int j : nbr[s]) {
             if ((int)removed.size() >= k) break;
-            if (urand() < 0.7) take(j);
+            if (urand() < REL_P) take(j);
         }
     } else if (u < R_STR) {  // strings around the seed and its neighbours, in up to 3 routes
         int s = seedCustomer();
         vector<int> rts = {routeOf[s]};
         vector<int> centers = {s};
         for (int j : nbr[s]) {
-            if ((int)rts.size() >= 3) break;
+            if ((int)rts.size() >= STR_ROUTES) break;
             if (find(rts.begin(), rts.end(), routeOf[j]) == rts.end()) {
                 rts.push_back(routeOf[j]);
                 centers.push_back(j);

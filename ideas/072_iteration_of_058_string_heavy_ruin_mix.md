@@ -50,6 +50,9 @@ _Filled in after implementation. This is the only section that may be edited lat
   `sr25` over 20 seeds: pooled −0.54% (t −6.2), worst test t +1.6; g22 −1.7%, g20 −0.8%, g19 −0.85% (seeds
   26–35), g14 −0.7%; g07 +0.24%. No-harm: t04, g01 identical, t06 +0.01%, t12 +0.25% over 25 seeds (t 1.6),
   g11 −0.13% over 15 seeds.
+- **Follow-up screens on top of 072** (seeds 16–25, judge level, vs `sr25`; all neutral): strings in up to
+  2 routes +0.08%, 5 routes +0.11%; related keep probability 0.5 +0.05%; `RUIN_MAX` 60 +0.13%;
+  `TEMP_FACTOR` 12 +0.14%, 27 +0.05%; `CAND_ROUTES` 30 identical (never more than 20 distinct candidate routes).
 - **Verdict:** worked.
 - **Lessons:** random ruins are wasted at judge compute; strings carry the search. The optimum is flat
   (strings 0.5–0.75, related 0–0.25, route 0.15–0.25); mixes with very few related ruins hurt single tests.
