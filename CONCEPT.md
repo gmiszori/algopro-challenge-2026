@@ -309,19 +309,24 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-**Release candidate: `9af89f4`** (`SLACK_F` 1 (055), `RUIN_CW` 0.8 (058), `BACKUP_LITE` (059), search end 10.0 s),
+**Release candidate: `611f7fb`** (= `9af89f4` + `TEMP_FACTOR` 18 (065) + customer renumbering for matrix locality
+(067)), **judge 93.52** (one draw, best ever; judge times 9.986–9.995 s). 067 gives the judge +7% (t18) to +30%
+(t24) work per second on the big tests at unchanged search quality per unit of work.
+
+Previous candidate `9af89f4` (`SLACK_F` 1 (055), `RUIN_CW` 0.8 (058), `BACKUP_LITE` (059), search end 10.0 s),
 judge 92.41 (one draw). Locally vs `8f09f60` (fixed-work, fresh seeds 16–25): pooled −0.81% (t −5.0), g17 −3.8%,
 g21 −1.2%, g22 −1.1%, no test worse with t ≥ 1; no harm on t04/t06/t12/g01. Same code with 9.95 s (`bf094cc`):
-judge 91.94. **Best judge draw: `184b939`
-92.71** (same search as `40e9b9b` with ~1.4× the compute). Judge draws of one algorithm vary by ±1 point in
+judge 91.94. Previous best judge draw: `184b939`
+92.71 (same search as `40e9b9b` with ~1.4× the compute). Judge draws of one algorithm vary by ±1 point in
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `9af89f4`.** The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `611f7fb` (93.52).** Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-Judge history: 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
+Judge history: **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
+066/067), 92.09 `6eca5ac` (065), 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
 91.94 `bf094cc`, 91.76 `577d9ae` (`SLACK_F` 1), 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
 91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
 5–12 ms margin, not kept), 89.11 `0765f5c` (thread probe 030), 89.16 (007), 88.16 (006), 82.64 (005), 80.40
@@ -429,6 +434,8 @@ t18 71,304,621 / t24 213,119,912.
 | 063 | [Price for opening a route](ideas/063_iteration_of_050_new_route_penalty.md) | failed | g22 / g23 +1 to +3%: the rural parts need their routes |
 | 064 | [No new route during the fleet trial](ideas/064_iteration_of_050_route_cap_during_fleet_trial.md) | failed | Keeps R − 1 routes but km rises as much as fees fall: the bad basin is the grouping, not the route count |
 | 065 | [Judge-level screens; hotter start temperature](ideas/065_iteration_of_057_judge_level_compute_and_temperature.md) | worked | Judge ≈ 0.4× local compute; `TEMP_FACTOR` 6 → 18: −0.82% (t −5.0) at judge level, every test better, worst seeds much better; −0.50% at full compute |
+| 066 | [Judge speed probe](ideas/066_iteration_of_030_judge_speed_probe.md) | worked | Fixed-work build timed on the judge: relative speed 0.71× (N 25) down to 0.44× (t24): the judge is memory-bound on the big tests |
+| 067 | [Renumber customers for matrix locality](ideas/067_iteration_of_066_renumber_for_matrix_locality.md) | worked | Nearest-neighbour relabeling: judge work rate +30% on t24, +7% t18, −22% time on tests 21/23; quality per work neutral (+0.04%, t 0.4); judge 93.52 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -583,3 +590,6 @@ _(Short, cumulative lessons; details live in the idea files.)_
   94.68), the mean to 91.38. The basin (the grouping of customers into routes) is fixed by 20–25% of the search;
   on t24 the bad runs pay 8–10M more fees for 75–115 more car-days. The judge gives ~0.4× the local compute;
   at that level a hotter start (`TEMP_FACTOR` 18) lowers mean and worst seeds on every test.
+- (066, 067) The judge is memory-bound on the big tests (its relative speed falls with the matrix size), so cache
+  locality is worth real compute there even when the M5 shows nothing. Measure it with fixed-work judge probes
+  (deterministic run, same cost as locally, read the time column), never with local timings.
