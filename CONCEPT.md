@@ -331,7 +331,7 @@ judge 91.94. Previous best judge draw: `184b939`
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `132b4d3` (idea 103 speed probe). Release candidate: `db8e15b` (93.63) = the current source.** Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `e39c07b` (idea 104 speed probe). Release candidate: `db8e15b` (93.63) = the current source.** Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
@@ -482,6 +482,7 @@ t18 71,304,621 / t24 213,119,912.
 | 101 | [Forced move: no no-op recreate](ideas/101_iteration_of_100_forced_move_no_op.md) | failed | No-op share 19–46% → 4–6%, but pooled +0.08% / +0.12% |
 | 102 | [Chained fleet minimisation, grouped](ideas/102_iteration_of_093_chained_fleet_min_grouped.md) | failed | `FM_CHAIN_END` 0.6/0.8: +0.01 to +0.09% on the suite and on six new grouped instances |
 | 103 | [Granular positions, time-window neighbours](ideas/103_iteration_of_012_tw_granular_positions.md) | failed | Model −0.26% (×1.1–2 iterations) but judge speedup only ×1.05: neutral at true speed; judge 92.95. Fixed-work overstates skip-type speedups |
+| 104 | [Packed per-slot record](ideas/104_iteration_of_099_packed_slot_record.md) | failed | Decision-identical; judge probe ×1.065 time (slower on 19 of 20 tests) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
