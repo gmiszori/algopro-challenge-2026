@@ -30,6 +30,9 @@ def main():
     ap.add_argument('--model', choices=['v1', 'real'], default='v1',
                     help='real (idea 089): visits, demands and priorities modelled on t06/t12/t18/t24')
     ap.add_argument('--daily', type=float, default=0.25, help='real model, non-rare visits: share of daily customers')
+    ap.add_argument('--villages', type=float, default=0,
+                    help='idea 107: mean rural village size (0 = off); rural customers sit within ~300 m of a village')
+    ap.add_argument('--city-sd', type=float, default=8000, help='idea 107: urban spread sd (m); the cap scales with it (25 km at 8 km)')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('-o', '--output')
     a = ap.parse_args()
@@ -51,8 +54,8 @@ def main():
     def draw(is_urban):
         if is_urban:
             while True:
-                p = rng.normal(0, 8000, 2)
-                if np.hypot(*p) <= 25000:
+                p = rng.normal(0, a.city_sd, 2)
+                if np.hypot(*p) <= 25000 * a.city_sd / 8000:
                     return p
         if a.spread == 'scattered':
             while True:
@@ -72,9 +75,23 @@ def main():
         return 2 * t + V <= M
 
     pos = np.zeros((N + 1, 2))
+    if a.villages > 0:  # idea 107: real tests have rural villages (t24: median nearest neighbour 0.33 km)
+        nv = max(1, int(round((~urban).sum() / a.villages)))
+        vc = []
+        for _ in range(nv):
+            while True:
+                p = draw(False)
+                if feasible(p * 1.02 + 1000):
+                    break
+            vc.append(p)
+        vw = rng.lognormal(0, 1.0, nv)
+        vw /= vw.sum()
     for i in range(N):
         while True:
-            p = draw(urban[i])
+            if a.villages > 0 and not urban[i]:
+                p = vc[int(rng.choice(nv, p=vw))] + rng.normal(0, 300, 2)
+            else:
+                p = draw(urban[i])
             if feasible(p):
                 break
         pos[i + 1] = p
