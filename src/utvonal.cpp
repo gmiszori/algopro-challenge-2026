@@ -339,21 +339,6 @@ struct PS {  // idea 098, see GRoute::ps
     int cw, key, w, pad;
 };
 
-// Idea 104: everything fastSlot reads about slot j of a day, packed into one cache line (the judge is memory
-// bound; the separate arrays cost ~8 lines per slot evaluation). Filled by simulateDay from the arrays below.
-struct alignas(64) FS {
-    int prev, next;      // the stops before and after the slot (0 = depot)
-    int depPrev;         // departure time from prev (tau for slot 0)
-    int stNext;          // service start of next (0 at the end)
-    int preMax;          // max load before the slot
-    int loadPrev;        // load after prev (the departure load for slot 0)
-    int sufMax;          // max load after the slot (FS_NEG at the end)
-    int cwPrev;          // ps[j - 1].cw (0 for slot 0)
-    int cwNext, keyNext, wNext;  // ps[j] (0 at the end)
-    int legT, legD;      // TT(prev, next) and D(prev, next) (0 for an empty day)
-};
-static const int FS_NEG = INT_MIN / 4;
-
 struct GRoute {
     long long tau;
     vector<int> seq;
@@ -370,7 +355,6 @@ struct GRoute {
     // cw + the stop's lateness slack max(0, B - st) (key) and its priority (w). A service-start delay that is x
     // more than cw_{j-1} at stop j delays stop i >= j by max(0, x - cw_i) and costs w_i * max(0, x - key_i).
     vector<PS> ps;
-    vector<FS> fs;  // idea 104, layout of preMax (offS)
 };
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
@@ -457,23 +441,6 @@ static void simulateDay(GRoute &r, int q) {
     r.urban[q] = urban;
     int k = urban ? 1 : 0;
     r.dcost[q] = L == 0 ? 0.0 : (double)S[k] + P[k] * (double)max(0LL, d - Dfree[k]) + (double)pen;
-    FS *fsd = r.fs.data() + b;  // idea 104
-    for (int j = 0; j <= L; j++) {
-        FS &x = fsd[j];
-        x.prev = j == 0 ? 0 : ds[j - 1];
-        x.next = j == L ? 0 : ds[j];
-        x.depPrev = (int)(j == 0 ? r.tau : r.dep[v + j - 1]);
-        x.stNext = j == L ? 0 : (int)r.st[v + j];
-        x.preMax = (int)r.preMax[b + j];
-        x.loadPrev = (int)(j == 0 ? r.load0[q] : r.loadAfter[v + j - 1]);
-        x.sufMax = j == L ? FS_NEG : (int)r.sufMax[b + j];
-        x.cwPrev = j == 0 ? 0 : r.ps[v + j - 1].cw;
-        x.cwNext = j == L ? 0 : r.ps[v + j].cw;
-        x.keyNext = j == L ? 0 : r.ps[v + j].key;
-        x.wNext = j == L ? 0 : r.ps[v + j].w;
-        x.legT = L == 0 ? 0 : TT(x.prev, x.next);
-        x.legD = D(x.prev, x.next);
-    }
 }
 
 // Simulates every day at r.tau and fills dcost, total and the incremental-evaluation arrays. Needs dseq, offV.
@@ -486,7 +453,6 @@ static void simulateDays(GRoute &r) {
     r.loadAfter.resize(r.offV[Q]);
     r.preMax.resize(r.offS[Q]);
     r.sufMax.resize(r.offS[Q]);
-    r.fs.resize(r.offS[Q]);
     r.preA.resize(r.offS[Q]);
     r.preB.resize(r.offS[Q]);
     r.sufA.resize(r.offS[Q]);
@@ -570,18 +536,18 @@ enum { FAST_OK = 1, FAST_LATER_TAU = 2, FAST_INFEASIBLE = 3 };
 // set to the cost at the current tau, a lower bound of the cost at any later tau). pen = the day's lateness
 // cost at the current tau (with c), set together with cost.
 static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long long &pen, double &extra) {
+    const int *ds = day(r, q);
     int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
-    const FS &fsk = r.fs[b + k];  // idea 104
     long long e = E[q][c], f = F[q][c];
     WORK(W_FAST, 1);
-    if (fsk.preMax + e > C) return FAST_INFEASIBLE;
-    if (fsk.loadPrev + f > C) return FAST_INFEASIBLE;
-    if (fsk.sufMax + f > C) return FAST_INFEASIBLE;
-    int prev = fsk.prev;
-    int next = fsk.next;
-    long long addT = TT(prev, c) + V + TT(c, next) - fsk.legT;  // added no-wait duration
+    if (r.preMax[b + k] + e > C) return FAST_INFEASIBLE;
+    if ((k == 0 ? r.load0[q] : r.loadAfter[v + k - 1]) + f > C) return FAST_INFEASIBLE;
+    if (r.sufMax[b + k] + f > C) return FAST_INFEASIBLE;
+    int prev = k == 0 ? 0 : ds[k - 1];
+    int next = k == L ? 0 : ds[k];
+    long long addT = TT(prev, c) + V + TT(c, next) - (L == 0 ? 0 : TT(prev, next));  // added no-wait duration
     if (r.dnw[q] + addT > M) return FAST_INFEASIBLE;
-    long long tm = (long long)fsk.depPrev + TT(prev, c);
+    long long tm = (k == 0 ? r.tau : r.dep[v + k - 1]) + TT(prev, c);
     if (tm < A[c]) tm = A[c];
     long long dpen = tm > B[c] ? (long long)W[c] * (tm - B[c]) : 0;
     long long arr = tm + V + TT(c, next);
@@ -591,23 +557,18 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     if (k == L) {
         ret = arr;
     } else {
-        const long long cwBefore = fsk.cwPrev;
-        const long long da = arr - (fsk.stNext - (fsk.cwNext - cwBefore));  // arrival shift at the old stop k
+        const PS *ps = r.ps.data() + v;
+        const long long cwBefore = k == 0 ? 0 : ps[k - 1].cw;
+        const long long da = arr - (r.st[v + k] - (ps[k].cw - cwBefore));  // arrival shift at the old stop k
         if (da >= 0) {  // idea 098: closed form (needs a delay; without the triangle inequality it can be < 0)
             const long long x = da + cwBefore;
-            if (x > fsk.cwNext) {  // idea 104: stop k from the packed slot, the rest from ps
+            for (; j < L; j++) {
+                if (x <= ps[j].cw) break;
                 WORK(W_PROP, 1);
-                dpen += (long long)fsk.wNext * max(0LL, x - fsk.keyNext);
-                const PS *ps = r.ps.data() + v;
-                for (j = k + 1; j < L; j++) {
-                    if (x <= ps[j].cw) break;
-                    WORK(W_PROP, 1);
-                    dpen += (long long)ps[j].w * max(0LL, x - ps[j].key);
-                }
-                if (j == L) ret += x - ps[L - 1].cw;
+                dpen += (long long)ps[j].w * max(0LL, x - ps[j].key);
             }
+            if (j == L) ret += x - ps[L - 1].cw;
         } else {
-            const int *ds = day(r, q);
             for (; j < L; j++) {
                 int sj = ds[j];
                 long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
@@ -619,7 +580,7 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
             if (j == L) ret = arr;
         }
     }
-    long long d = r.ddist[q] + D(prev, c) + D(c, next) - fsk.legD;
+    long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
     int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
     pen = r.dpen[q] + dpen;
     cost = (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)pen;
