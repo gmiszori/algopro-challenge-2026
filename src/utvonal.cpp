@@ -110,40 +110,8 @@ static vector<vector<int>> E, F;            // E[q][i], F[q][i]
 static vector<uint64_t> activeMask;         // bit q set if customer i has demand on day q
 static vector<vector<int>> daysOf;          // daysOf[i] = days where i is active
 
-// Idea 068: the matrix packed into 5 bytes per entry (d: 24 bits, t: 16 bits) when the values fit, 37.5% less
-// memory than {int d, int t}: the judge is memory-bound on the big tests (066). One unaligned 8-byte load per
-// lookup (the packed array has 8 bytes of padding at the end). `mat` stays the source (fallback: packOk false).
-#ifndef PACK5
-#define PACK5 1
-#endif
-static vector<uint8_t> pk;
-static bool packOk = false;
-static inline uint64_t PK(int i, int j) {
-    uint64_t v;
-    memcpy(&v, pk.data() + 5 * ((size_t)i * n1 + j), 8);
-    return v;
-}
-static inline int D(int i, int j) {
-    if (packOk) return (int)(PK(i, j) & 0xFFFFFF);
-    return mat[(size_t)i * n1 + j].d;
-}
-static inline int TT(int i, int j) {
-    if (packOk) return (int)(PK(i, j) >> 24 & 0xFFFF);
-    return mat[(size_t)i * n1 + j].t;
-}
-
-static void packMatrix() {
-    if (!PACK5) return;
-    for (auto &x : mat)
-        if (x.d < 0 || x.d > 0xFFFFFF || x.t < 0 || x.t > 0xFFFF) return;
-    pk.assign(5 * mat.size() + 8, 0);
-    for (size_t k = 0; k < mat.size(); k++) {
-        uint64_t v = (uint64_t)mat[k].d | (uint64_t)mat[k].t << 24;
-        memcpy(pk.data() + 5 * k, &v, 5);
-    }
-    packOk = true;
-    vector<DT>().swap(mat);
-}
+static inline int D(int i, int j) { return mat[(size_t)i * n1 + j].d; }
+static inline int TT(int i, int j) { return mat[(size_t)i * n1 + j].t; }
 
 // Idea 067: the customers are renumbered internally along a nearest-neighbour tour (from the depot, by d), so that
 // customers that are close in space get close indices. The matrix lookups of a route (prev, c, next are mostly
@@ -226,7 +194,6 @@ static void readInput() {
         }
     }
     renumber();
-    packMatrix();
     for (int i = 1; i <= N; i++)
         for (int q = 0; q < Q; q++)
             if (activeMask[i] >> q & 1) daysOf[i].push_back(q);
