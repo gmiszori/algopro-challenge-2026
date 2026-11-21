@@ -17,3 +17,4 @@ g g20_urban_many          20 980  33 N     0.9 normal    many     frequent
 g g21_mixed_scattered_k   21 1420 38 small 0.5 scattered standard frequent
 g g22_urban_many          22 1350 40 N     0.9 normal    many     frequent
 g g23_rural_rare          23 1430 37 N     0.1 normal    standard rare
+g g25_rural_afternoon     25 1236 38 N     0.1 normal    afternoon frequent
