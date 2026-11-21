@@ -1126,6 +1126,17 @@ static int seedCustomer() {
     return 1 + irand(N);
 }
 
+// Ruin operator mix (cumulative probabilities): related < R_REL <= strings < R_STR <= random < R_RND <= route.
+// Idea 072 (judge-level screen): related 0.20, strings 0.55, random 0, whole route 0.25 (was 0.40/0.25/0.15/0.20).
+#ifndef R_REL
+#define R_REL 0.20
+#endif
+#ifndef R_STR
+#define R_STR 0.75
+#endif
+#ifndef R_RND
+#define R_RND 0.75
+#endif
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
     int k = 1 + irand(min(N, RUIN_MAX));
@@ -1136,14 +1147,14 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
         }
     };
     double u = urand();
-    if (u < 0.40) {  // related: seed + nearest neighbours
+    if (u < R_REL) {  // related: seed + nearest neighbours
         int s = seedCustomer();
         take(s);
         for (int j : nbr[s]) {
             if ((int)removed.size() >= k) break;
             if (urand() < 0.7) take(j);
         }
-    } else if (u < 0.65) {  // strings around the seed and its neighbours, in up to 3 routes
+    } else if (u < R_STR) {  // strings around the seed and its neighbours, in up to 3 routes
         int s = seedCustomer();
         vector<int> rts = {routeOf[s]};
         vector<int> centers = {s};
@@ -1163,7 +1174,7 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
             int start = max(0, min(m - len, pos - irand(len)));
             for (int i = start; i < start + len; i++) take(seq[i]);
         }
-    } else if (u < 0.80) {  // random
+    } else if (u < R_RND) {  // random
         while ((int)removed.size() < k) take(1 + irand(N));
     } else {  // a whole route
         int ri = RUIN_CW > 0 && urand() < RUIN_CW ? costRoute() : irand((int)cur.size());
