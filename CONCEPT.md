@@ -500,6 +500,7 @@ t18 71,304,621 / t24 213,119,912.
 | 119 | [Fleet-min tries](ideas/119_iteration_of_093_fleet_min_tries.md) | failed | Grouped type: best 9 routes vs typical 10; more / earlier / second FM attempts all n.s. |
 | 120 | [Temperature on the grouped type](ideas/120_iteration_of_065_grouped_temperature.md) | failed | `TEMP_FACTOR` 8 / 40, `TEMP_END` 1e-4 n.s. |
 | 121 | [Population search (HGS style)](ideas/121_iteration_of_108_population_search.md) | failed | Narrower seed spread on the grouped type, mean −0.22% n.s.; other types +0.2% (t 2.5): only ~5 children in 10 s |
+| 122 | [HGS feasibility at 10× compute](ideas/122_iteration_of_121_population_at_10x.md) | failed | Population = single search at 10× (+0.05 to +0.18%); single 10× vs 1× −1.8% on the grouped type; rewrite not started |
 
 Status values: proposed / in progress / worked / partial / failed.
 
