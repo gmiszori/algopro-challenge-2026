@@ -35,7 +35,15 @@ drop on some of them, no harm thanks to the rollback.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `7c16d8e` (code kept, `CD_AT` = 0 = off).
+- **Results:** fixed-work screen (057), `CD_AT` = 0.6, `CD_COUNT` = 3, seeds 11–15, paired vs base:
+  g07 −0.09%, g11 −0.22% (t −2.0), g14 −0.36%, g17 +0.19%, g19 +0.06%, g20 −0.09%, g21 +0.08% (t 3.0),
+  g22 +0.14%, g23 0.00%, t18 +0.05%, t24 +0.16%; pooled −0.01% (t −0.2).
+  Debug runs: the repair always empties the pool in 1 iteration, but by forcing the customers into routes that
+  already run on their days at any cost: g22 76.9M → 293.0M right after the kick, g17 40.9M → 48.1M; the
+  trial rollback then keeps it because the SA finds a new best within 1.5 s from there.
+- **Verdict:** failed (neutral).
+- **Lessons:** the pool repair of 050 has no cost guard: "no new car-day" is trivially satisfiable by terrible
+  insertions (a far rural customer as a detour of an urban route), so the kick is just a big random
+  perturbation. A useful version would need a cost-aware acceptance (e.g. accept a car-day removal only if
+  the cost rises less than the saved fee); not pursued.
