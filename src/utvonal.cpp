@@ -1020,7 +1020,7 @@ static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP
 // If openWhenCheaper, a new singleton route is also a candidate (while fewer than K routes exist); otherwise a
 // route is opened only if the customer fits nowhere. Returns false if some customer could not be placed.
 #ifndef PURE_END
-#define PURE_END 0.2  // idea 118: routes stay type-pure (rural or urban only) until this search fraction (0 = off)
+#define PURE_END 0.15  // idea 118: routes stay type-pure (rural or urban only) until this search fraction (0 = off)
 #endif
 static bool purePhase = false;  // idea 118: insertions only into routes of the customer's type
 static bool construct(const vector<int> &order, bool openWhenCheaper, vector<GRoute> &routes) {
