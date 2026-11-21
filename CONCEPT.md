@@ -309,7 +309,10 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-**Release candidate: `c0589e7`** (= `611f7fb` + string-heavy ruin mix (072): related 0.20 / strings 0.55 / random 0 /
+**Release candidate: `a95225a`** (= `c0589e7` + fleet cap during the fleet-minimisation trial (093);
+judge 93.25 (one draw), test 19 G/X 0.970).
+
+Previous candidate `c0589e7` (= `611f7fb` + string-heavy ruin mix (072): related 0.20 / strings 0.55 / random 0 /
 whole route 0.25; judge-level screen −0.54% pooled (t −6.2, 20 seeds), g22 −1.7%; t12 +0.25% (t 1.6)), judge
 92.68 (one draw; 21–23 drew low, 11/17/19 high).
 
@@ -325,11 +328,11 @@ judge 91.94. Previous best judge draw: `184b939`
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `c0589e7` (92.68).** Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `a95225a` (93.25).** Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-Judge history: 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
+Judge history: 93.25 `a95225a` (093), 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
 066/067), 92.09 `6eca5ac` (065), 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
 91.94 `bf094cc`, 91.76 `577d9ae` (`SLACK_F` 1), 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
 91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
@@ -465,6 +468,7 @@ t18 71,304,621 / t24 213,119,912.
 | 090 | [Far-first / tight-window-first insertion orders](ideas/090_iteration_of_089_insertion_order.md) | failed | −0.17% then −0.02% on fresh seeds |
 | 091 | [Route-day concentration bonus](ideas/091_iteration_of_055_route_day_concentration.md) | failed | +0.3% to +8% |
 | 092 | [Per-stop leg cache](ideas/092_iteration_of_067_leg_cache.md) | failed | Judge probe time ratio 0.998 |
+| 093 | [Capped fleet trial](ideas/093_iteration_of_050_capped_fleet_trial.md) | worked | `FM_CAP` 2: the search cannot reopen a route during the trial; −0.09% mean of 4 screens, g19 up to −1.6%; judge 93.25 (test 19 G/X 0.970) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
