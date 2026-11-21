@@ -459,6 +459,12 @@ t18 71,304,621 / t24 213,119,912.
 | 084 | [Late-phase knobs re-screen](ideas/084_iteration_of_072_late_phase_knobs.md) | failed | `TEMP_END`, `RUIN_MAX`, shrinking ruin, `TEMP_FACTOR` per test: all at the optimum |
 | 085 | [Detour tournament ruin seeds](ideas/085_iteration_of_058_detour_tournament_seeds.md) | failed | 20 seeds pooled −0.03%; g23 better, t18 / g14 worse |
 | 086 | [Shortest day first in the pruning pass](ideas/086_iteration_of_070_shortest_day_first_pruning.md) | failed | Decision-identical but +7 to +22% positions evaluated |
+| 087 | [Reuse insertion slots in insertCustomer](ideas/087_iteration_of_059_reuse_insertion_slots.md) | worked | Decision-identical, −1 to −2% time; profile: insertion search ~80% of the run |
+| 088 | [Incremental pruning bound](ideas/088_iteration_of_010_incremental_pruning_bound.md) | failed | Decision-identical, −1 to −4% time, t24 +2.4% |
+| 089 | [Realistic instance model and suite](ideas/089_iteration_of_017_realistic_instance_model.md) | worked (tool) | Real visits = daily customers + random sparse days (not periodic); `gen2/`, `-2` screens; all knobs at the optimum there too |
+| 090 | [Far-first / tight-window-first insertion orders](ideas/090_iteration_of_089_insertion_order.md) | failed | −0.17% then −0.02% on fresh seeds |
+| 091 | [Route-day concentration bonus](ideas/091_iteration_of_055_route_day_concentration.md) | failed | +0.3% to +8% |
+| 092 | [Per-stop leg cache](ideas/092_iteration_of_067_leg_cache.md) | failed | Judge probe time ratio 0.998 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
