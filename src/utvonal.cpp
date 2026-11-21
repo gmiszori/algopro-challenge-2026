@@ -347,7 +347,6 @@ struct GRoute {
     vector<long long> preA, preB, sufA, sufB;
     vector<long long> load0, ddist, dpen, ret, dnw;
     vector<char> urban;
-    vector<DT> leg;  // idea 092: per stop (layout of st) the leg to the next stop of the day (or to the depot)
 };
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
@@ -386,7 +385,6 @@ static void simulateDay(GRoute &r, int q) {
         r.preA[b + j] = pa;
         r.preB[b + j] = pb;
         int c = ds[j];
-        if (j > 0) r.leg[v + j - 1] = mat[(size_t)prev * n1 + c];  // idea 092
         compose(pa, pb, TT(prev, c) + V, A[c] + V);  // travel to c, serve c
         nw += TT(prev, c) + V;
         tm += TT(prev, c);
@@ -401,7 +399,6 @@ static void simulateDay(GRoute &r, int q) {
         pm = max(pm, load);
         prev = c;
     }
-    if (L > 0) r.leg[v + L - 1] = mat[(size_t)prev * n1];  // idea 092: last stop -> depot
     r.preMax[b + L] = pm;
     r.preA[b + L] = pa;
     r.preB[b + L] = pb;
@@ -441,7 +438,6 @@ static void simulateDays(GRoute &r) {
     r.st.resize(r.offV[Q]);
     r.dep.resize(r.offV[Q]);
     r.loadAfter.resize(r.offV[Q]);
-    r.leg.resize(r.offV[Q]);
     r.preMax.resize(r.offS[Q]);
     r.sufMax.resize(r.offS[Q]);
     r.preA.resize(r.offS[Q]);
@@ -492,13 +488,15 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
     const int *ds = day(r, q);
     int L = dayLen(r, q), v = r.offV[q];
     long long inc = 0, tm = r.tau + delta;
+    int prev = 0;
     for (int j = 0; j < L; j++) {
         int c = ds[j];
-        long long ns = max(tm + (j == 0 ? TT(0, c) : r.leg[v + j - 1].t), (long long)A[c]), os = r.st[v + j];
+        long long ns = max(tm + TT(prev, c), (long long)A[c]), os = r.st[v + j];
         if (ns == os) break;
         WORK(W_PROP, 1);
         inc += (long long)W[c] * (max(0LL, ns - B[c]) - max(0LL, os - B[c]));
         tm = ns + V;
+        prev = c;
     }
     return inc;
 }
@@ -537,9 +535,7 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     if (r.sufMax[b + k] + f > C) return FAST_INFEASIBLE;
     int prev = k == 0 ? 0 : ds[k - 1];
     int next = k == L ? 0 : ds[k];
-    // idea 092: the leg prev -> next from the route's leg array (k == 0: depot -> first stop from row 0)
-    const DT pn = L == 0 ? DT{0, 0} : (k == 0 ? mat[next] : r.leg[v + k - 1]);
-    long long addT = TT(prev, c) + V + TT(c, next) - pn.t;  // added no-wait duration
+    long long addT = TT(prev, c) + V + TT(c, next) - (L == 0 ? 0 : TT(prev, next));  // added no-wait duration
     if (r.dnw[q] + addT > M) return FAST_INFEASIBLE;
     long long tm = (k == 0 ? r.tau : r.dep[v + k - 1]) + TT(prev, c);
     if (tm < A[c]) tm = A[c];
@@ -553,10 +549,10 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
         if (ns == os) break;
         WORK(W_PROP, 1);
         dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
-        arr = ns + V + r.leg[v + j].t;
+        arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
     }
     long long ret = j == L ? arr : r.ret[q];
-    long long d = r.ddist[q] + D(prev, c) + D(c, next) - pn.d;
+    long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
     int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
     pen = r.dpen[q] + dpen;
     cost = (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)pen;
@@ -592,9 +588,10 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
     long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
     int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
     long long dpen = 0, tm = tau2;  // lateness change of the stops before the slot; departure from the last one
+    int u = 0;
     for (int j = 0; j < k; j++) {
         int sj = ds[j];
-        long long ns = max(tm + (j == 0 ? TT(0, sj) : r.leg[v + j - 1].t), (long long)A[sj]), os = r.st[v + j];
+        long long ns = max(tm + TT(u, sj), (long long)A[sj]), os = r.st[v + j];
         if (ns == os) {  // from here on the schedule with c at r.tau
             if (dpen == 0) return fastCost;
             return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(fastPen + dpen);
@@ -602,6 +599,7 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
         WORK(W_PROP, 1);
         dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
         tm = ns + V;
+        u = sj;
     }
     // c, then the stops from the slot on, compared with the schedule at r.tau without c
     tm = max(tm + TT(prev, c), (long long)A[c]);
@@ -613,7 +611,7 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
         if (ns == os) break;
         WORK(W_PROP, 1);
         dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
-        arr = ns + V + r.leg[v + j].t;
+        arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
     }
     return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(r.dpen[q] + dpen);
 }
@@ -634,7 +632,6 @@ static void checkRebuild(const GRoute &r) {
         int L = r.lenV[q], v = r.offV[q], w = ref.offV[q], b = r.offS[q], bw = ref.offS[q];
         for (int j = 0; same && j < L; j++)
             same = r.dseq[v + j] == ref.dseq[w + j] && r.st[v + j] == ref.st[w + j] &&
-                   r.leg[v + j].d == ref.leg[w + j].d && r.leg[v + j].t == ref.leg[w + j].t &&
                    r.dep[v + j] == ref.dep[w + j] && r.loadAfter[v + j] == ref.loadAfter[w + j];
         for (int j = 0; same && j <= L; j++)
             same = r.preMax[b + j] == ref.preMax[bw + j] && r.sufMax[b + j] == ref.sufMax[bw + j] &&
