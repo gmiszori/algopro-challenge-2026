@@ -30,11 +30,20 @@ probability (`RC_ORDERS=4`).
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `71c924e` (macro, default decision-identical: `same.sh` 18/18), reverted afterwards.
+- **Results:** screen seeds 601–605, full speed, paired vs the default (change of the cost, mean ± se, t,
+  iteration ratio):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Test | Change | t | Iterations |
+|------|------:|------:|------:|
+| g19_mixed_grouped | -1.05 ± 0.74% | -1.4 | ×1.02 |
+| g20_urban_many | +0.62 ± 0.60% | +1.0 | ×1.01 |
+| g22_urban_many | +1.49 ± 0.49% | +3.0 | ×0.85 |
+| g23_rural_rare | +1.02 ± 1.34% | +0.8 | ×0.96 |
+| t18_budapest | +0.26 ± 0.48% | +0.5 | ×1.00 |
+| t24_kecskemet | +0.83 ± 0.66% | +1.3 | ×0.99 |
+| pooled | +0.53 ± 0.32% | +1.6 |  |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Verdict:** failed (stopped for harm after the 5-seed screen: g22 +1.5%, t = +3.0).
+- **Lessons:** the far/close orders are worse than random / most-days-first on the urban many-window type and cost 15% of
+  the iterations there (far-first insertions build longer routes first). The two existing orders stay.

@@ -910,12 +910,6 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
 #endif
-#ifndef RUIN_POW
-#define RUIN_POW 1.0  // ruin size = 1 + floor(min(N, RUIN_MAX) * u^RUIN_POW): 1 = uniform (idea 049)
-#endif
-#ifndef RC_ORDERS
-#define RC_ORDERS 2  // recreate orders: 2 = random / most days first; 4 = also farthest / closest first (idea 048)
-#endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 
@@ -968,8 +962,7 @@ static int liveRoutes() {
 
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
-    int k = RUIN_POW == 1.0 ? 1 + irand(min(N, RUIN_MAX))
-                            : 1 + min(min(N, RUIN_MAX) - 1, (int)(min(N, RUIN_MAX) * pow(urand(), RUIN_POW)));
+    int k = 1 + irand(min(N, RUIN_MAX));
     auto take = [&](int c) {
         if (!isRem[c] && (int)removed.size() < k) {
             isRem[c] = 1;
@@ -1143,15 +1136,10 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             isRem[c] = 0;
         }
         // recreate
-        int order = RC_ORDERS == 2 ? (urand() < 0.5 ? 0 : 1) : irand(RC_ORDERS);
-        if (order == 0) {  // random order, or the customers with the most active days first
+        if (urand() < 0.5) {  // random order, or the customers with the most active days first
             shuffle(removed.begin(), removed.end(), rng);
-        } else if (order == 1) {
+        } else {
             sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
-        } else if (order == 2) {  // idea 048: farthest from the depot first
-            sort(removed.begin(), removed.end(), [](int x, int y) { return D(0, x) + D(x, 0) > D(0, y) + D(y, 0); });
-        } else {  // idea 048: closest to the depot first
-            sort(removed.begin(), removed.end(), [](int x, int y) { return D(0, x) + D(x, 0) < D(0, y) + D(y, 0); });
         }
         bool ok = true;
         for (int c : removed)

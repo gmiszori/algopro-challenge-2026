@@ -29,11 +29,20 @@ for the large moves. SISR uses small ruins (mean ~10) with very many iterations.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `71c924e` (macro, default decision-identical: `same.sh` 18/18), reverted afterwards.
+- **Results:** screen seeds 601–605, full speed, paired vs the default (change of the cost, mean ± se, t,
+  iteration ratio):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+| Test | Change | t | Iterations |
+|------|------:|------:|------:|
+| g19_mixed_grouped | +0.80 ± 0.63% | +1.3 | ×1.50 |
+| g20_urban_many | +0.59 ± 0.60% | +1.0 | ×1.34 |
+| g22_urban_many | +1.80 ± 0.44% | +4.1 | ×1.36 |
+| g23_rural_rare | +0.44 ± 1.03% | +0.4 | ×1.32 |
+| t18_budapest | -0.17 ± 0.55% | -0.3 | ×1.43 |
+| t24_kecskemet | +0.07 ± 0.83% | +0.1 | ×1.38 |
+| pooled | +0.59 ± 0.29% | +2.0 |  |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Verdict:** failed (stopped for harm after the 5-seed screen: g22 +1.8%, t = +4.1, pooled +0.59%, t = +2.0).
+- **Lessons:** the big ruins are worth more per customer than the small ones: ×1.36 iterations with smaller ruins lose.
+  With 008 (bigger caps: plateau) and 012 (smaller caps lose) the ruin size is settled; do not retry.

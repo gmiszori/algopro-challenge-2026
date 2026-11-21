@@ -350,6 +350,8 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 045 | [Gapped per-day layout](ideas/045_iteration_of_042_gapped_day_layout.md) | worked | Exact; insertions no longer move the other days: t24 −7.7%, t18 −17%, g22 −7.5% time |
 | 046 | [Incremental removal after the ruin](ideas/046_iteration_of_045_incremental_removal.md) | worked | Exact; only the removed customers' days change: t24 −7.1%, t18 −9.8%, g22 −11.9% time |
 | 047 | [Lateness slack (O(1) slot when no lateness changes)](ideas/047_iteration_of_046_lateness_slack.md) | failed | Exact, fires in 31–45% of slot evaluations but −1% time: `fastSlot` is memory-latency bound; τ-change retime also no gain |
+| 048 | [More recreate orders (far / close first)](ideas/048_iteration_of_046_recreate_orders.md) | failed | 5-seed screen: g22 +1.5% (t 3.0), pooled +0.5%; stopped for harm |
+| 049 | [Skewed ruin size (u², same max)](ideas/049_iteration_of_046_skewed_ruin_size.md) | failed | ×1.36 iterations but g22 +1.8% (t 4.1), pooled +0.6% (t 2.0): big ruins are worth their cost |
 
 Status values: proposed / in progress / worked / partial / failed.
 
