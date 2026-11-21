@@ -745,7 +745,7 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nul
 // that insertCustomer does not count them again
 static int insSlot[64];
 #ifndef PF_NBR
-#define PF_NBR 8  // idea 095: neighbours whose positions are evaluated first in the insertion search (0 = off)
+#define PF_NBR 0  // idea 095: neighbours whose positions are evaluated first in the insertion search (0 = off)
 #endif
 #ifndef PF_ND
 #define PF_ND 10  // idea 095: only for customers with at least this many days
