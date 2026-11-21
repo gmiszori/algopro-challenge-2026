@@ -1114,6 +1114,13 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
+#ifndef EXTRA_R
+#define EXTRA_R 1  // idea 114: extra candidate routes from random neighbours NBR .. NBR_C (0 = off)
+#endif
+#ifndef NBR_C
+#define NBR_C 100  // idea 114: the extra candidate routes come from neighbours NBR .. NBR_C
+#endif
+static vector<vector<int>> nbrC;  // idea 114: the NBR_C nearest (the first NBR are nbr)
 
 static void buildNeighbors() {
     nbr.assign(N + 1, {});
@@ -1122,9 +1129,14 @@ static void buildNeighbors() {
         v.clear();
         for (int j = 1; j <= N; j++)
             if (j != i) v.push_back({D(i, j) + D(j, i), j});
-        int L = min(NBR, (int)v.size());
+        int L = min(max(NBR, NBR_C), (int)v.size());
         partial_sort(v.begin(), v.begin() + L, v.end());
-        for (int k = 0; k < L; k++) nbr[i].push_back(v[k].second);
+        for (int k = 0; k < min(NBR, L); k++) nbr[i].push_back(v[k].second);
+        if (NBR_C > NBR) {
+            if ((int)nbrC.size() != N + 1) nbrC.assign(N + 1, {});
+            nbrC[i].clear();
+            for (int k = 0; k < L; k++) nbrC[i].push_back(v[k].second);
+        }
     }
 }
 
@@ -1283,6 +1295,20 @@ static void candRoutes(int c, vector<int> &cand) {
         }
         if ((int)cand.size() >= CAND_ROUTES) break;
     }
+#if EXTRA_R > 0
+    // idea 114: up to EXTRA_R more routes, from random farther neighbours (village customers see few routes)
+    if ((int)nbrC[c].size() > NBR) {
+        int span = (int)nbrC[c].size() - NBR, added = 0;
+        for (int t = 0; t < 2 * EXTRA_R && added < EXTRA_R; t++) {
+            int ri = routeOf[nbrC[c][NBR + irand(span)]];
+            if (ri >= 0 && candMark[ri] != c) {
+                candMark[ri] = c;
+                cand.push_back(ri);
+                added++;
+            }
+        }
+    }
+#endif
 }
 
 // Puts c into a new route nr (the singleton {c}, already rebuilt): an empty slot if there is one, else a new
