@@ -43,7 +43,7 @@ static void initFixedWork() {
     if (getenv("WORK_T0")) fwT0 = atof(getenv("WORK_T0"));
 }
 #endif
-static const double SEARCH_END = 9.95;  // the search stops here; the judge limit is 10 s (user's decision)
+static const double SEARCH_END = 10.0;  // the search stops here; the judge limit is 10 s (user's decision, 2026-11-21)
 
 #ifdef EVAL
 #define DBG(...) ((void)0)
@@ -1436,7 +1436,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if (iter >= FIXED_ITERS) break;
         if ((iter & 15) == 0) temp = temp0 * pow(tempEnd / temp0, (double)iter / FIXED_ITERS);
 #else
-        // the clock is read every iteration so that the search ends close to endTime (9.95 s leaves little room)
+        // the clock is read every iteration so that the search ends close to endTime (10.0 s leaves no room)
         double now = elapsed();
         if (now >= endTime) break;
         if ((iter & 15) == 0) {
