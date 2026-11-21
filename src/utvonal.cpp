@@ -1122,7 +1122,7 @@ static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j
 #endif
 static vector<vector<int>> nbrC;
 #ifndef EXTRA_T
-#define EXTRA_T 1  // idea 117: urban customers try up to this many random routes with a rural-tariff day (0 = off)
+#define EXTRA_T 2  // idea 117: urban customers try up to this many random routes with a rural-tariff day (0 = off)
 #endif  // idea 114: the NBR_C nearest (the first NBR are nbr)
 
 static void buildNeighbors() {
