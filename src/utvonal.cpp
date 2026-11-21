@@ -335,6 +335,10 @@ static vector<Route> singletons() {
 // (flat index offS[q] + j):
 //   (preA, preB)[j]: tau -> departure time from stop j - 1 (j = 0: the identity);
 //   (sufA, sufB)[j]: arrival time at stop j (j = len: at the depot) -> return time to the depot.
+struct PS {  // idea 098, see GRoute::ps
+    int cw, key, w, pad;
+};
+
 struct GRoute {
     long long tau;
     vector<int> seq;
@@ -347,6 +351,10 @@ struct GRoute {
     vector<long long> preA, preB, sufA, sufB;
     vector<long long> load0, ddist, dpen, ret, dnw;
     vector<char> urban;
+    // idea 098: per stop (layout of st) the waiting time summed over the day up to and including the stop (cw),
+    // cw + the stop's lateness slack max(0, B - st) (key) and its priority (w). A service-start delay that is x
+    // more than cw_{j-1} at stop j delays stop i >= j by max(0, x - cw_i) and costs w_i * max(0, x - key_i).
+    vector<PS> ps;
 };
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
@@ -379,7 +387,7 @@ static void simulateDay(GRoute &r, int q) {
     r.load0[q] = load;
     long long pm = load, tm = r.tau, d = 0, pen = 0, nw = 0;
     long long pa = 0, pb = NEG;  // time map tau -> departure from the previous stop
-    int prev = 0;
+    int prev = 0, cw = 0;
     for (int j = 0; j < L; j++) {
         r.preMax[b + j] = pm;
         r.preA[b + j] = pa;
@@ -389,9 +397,13 @@ static void simulateDay(GRoute &r, int q) {
         nw += TT(prev, c) + V;
         tm += TT(prev, c);
         d += D(prev, c);
-        if (tm < A[c]) tm = A[c];
+        if (tm < A[c]) {
+            cw += (int)(A[c] - tm);
+            tm = A[c];
+        }
         if (tm > B[c]) pen += (long long)W[c] * (tm - B[c]);
         r.st[v + j] = tm;
+        r.ps[v + j] = PS{cw, cw + (int)max(0LL, B[c] - tm), W[c], 0};
         tm += V;
         r.dep[v + j] = tm;
         load += F[q][c] - E[q][c];
@@ -436,6 +448,7 @@ static void simulateDays(GRoute &r) {
     r.offS.resize(Q + 1);
     for (int q = 0; q <= Q; q++) r.offS[q] = r.offV[q] + q;  // one slot more than stops per day
     r.st.resize(r.offV[Q]);
+    r.ps.resize(r.offV[Q]);
     r.dep.resize(r.offV[Q]);
     r.loadAfter.resize(r.offV[Q]);
     r.preMax.resize(r.offS[Q]);
@@ -487,16 +500,13 @@ static bool rebuild(GRoute &r) {
 static long long lateIncrease(const GRoute &r, int q, long long delta) {
     const int *ds = day(r, q);
     int L = dayLen(r, q), v = r.offV[q];
-    long long inc = 0, tm = r.tau + delta;
-    int prev = 0;
-    for (int j = 0; j < L; j++) {
-        int c = ds[j];
-        long long ns = max(tm + TT(prev, c), (long long)A[c]), os = r.st[v + j];
-        if (ns == os) break;
+    (void)ds;
+    long long inc = 0;
+    const PS *ps = r.ps.data() + v;
+    for (int j = 0; j < L; j++) {  // idea 098: closed form of the delay propagation
+        if (delta <= ps[j].cw) break;
         WORK(W_PROP, 1);
-        inc += (long long)W[c] * (max(0LL, ns - B[c]) - max(0LL, os - B[c]));
-        tm = ns + V;
-        prev = c;
+        inc += (long long)ps[j].w * max(0LL, delta - ps[j].key);
     }
     return inc;
 }
@@ -543,15 +553,33 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     long long arr = tm + V + TT(c, next);
     // propagate the delay until a service start is unchanged
     int j = k;
-    for (; j < L; j++) {
-        int sj = ds[j];
-        long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
-        if (ns == os) break;
-        WORK(W_PROP, 1);
-        dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
-        arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+    long long ret = r.ret[q];
+    if (k == L) {
+        ret = arr;
+    } else {
+        const PS *ps = r.ps.data() + v;
+        const long long cwBefore = k == 0 ? 0 : ps[k - 1].cw;
+        const long long da = arr - (r.st[v + k] - (ps[k].cw - cwBefore));  // arrival shift at the old stop k
+        if (da >= 0) {  // idea 098: closed form (needs a delay; without the triangle inequality it can be < 0)
+            const long long x = da + cwBefore;
+            for (; j < L; j++) {
+                if (x <= ps[j].cw) break;
+                WORK(W_PROP, 1);
+                dpen += (long long)ps[j].w * max(0LL, x - ps[j].key);
+            }
+            if (j == L) ret += x - ps[L - 1].cw;
+        } else {
+            for (; j < L; j++) {
+                int sj = ds[j];
+                long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
+                if (ns == os) break;
+                WORK(W_PROP, 1);
+                dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
+                arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+            }
+            if (j == L) ret = arr;
+        }
     }
-    long long ret = j == L ? arr : r.ret[q];
     long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
     int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
     pen = r.dpen[q] + dpen;
@@ -605,13 +633,25 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
     tm = max(tm + TT(prev, c), (long long)A[c]);
     if (tm > B[c]) dpen += (long long)W[c] * (tm - B[c]);
     long long arr = tm + V + TT(c, next);
-    for (int j = k; j < L; j++) {
-        int sj = ds[j];
-        long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
-        if (ns == os) break;
-        WORK(W_PROP, 1);
-        dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
-        arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+    const PS *ps = r.ps.data() + v;
+    const long long cwBefore = k == 0 ? 0 : ps[k - 1].cw;
+    const long long da = k == L ? 0 : arr - (r.st[v + k] - (ps[k].cw - cwBefore));
+    if (da >= 0) {  // idea 098: closed form, as in fastSlot
+        const long long x = da + cwBefore;
+        for (int j = k; j < L; j++) {
+            if (x <= ps[j].cw) break;
+            WORK(W_PROP, 1);
+            dpen += (long long)ps[j].w * max(0LL, x - ps[j].key);
+        }
+    } else {
+        for (int j = k; j < L; j++) {
+            int sj = ds[j];
+            long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
+            if (ns == os) break;
+            WORK(W_PROP, 1);
+            dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
+            arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+        }
     }
     return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(r.dpen[q] + dpen);
 }
@@ -632,6 +672,7 @@ static void checkRebuild(const GRoute &r) {
         int L = r.lenV[q], v = r.offV[q], w = ref.offV[q], b = r.offS[q], bw = ref.offS[q];
         for (int j = 0; same && j < L; j++)
             same = r.dseq[v + j] == ref.dseq[w + j] && r.st[v + j] == ref.st[w + j] &&
+                   r.ps[v + j].cw == ref.ps[w + j].cw && r.ps[v + j].key == ref.ps[w + j].key &&
                    r.dep[v + j] == ref.dep[w + j] && r.loadAfter[v + j] == ref.loadAfter[w + j];
         for (int j = 0; same && j <= L; j++)
             same = r.preMax[b + j] == ref.preMax[bw + j] && r.sufMax[b + j] == ref.sufMax[bw + j] &&
