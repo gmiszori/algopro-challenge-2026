@@ -1137,9 +1137,6 @@ static int seedCustomer() {
 #ifndef R_RND
 #define R_RND 0.75
 #endif
-#ifndef CARDAY_P
-#define CARDAY_P 0.0  // idea 077: probability of the light car-day ruin
-#endif
 #ifndef STR_ROUTES
 #define STR_ROUTES 3  // the string ruin cuts strings from up to this many routes
 #endif
@@ -1155,29 +1152,6 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
             removed.push_back(c);
         }
     };
-    if (CARDAY_P > 0 && urand() < CARDAY_P) {  // idea 077: empty a light car-day (tournament of two)
-        int bestR = -1, bestQ = -1, bestL = INT_MAX;
-        for (int t = 0; t < 2; t++) {
-            int ri = irand((int)cur.size());
-            const GRoute &r = cur[ri];
-            if (r.seq.empty()) continue;
-            int run[64], nr = 0;
-            for (int q = 0; q < Q; q++)
-                if (r.lenV[q] > 0) run[nr++] = q;
-            int q = run[irand(nr)];
-            if (r.lenV[q] < bestL) {
-                bestL = r.lenV[q];
-                bestR = ri;
-                bestQ = q;
-            }
-        }
-        if (bestR >= 0) {
-            k = N;
-            for (int c : cur[bestR].seq)
-                if (activeMask[c] >> bestQ & 1) take(c);
-            return;
-        }
-    }
     double u = urand();
     if (u < R_REL) {  // related: seed + nearest neighbours
         int s = seedCustomer();
