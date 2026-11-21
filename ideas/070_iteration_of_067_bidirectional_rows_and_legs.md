@@ -27,7 +27,7 @@ Fewer cache misses per insertion on the judge's big tests.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** `a813566` (judge probe `7ee0e5c`/`94dbf2b`), reverted in `2330d9e`.
+- **Commit:** `a813566` (judge probe `94dbf2b`), reverted in `2330d9e`.
 - **Results:** judge times of the identical fixed-work run vs the 067 probe: 24 3.180 → 3.181 s, 21 2.096 →
   2.196, 22 2.163 → 1.873, 23 1.228 → 1.323; all within the ±7% noise of 069.
 - **Verdict:** failed (neutral).
