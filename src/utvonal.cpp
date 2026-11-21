@@ -113,6 +113,54 @@ static vector<vector<int>> daysOf;          // daysOf[i] = days where i is activ
 static inline int D(int i, int j) { return mat[(size_t)i * n1 + j].d; }
 static inline int TT(int i, int j) { return mat[(size_t)i * n1 + j].t; }
 
+// Idea 067: the customers are renumbered internally along a nearest-neighbour tour (from the depot, by d), so that
+// customers that are close in space get close indices. The matrix lookups of a route (prev, c, next are mostly
+// near each other) then fall near the diagonal and share cache lines: the judge is memory-bound on the big
+// tests (066). The output maps the ids back (origId).
+#ifndef RENUMBER
+#define RENUMBER 1
+#endif
+static vector<int> origId;  // origId[internal id] = input id
+
+static void renumber() {
+    origId.resize(n1);
+    iota(origId.begin(), origId.end(), 0);
+    if (!RENUMBER || N < 3) return;
+    vector<char> used(n1, 0);
+    vector<int> ord = {0};
+    int at = 0;
+    for (int s = 0; s < N; s++) {
+        int best = -1;
+        int bd = INT_MAX;
+        const DT *row = mat.data() + (size_t)at * n1;
+        for (int j = 1; j <= N; j++)
+            if (!used[j] && row[j].d < bd) {
+                bd = row[j].d;
+                best = j;
+            }
+        used[best] = 1;
+        ord.push_back(best);
+        at = best;
+    }
+    vector<DT> m2((size_t)n1 * n1);
+    for (int i = 0; i < n1; i++) {
+        const DT *row = mat.data() + (size_t)ord[i] * n1;
+        DT *dst = m2.data() + (size_t)i * n1;
+        for (int j = 0; j < n1; j++) dst[j] = row[ord[j]];
+    }
+    mat.swap(m2);
+    auto perm = [&](auto &v) {
+        auto w = v;
+        for (int i = 0; i < n1; i++) v[i] = w[ord[i]];
+    };
+    perm(rcat); perm(A); perm(B); perm(W); perm(CX); perm(CY); perm(activeMask);
+    for (int q = 0; q < Q; q++) {
+        perm(E[q]);
+        perm(F[q]);
+    }
+    origId = ord;
+}
+
 static void readInput() {
     readAll();
     N = readInt(); Q = readInt(); K = readInt(); C = readInt(); M = readInt(); V = readInt(); T = readInt();
@@ -145,6 +193,7 @@ static void readInput() {
             if (E[q][i] + F[q][i] > 0) activeMask[i] |= 1ULL << q;
         }
     }
+    renumber();
     for (int i = 1; i <= N; i++)
         for (int q = 0; q < Q; q++)
             if (activeMask[i] >> q & 1) daysOf[i].push_back(q);
@@ -1822,7 +1871,7 @@ int main() {
     string out = to_string(routes.size()) + "\n";
     for (auto &r : routes) {
         out += to_string(r.tau) + " " + to_string(r.seq.size());
-        for (int c : r.seq) out += " " + to_string(c);
+        for (int c : r.seq) out += " " + to_string(origId[c]);
         out += "\n";
     }
     fwrite(out.data(), 1, out.size(), stdout);
