@@ -1019,6 +1019,10 @@ static double bestInsertInRoute(const GRoute &r, int c, double bound, int &bestP
 // Inserts the customers in the given order; each one goes to the cheapest feasible position of any route.
 // If openWhenCheaper, a new singleton route is also a candidate (while fewer than K routes exist); otherwise a
 // route is opened only if the customer fits nowhere. Returns false if some customer could not be placed.
+#ifndef PURE_END
+#define PURE_END 0.2  // idea 118: routes stay type-pure (rural or urban only) until this search fraction (0 = off)
+#endif
+static bool purePhase = false;  // idea 118: insertions only into routes of the customer's type
 static bool construct(const vector<int> &order, bool openWhenCheaper, vector<GRoute> &routes) {
     routes.clear();
     for (int c : order) {
@@ -1028,6 +1032,7 @@ static bool construct(const vector<int> &order, bool openWhenCheaper, vector<GRo
         double bestDelta = INF;
         int bestR = -1, bestP = -1;
         for (int ri = 0; ri < (int)routes.size(); ri++) {
+            if (purePhase && rcat[routes[ri].seq[0]] != rcat[c]) continue;
             int p;
             double delta = bestInsertInRoute(routes[ri], c, bestDelta, p);
             if (delta < bestDelta) {
@@ -1353,6 +1358,7 @@ static bool reinsert(int c) {
     const int nd = (int)daysOf[c].size();
     auto scan = [&](int ri) {
         if (cur[ri].seq.empty()) return;
+        if (purePhase && rcat[cur[ri].seq[0]] != rcat[c]) return;
         int p;
         double delta = bestInsertInRoute(cur[ri], c, bestDelta, p);
         if (delta < bestDelta) {
@@ -1485,6 +1491,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         // deterministic mode for exactness tests: a fixed iteration count, temperature by iteration fraction
         if (iter >= FIXED_ITERS) break;
         if ((iter & 15) == 0) temp = temp0 * pow(tempEnd / temp0, (double)iter / FIXED_ITERS);
+        if (purePhase && iter >= PURE_END * FIXED_ITERS) purePhase = false;
 #else
         // the clock is read every iteration so that the search ends close to endTime (10.0 s leaves no room)
         double now = elapsed();
@@ -1492,6 +1499,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
             temp = temp0 * pow(tempEnd / temp0, frac);
+            if (purePhase && frac >= PURE_END) purePhase = false;  // idea 118
 #ifndef EVAL
             {
                 static int nextTrace = 1;
@@ -1917,6 +1925,7 @@ static vector<Route> solve() {
     vector<GRoute> best;
     double bestCost = INF;
     double lastDur = 0;
+    purePhase = PURE_END > 0 && K >= N;  // idea 118: with a fleet limit the pure routes may not fit
 #if SPLIT_START
     // idea 021: the split starts first, the insertion starts compete with them. Only when the number of routes
     // is limited (idea 022): with K = N the split cuts the tour into too many routes and only costs time.
