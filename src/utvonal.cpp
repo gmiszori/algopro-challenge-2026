@@ -347,6 +347,9 @@ struct GRoute {
     vector<long long> preA, preB, sufA, sufB;
     vector<long long> load0, ddist, dpen, ret, dnw;
     vector<char> urban;
+    // idea 079, per stop: pw = waiting before this stop and all earlier stops of the day (prefix sum), lkey = pw +
+    // the stop's slack to its window end (>= 0), nxs = the next stop of the day with a smaller lkey (len if none)
+    vector<int> pw, lkey, nxs;
 };
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
@@ -365,6 +368,7 @@ static inline void compose(long long &a1, long long &b1, long long a2, long long
 // Simulates day q at r.tau: fills dcost[q], the day's per-day values and its stop and slot entries of the
 // incremental-evaluation arrays (which must already have their size; offV and offS must be set). Does not
 // update total.
+static const long long LKEY_MAX = 1LL << 30;
 static void simulateDay(GRoute &r, int q) {
     const int *ds = day(r, q);
     int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
@@ -377,7 +381,7 @@ static void simulateDay(GRoute &r, int q) {
         urban |= rcat[c] == 1;
     }
     r.load0[q] = load;
-    long long pm = load, tm = r.tau, d = 0, pen = 0, nw = 0;
+    long long pm = load, tm = r.tau, d = 0, pen = 0, nw = 0, pwSum = 0;
     long long pa = 0, pb = NEG;  // time map tau -> departure from the previous stop
     int prev = 0;
     for (int j = 0; j < L; j++) {
@@ -389,9 +393,14 @@ static void simulateDay(GRoute &r, int q) {
         nw += TT(prev, c) + V;
         tm += TT(prev, c);
         d += D(prev, c);
-        if (tm < A[c]) tm = A[c];
+        if (tm < A[c]) {
+            pwSum += A[c] - tm;
+            tm = A[c];
+        }
         if (tm > B[c]) pen += (long long)W[c] * (tm - B[c]);
         r.st[v + j] = tm;
+        r.pw[v + j] = (int)pwSum;
+        r.lkey[v + j] = (int)min(pwSum + max(0LL, (long long)B[c] - tm), (long long)LKEY_MAX);
         tm += V;
         r.dep[v + j] = tm;
         load += F[q][c] - E[q][c];
@@ -407,6 +416,16 @@ static void simulateDay(GRoute &r, int q) {
     long long sa = 0, sb = NEG;  // time map arrival at stop j -> return time
     r.sufA[b + L] = sa;
     r.sufB[b + L] = sb;
+    {  // idea 079: next stop with a smaller lkey (monotonic stack)
+        static vector<int> stk;
+        stk.clear();
+        for (int j = L - 1; j >= 0; j--) {
+            int kj = r.lkey[v + j];
+            while (!stk.empty() && r.lkey[v + stk.back()] >= kj) stk.pop_back();
+            r.nxs[v + j] = stk.empty() ? L : stk.back();
+            stk.push_back(j);
+        }
+    }
     for (int j = L - 1, nxt = 0; j >= 0; j--) {
         sm = max(sm, r.loadAfter[v + j]);
         r.sufMax[b + j] = sm;
@@ -437,6 +456,9 @@ static void simulateDays(GRoute &r) {
     for (int q = 0; q <= Q; q++) r.offS[q] = r.offV[q] + q;  // one slot more than stops per day
     r.st.resize(r.offV[Q]);
     r.dep.resize(r.offV[Q]);
+    r.pw.resize(r.offV[Q]);
+    r.lkey.resize(r.offV[Q]);
+    r.nxs.resize(r.offV[Q]);
     r.loadAfter.resize(r.offV[Q]);
     r.preMax.resize(r.offS[Q]);
     r.sufMax.resize(r.offS[Q]);
@@ -484,7 +506,54 @@ static bool rebuild(GRoute &r) {
 
 // Increase of the lateness cost of day q of route r if it departs at r.tau + delta (delta >= 0) instead of
 // r.tau. The delay is propagated until waiting absorbs it.
+#ifndef LATE_FAST
+#define LATE_FAST 0  // idea 079: lateness change of a delay from prefix sums of waiting (0 = the propagation loop)
+#endif
+// Idea 079. A delay arriving at stop j0 of day q shrinks by each stop's waiting, so stop j (>= j0) starts
+// max(0, X - pw[j]) later, with X = the delay + pw[j0 - 1]; its lateness cost grows by W * max(0, X - lkey[j]).
+// Sum over stops j in [j0, j1) of that increase; stops between j and nxs[j] have lkey >= lkey[j] (skipped
+// when lkey[j] >= X), and once pw[j] >= X the delay is absorbed.
+static inline long long lateSum(const GRoute &r, int q, int j0, int j1, long long X) {
+    const int v = r.offV[q];
+    const int *ds = r.dseq.data() + v, *pw = r.pw.data() + v, *key = r.lkey.data() + v, *nx = r.nxs.data() + v;
+    long long inc = 0;
+    int j = j0;
+    while (j < j1 && pw[j] < X) {
+        WORK(W_PROP, 1);
+        if (key[j] < X) {
+            inc += (long long)W[ds[j]] * (X - key[j]);
+            j++;
+        } else {
+            j = nx[j];
+        }
+    }
+    return inc;
+}
+
+// Lateness change of the stops from slot k on of day q when the arrival at stop k becomes arr (the schedule
+// before: r.st). Exact; a delay goes through lateSum, an earlier arrival (possible without the triangle
+// inequality) through the propagation loop.
+static inline long long suffixLate(const GRoute &r, int q, int k, long long arr) {
+    const int *ds = day(r, q);
+    int L = dayLen(r, q), v = r.offV[q];
+    if (k >= L) return 0;
+    long long os = r.st[v + k];
+    if (LATE_FAST && arr >= os) return lateSum(r, q, k, L, arr - os + r.pw[v + k]);
+    long long dpen = 0;
+    for (int j = k; j < L; j++) {
+        int sj = ds[j];
+        long long ns = max(arr, (long long)A[sj]);
+        os = r.st[v + j];
+        if (ns == os) break;
+        WORK(W_PROP, 1);
+        dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
+        arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+    }
+    return dpen;
+}
+
 static long long lateIncrease(const GRoute &r, int q, long long delta) {
+    if (LATE_FAST) return lateSum(r, q, 0, dayLen(r, q), delta);
     const int *ds = day(r, q);
     int L = dayLen(r, q), v = r.offV[q];
     long long inc = 0, tm = r.tau + delta;
@@ -541,17 +610,23 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     if (tm < A[c]) tm = A[c];
     long long dpen = tm > B[c] ? (long long)W[c] * (tm - B[c]) : 0;
     long long arr = tm + V + TT(c, next);
-    // propagate the delay until a service start is unchanged
-    int j = k;
-    for (; j < L; j++) {
-        int sj = ds[j];
-        long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
-        if (ns == os) break;
-        WORK(W_PROP, 1);
-        dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
-        arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+    long long ret;
+    if (LATE_FAST) {  // idea 079: the delay from prefix sums, the return time from the time map of slot k
+        dpen += suffixLate(r, q, k, arr);
+        ret = max(arr + r.sufA[b + k], r.sufB[b + k]);
+    } else {
+        // propagate the delay until a service start is unchanged
+        int j = k;
+        for (; j < L; j++) {
+            int sj = ds[j];
+            long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
+            if (ns == os) break;
+            WORK(W_PROP, 1);
+            dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
+            arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+        }
+        ret = j == L ? arr : r.ret[q];
     }
-    long long ret = j == L ? arr : r.ret[q];
     long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
     int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
     pen = r.dpen[q] + dpen;
@@ -589,6 +664,20 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
     int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
     long long dpen = 0, tm = tau2;  // lateness change of the stops before the slot; departure from the last one
     int u = 0;
+    if (LATE_FAST) {  // idea 079
+        long long delta = tau2 - r.tau;
+        dpen = lateSum(r, q, 0, k, delta);
+        long long rest = k == 0 ? delta : delta - r.pw[v + k - 1];  // delay left at the slot
+        if (rest <= 0) {
+            if (dpen == 0) return fastCost;
+            return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(fastPen + dpen);
+        }
+        tm = k == 0 ? tau2 : r.dep[v + k - 1] + rest;
+        tm = max(tm + TT(prev, c), (long long)A[c]);
+        if (tm > B[c]) dpen += (long long)W[c] * (tm - B[c]);
+        dpen += suffixLate(r, q, k, tm + V + TT(c, next));
+        return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(r.dpen[q] + dpen);
+    }
     for (int j = 0; j < k; j++) {
         int sj = ds[j];
         long long ns = max(tm + TT(u, sj), (long long)A[sj]), os = r.st[v + j];
@@ -1245,6 +1334,9 @@ static double singletonCost(int c) {
     return memo[c];
 }
 
+#ifndef OPEN_PEN
+#define OPEN_PEN 0.0  // idea 078: opening a route also pays OPEN_PEN x fee x the days of c the route does not run
+#endif
 static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
 static bool reinsert(int c) {
@@ -1265,7 +1357,9 @@ static bool reinsert(int c) {
     for (int ri : cand) scan(ri);
     if (bestR < 0)
         for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri);
-    if (liveRoutes() < routeCap && singletonCost(c) < bestDelta) {
+    if (liveRoutes() < routeCap &&
+        singletonCost(c) + (OPEN_PEN > 0 ? OPEN_PEN * (double)min(S[0], S[1]) * (Q - (int)daysOf[c].size()) : 0.0) <
+            bestDelta) {
         GRoute nr;
         nr.seq = {c};
         rebuild(nr);
@@ -1363,6 +1457,12 @@ static bool fleetMin(double endTime) {
     return false;
 }
 
+#ifndef CAP_SLACK
+#define CAP_SLACK -1  // idea 078: route cap = routes of the best solution + CAP_SLACK (< 0: off, cap K)
+#endif
+#ifndef CAP_SLACK2
+#define CAP_SLACK2 -1  // idea 078: the slack after the fleet-minimisation trial (< 0: CAP_SLACK throughout)
+#endif
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     cur = start;
     routeCap = K;
@@ -1431,6 +1531,11 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         }
 #endif
         iter++;
+        // idea 078: no more routes than the best solution has (+ CAP_SLACK): stops the fleet from inflating
+        {
+            int sl = (CAP_SLACK2 >= 0 && fmDone && !fmTrial) ? CAP_SLACK2 : CAP_SLACK;
+            if (sl >= 0) routeCap = min(K, (int)bestOut.size() + sl);
+        }
         sizeBefore = cur.size();
         isTouched.assign(sizeBefore, 0);
         touchedIdx.clear();
