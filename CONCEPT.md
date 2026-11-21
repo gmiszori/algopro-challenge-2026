@@ -485,6 +485,11 @@ t18 71,304,621 / t24 213,119,912.
 | 104 | [Packed per-slot record](ideas/104_iteration_of_099_packed_slot_record.md) | failed | Decision-identical; judge probe ×1.065 time (slower on 19 of 20 tests) |
 | 105 | [Reset to best late](ideas/105_iteration_of_093_reset_to_best.md) | failed | −0.03% (t −1.2 / −1.4), neutral |
 | 106 | [Run-skipping propagation](ideas/106_iteration_of_098_run_skipping_propagation.md) | failed | Decision-identical; propagation steps only −3%, time +25–45% |
+| 107 | [New-route ruin](ideas/107_iteration_of_093_new_route_ruin.md) | failed | +0.5 to +1.5% on village instances (more routes) |
+| 108 | [Early branches](ideas/108_iteration_of_037_early_branches.md) | failed | Village generator (`--villages`, gen4/v19x): basins fixed in the first ~20%, warm starts keep them; B 2/3 −0.2/−0.3% (n.s.), v193 worse |
+| 109 | [Mixed-route purge](ideas/109_iteration_of_108_mixed_route_purge.md) | failed | +0.4%; cannot leave the bad basin even from a warm start |
+| 110 | [Lateness-heavy construction](ideas/110_iteration_of_108_lateness_heavy_construction.md) | failed | +0.5 / +0.8% |
+| 111 | [Type-pure construction](ideas/111_iteration_of_110_type_pure_start.md) | failed | +0.1 / +0.6% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
