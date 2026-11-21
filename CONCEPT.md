@@ -496,7 +496,9 @@ t18 71,304,621 / t24 213,119,912.
 | 115 | [String route fill](ideas/115_iteration_of_114_string_route_fill.md) | failed | +0.48% on the village set; 114 variants also worse |
 | 116 | [Space-time neighbours](ideas/116_iteration_of_007_time_window_neighbours.md) | failed | +0.15 / +0.29% on many-window instances; 6× compute only −1.2% on r22 |
 | 117 | [Rural-tariff candidates](ideas/117_iteration_of_114_rural_tariff_candidates.md) | failed | Judge 93.27 / 93.04; the tariff flip is not the test-19 gap |
-| 118 | [Type-pure early phase (judge)](ideas/118_iteration_of_113_pure_phase_judge.md) | open | Judge 94.23 (our best) and 93.70; locally +0.26% on the village set |
+| 118 | [Type-pure early phase (judge)](ideas/118_iteration_of_113_pure_phase_judge.md) | failed | Locally +0.26% on the village set (judge 94.23 / 93.70 not used for the decision) |
+| 119 | [Fleet-min tries](ideas/119_iteration_of_093_fleet_min_tries.md) | failed | Grouped type: best 9 routes vs typical 10; more / earlier / second FM attempts all n.s. |
+| 120 | [Temperature on the grouped type](ideas/120_iteration_of_065_grouped_temperature.md) | failed | `TEMP_FACTOR` 8 / 40, `TEMP_END` 1e-4 n.s. |
 
 Status values: proposed / in progress / worked / partial / failed.
 

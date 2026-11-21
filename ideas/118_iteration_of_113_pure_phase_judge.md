@@ -30,5 +30,6 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Local, fixed-work, seeds 16–23:** test-19 set 0.2 −0.18%, 0.1 −0.27% (n.s.); village set 0.2 +0.26%
   (t 1.6), 0.1 +0.49% (w20 +0.8 / +1.5%).
 - **Judge:** 0.2 **94.23** (our best; 19: 3.55, 21: 3.73, 22: 3.59, 24: 3.90); 0.15 93.70 (19: 3.64).
-- **Verdict:** open: mean 93.97 over two draws against ~93.6 for recent versions; test 19 not lifted to the
-  leaders' level.
+- **Verdict:** failed (decided locally, rule 7.1: judge results do not choose variants); reverted in the
+  commit after `ecadc9f`.
+- **Lessons:** test 19 was not lifted to the leaders' level (3.55, 3.64).
