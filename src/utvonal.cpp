@@ -1044,6 +1044,16 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 
+// Idea 073: Shaw relatedness for the related ruin: distance plus time-window difference, the latter converted to
+// distance with the mean speed (sum d / sum t over the depot legs). nbrS[i] = the NBR most related customers.
+#ifndef SHAW_P
+#define SHAW_P 0.0  // probability that a related ruin uses nbrS instead of nbr
+#endif
+#ifndef SHAW_W
+#define SHAW_W 1.0  // weight of the time-window difference
+#endif
+static vector<vector<int>> nbrS;
+
 static void buildNeighbors() {
     nbr.assign(N + 1, {});
     vector<pair<int, int>> v;
@@ -1054,6 +1064,26 @@ static void buildNeighbors() {
         int L = min(NBR, (int)v.size());
         partial_sort(v.begin(), v.begin() + L, v.end());
         for (int k = 0; k < L; k++) nbr[i].push_back(v[k].second);
+    }
+    if (SHAW_P <= 0) return;
+    double sd = 0, st = 0;
+    for (int i = 1; i <= N; i++) {
+        sd += D(0, i) + D(i, 0);
+        st += TT(0, i) + TT(i, 0);
+    }
+    double spd = st > 0 ? sd / st : 1.0;
+    nbrS.assign(N + 1, {});
+    vector<pair<double, int>> w;
+    for (int i = 1; i <= N; i++) {
+        w.clear();
+        for (int j = 1; j <= N; j++)
+            if (j != i)
+                w.push_back({(double)(D(i, j) + D(j, i)) +
+                                 SHAW_W * spd * (double)(llabs((long long)A[i] - A[j]) + llabs((long long)B[i] - B[j])),
+                             j});
+        int L = min(NBR, (int)w.size());
+        partial_sort(w.begin(), w.begin() + L, w.end());
+        for (int k = 0; k < L; k++) nbrS[i].push_back(w[k].second);
     }
 }
 
@@ -1137,6 +1167,9 @@ static int seedCustomer() {
 #ifndef R_RND
 #define R_RND 0.75
 #endif
+#ifndef BIG_ROUTE_STR
+#define BIG_ROUTE_STR 0
+#endif
 #ifndef STR_ROUTES
 #define STR_ROUTES 3  // the string ruin cuts strings from up to this many routes
 #endif
@@ -1156,7 +1189,8 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
     if (u < R_REL) {  // related: seed + nearest neighbours
         int s = seedCustomer();
         take(s);
-        for (int j : nbr[s]) {
+        const vector<int> &nl = SHAW_P > 0 && urand() < SHAW_P ? nbrS[s] : nbr[s];
+        for (int j : nl) {
             if ((int)removed.size() >= k) break;
             if (urand() < REL_P) take(j);
         }
@@ -1187,6 +1221,11 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
         if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX) {
             k = N;
             for (int c : cur[ri].seq) take(c);
+        } else if (BIG_ROUTE_STR) {  // idea 074: too big: a string of k customers of that route instead
+            urand();  // unused draw (left from idea 009), kept so that the random stream stays the same
+            const vector<int> &seq = cur[ri].seq;
+            int m = (int)seq.size(), len = min(k, m), start = irand(m - len + 1);
+            for (int i = start; i < start + len; i++) take(seq[i]);
         } else {  // too big: a single random customer instead
             urand();  // unused draw (left from idea 009), kept so that the random stream stays the same
             take(1 + irand(N));
@@ -1363,6 +1402,22 @@ static bool fleetMin(double endTime) {
     return false;
 }
 
+// Recreate order mix (cumulative): random < REC_RND <= most days < REC_DAYS <= farthest < REC_FAR <= tightest.
+#ifndef REC_RND
+#define REC_RND 0.5
+#endif
+#ifndef REC_DAYS
+#define REC_DAYS 1.0
+#endif
+#ifndef REC_FAR
+#define REC_FAR 1.0
+#endif
+#ifndef TEMP_POW
+#define TEMP_POW 1.0  // idea 076: temperature = temp0 * (tempEnd / temp0)^(frac^TEMP_POW); > 1 stays hot longer
+#endif
+#ifndef POLISH_AT
+#define POLISH_AT 2.0  // idea 075: fraction of the search time where the polish phase starts (>= 1: never)
+#endif
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     cur = start;
     routeCap = K;
@@ -1378,6 +1433,9 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     long long iter = 0, accepted = 0, improved = 0;
     double temp = temp0;
     bool fmDone = FM_AT <= 0, fmTrial = false;
+    bool polish = false;  // idea 075: from POLISH_AT on, relocate one customer at a time, improvements only
+    vector<int> perm;
+    size_t pidx = 0;
     double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
     vector<GRoute> fmPre;
     while (true) {
@@ -1391,7 +1449,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if (now >= endTime) break;
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
-            temp = temp0 * pow(tempEnd / temp0, frac);
+            temp = temp0 * pow(tempEnd / temp0, TEMP_POW == 1.0 ? frac : pow(frac, TEMP_POW));  // idea 076
 #ifndef EVAL
             {
                 static int nextTrace = 1;
@@ -1410,6 +1468,22 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                     reindex();
                     curCost = fmPreCost;
                 }
+            }
+            if (!polish && frac >= POLISH_AT && !fmTrial) {
+                polish = true;
+                cur.clear();
+                for (auto &r : bestOut) {
+                    GRoute g;
+                    g.seq = r.seq;
+                    rebuild(g);
+                    cur.push_back(move(g));
+                }
+                compact();
+                curCost = totalCost(cur);
+                perm.resize(N);
+                iota(perm.begin(), perm.end(), 1);
+                shuffle(perm.begin(), perm.end(), rng);
+                DBG("polish from %.0f at %.2fs\n", curCost, now);
             }
             if (!fmDone && frac >= FM_AT) {
                 fmDone = true;
@@ -1435,7 +1509,13 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         isTouched.assign(sizeBefore, 0);
         touchedIdx.clear();
         removed.clear();
-        ruin(removed, isRem);
+        if (polish) {
+            int c = perm[pidx++ % perm.size()];
+            isRem[c] = 1;
+            removed.push_back(c);
+        } else {
+            ruin(removed, isRem);
+        }
         // remove them from their routes
         for (int c : removed) touch(routeOf[c]);
         for (int ri : touchedIdx) removeMarked(cur[ri], isRem);
@@ -1444,16 +1524,21 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             isRem[c] = 0;
         }
         // recreate
-        if (urand() < 0.5) {  // random order, or the customers with the most active days first
+        double uo = urand();
+        if (uo < REC_RND) {  // random order, or the customers with the most active days first
             shuffle(removed.begin(), removed.end(), rng);
-        } else {
+        } else if (uo < REC_DAYS) {
             sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
+        } else if (uo < REC_FAR) {  // idea 073: farthest from the depot first
+            sort(removed.begin(), removed.end(), [](int x, int y) { return TT(0, x) > TT(0, y); });
+        } else {  // idea 073: tightest time window first
+            sort(removed.begin(), removed.end(), [](int x, int y) { return B[x] - A[x] < B[y] - A[y]; });
         }
         bool ok = true;
         for (int c : removed)
             if (!(ok = reinsert(c))) break;
         double newCost = ok ? totalCost(cur) : INF;
-        if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
+        if (ok && (polish ? newCost < curCost - 1e-6 : newCost < curCost - temp * log(max(1e-300, urand())))) {
             accepted++;
             curCost = newCost;
             compact();
