@@ -359,6 +359,9 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 049 | [Skewed ruin size (u², same max)](ideas/049_iteration_of_046_skewed_ruin_size.md) | failed | ×1.36 iterations but g22 +1.8% (t 4.1), pooled +0.6% (t 2.0): big ruins are worth their cost |
 | 050 | [Fleet minimisation with trial rollback](ideas/050_iteration_of_046_fleet_minimisation.md) | worked | Force the smallest route out at 40%, roll back if 1.5 s find no new best: g14 −2.1% (t −2.2), g19 −1.9% (t −2.8), pooled −0.65% (t −3.0), no harm; judge 92.22 (one draw) |
 | 051 | [Repeated fleet-minimisation attempts](ideas/051_iteration_of_050_repeated_fleet_minimisation.md) | failed | Attempts at 30/50/70%: pooled −0.13% (t −1.0) vs 050; not adopted |
+| 052 | [Fleet minimisation: empty the sparsest route](ideas/052_iteration_of_050_fleet_route_choice.md) | failed | Fewest stops per car-day instead of fewest customers: pooled −0.37% (t −1.4), g22 +0.4%; not adopted |
+| 053 | [Fleet minimisation: timing and frequent kicks](ideas/053_iteration_of_050_fleet_timing.md) | failed | At 25%: pooled +0.23%; kicks every 10% on mid-size tests: +0.09% (they sit in one deep basin) |
+| 054 | [Stamped slot cache](ideas/054_iteration_of_046_stamped_slot_cache.md) | failed | Exact but +1–2% time: the per-call clear is cheaper than stamp loads |
 
 Status values: proposed / in progress / worked / partial / failed.
 
