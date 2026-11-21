@@ -911,7 +911,10 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
 #endif
 #ifndef FM_AT
-#define FM_AT 0.0  // idea 050: one fleet-minimisation attempt at this fraction of the search time (0 = off)
+#define FM_AT 0.4  // idea 050: one fleet-minimisation attempt at this fraction of the search time (0 = off)
+#endif
+#ifndef FM_TRIAL
+#define FM_TRIAL 1.5  // idea 050: if > 0, back to the old solution unless this many seconds find a new best
 #endif
 #ifndef FM_BUDGET
 #define FM_BUDGET 0.5  // idea 050: seconds for that attempt
@@ -1191,7 +1194,9 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     vector<char> isRem(N + 1, 0);
     long long iter = 0, accepted = 0, improved = 0;
     double temp = temp0;
-    bool fmDone = FM_AT <= 0;
+    bool fmDone = FM_AT <= 0, fmTrial = false;
+    double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
+    vector<GRoute> fmPre;
     while (true) {
 #ifdef FIXED_ITERS
         // deterministic mode for exactness tests: a fixed iteration count, temperature by iteration fraction
@@ -1204,9 +1209,24 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
             temp = temp0 * pow(tempEnd / temp0, frac);
+            if (fmTrial && now >= fmTrialEnd) {  // idea 050: no new best with one route fewer -> back
+                fmTrial = false;
+                DBG("fleetMin trial: %s (best %.0f, before %.0f)\n", bestCost < fmPreBest - 1e-6 ? "kept" : "undone",
+                    bestCost, fmPreBest);
+                if (bestCost >= fmPreBest - 1e-6) {
+                    cur = move(fmPre);
+                    reindex();
+                    curCost = fmPreCost;
+                }
+            }
             if (!fmDone && frac >= FM_AT) {  // idea 050
                 fmDone = true;
+                if (FM_TRIAL > 0) fmPre = cur;
+                fmPreCost = curCost;
+                fmPreBest = bestCost;
                 if (fleetMin(min(endTime, now + FM_BUDGET))) {
+                    fmTrial = FM_TRIAL > 0;
+                    fmTrialEnd = elapsed() + FM_TRIAL;
                     curCost = totalCost(cur);
                     DBG("fleetMin: cost %.0f (best %.0f) at %.2fs\n", curCost, bestCost, elapsed());
                     if (curCost < bestCost - 1e-6) {
