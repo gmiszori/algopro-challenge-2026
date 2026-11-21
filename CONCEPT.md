@@ -437,6 +437,7 @@ t18 71,304,621 / t24 213,119,912.
 | 066 | [Judge speed probe](ideas/066_iteration_of_030_judge_speed_probe.md) | worked | Fixed-work build timed on the judge: relative speed 0.71× (N 25) down to 0.44× (t24): the judge is memory-bound on the big tests |
 | 067 | [Renumber customers for matrix locality](ideas/067_iteration_of_066_renumber_for_matrix_locality.md) | worked | Nearest-neighbour relabeling: judge work rate +30% on t24, +7% t18, −22% time on tests 21/23; quality per work neutral (+0.04%, t 0.4); judge 93.52 |
 | 068 | [Packed 5-byte matrix](ideas/068_iteration_of_067_packed_matrix.md) | failed | Decision-identical; judge probe 10–15% slower on every test (shift/mask cost > smaller footprint after 067) |
+| 069 | [Huge pages for the matrix](ideas/069_iteration_of_067_huge_pages.md) | failed | Decision-identical; judge probe within noise (±7% per big test) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
