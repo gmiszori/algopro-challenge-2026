@@ -329,7 +329,7 @@ version by local seed means and worst seed, not by judge draws.
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-Judge history: 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
+Judge history: 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
 066/067), 92.09 `6eca5ac` (065), 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
 91.94 `bf094cc`, 91.76 `577d9ae` (`SLACK_F` 1), 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
 91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
@@ -445,6 +445,10 @@ t18 71,304,621 / t24 213,119,912.
 | 070 | [Bidirectional matrix rows, route leg arrays](ideas/070_iteration_of_067_bidirectional_rows_and_legs.md) | failed | Decision-identical; judge probe neutral |
 | 071 | [Forward-slack propagation shortcut](ideas/071_iteration_of_067_forward_slack.md) | failed | Decision-identical; propagation steps −27%, local −2%, judge probe neutral |
 | 072 | [String-heavy ruin mix](ideas/072_iteration_of_058_string_heavy_ruin_mix.md) | worked | rel/str/rnd/route .40/.25/.15/.20 → .20/.55/0/.25: −0.54% pooled (t −6.2, 20 seeds, judge level), g22 −1.7%; t12 +0.25%; judge 92.68 (one draw) |
+| 073 | [Shaw ruin, recreate orders](ideas/073_iteration_of_072_shaw_ruin_and_recreate_orders.md) | failed | Window relatedness / far-first / tight-first orders: all within ±0.13% |
+| 074 | [Whole-route ruin for big routes](ideas/074_iteration_of_072_big_route_ruin.md) | failed | `ROUTE_REMOVE_MAX` 70/100 +0.2–0.3%; route strings neutral; `RUIN_CW`, FM knobs neutral |
+| 075 | [Polish phase (single relocations)](ideas/075_iteration_of_072_polish_phase.md) | failed | From 95%: −0.02% (t −3.7, negligible); from 80%: +0.15%; SA end is locally optimal |
+| 076 | [Cooling schedule exponent](ideas/076_iteration_of_065_schedule_exponent.md) | failed | frac^1.5/2 neutral, ^0.7 +0.22% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
