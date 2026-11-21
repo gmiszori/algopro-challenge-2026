@@ -469,6 +469,8 @@ t18 71,304,621 / t24 213,119,912.
 | 091 | [Route-day concentration bonus](ideas/091_iteration_of_055_route_day_concentration.md) | failed | +0.3% to +8% |
 | 092 | [Per-stop leg cache](ideas/092_iteration_of_067_leg_cache.md) | failed | Judge probe time ratio 0.998 |
 | 093 | [Capped fleet trial](ideas/093_iteration_of_050_capped_fleet_trial.md) | worked | `FM_CAP` 2: the search cannot reopen a route during the trial; −0.09% mean of 4 screens, g19 up to −1.6%; judge 93.25 (test 19 G/X 0.970) |
+| 094 | [Ruin probability by visit frequency](ideas/094_iteration_of_072_ruin_daily_share.md) | failed | Fewer daily customers in ruins +1.3 to +2.5%, fewer sparse ones +0.4 to +0.8% |
+| 095 | [Neighbour positions first in the insertion scan](ideas/095_iteration_of_087_neighbour_positions_first.md) | failed | Decision-identical, local −3 to −7% time, judge probe +2.8% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
