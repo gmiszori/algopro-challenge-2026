@@ -910,6 +910,12 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
 #endif
+#ifndef FM_AT
+#define FM_AT 0.0  // idea 050: one fleet-minimisation attempt at this fraction of the search time (0 = off)
+#endif
+#ifndef FM_BUDGET
+#define FM_BUDGET 0.5  // idea 050: seconds for that attempt
+#endif
 static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
 
@@ -1062,6 +1068,8 @@ static double singletonCost(int c) {
     return memo[c];
 }
 
+static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
+
 static bool reinsert(int c) {
     static vector<int> cand;
     candRoutes(c, cand);
@@ -1080,7 +1088,7 @@ static bool reinsert(int c) {
     for (int ri : cand) scan(ri);
     if (bestR < 0)
         for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri);
-    if (liveRoutes() < K && singletonCost(c) < bestDelta) {
+    if (liveRoutes() < routeCap && singletonCost(c) < bestDelta) {
         GRoute nr;
         nr.seq = {c};
         rebuild(nr);
@@ -1094,8 +1102,84 @@ static bool reinsert(int c) {
     return true;
 }
 
+// Idea 050, fleet minimisation (SISR style): empties the route with the fewest customers and inserts its customers
+// into the other routes without opening a route; customers that do not fit wait in a pool U. Each iteration
+// ruins near a pooled customer and reinserts the ruined and the pooled customers, those absent most often
+// first; it is accepted if the pool shrinks, or keeps its size with a smaller sum of absence counts. Returns
+// true with cur = a complete solution with one route fewer; otherwise cur is restored.
+static bool fleetMin(double endTime) {
+    compact();
+    int R = (int)cur.size();
+    if (R <= 1) return false;
+    vector<GRoute> save = cur;
+    int r = 0;
+    for (int i = 1; i < R; i++)
+        if (cur[i].seq.size() < cur[r].seq.size()) r = i;
+    vector<int> U = cur[r].seq;
+    cur.erase(cur.begin() + r);
+    reindex();
+    for (int c : U) routeOf[c] = -1;
+    int capSave = routeCap;
+    routeCap = R - 1;
+    vector<long long> absn(N + 1, 0);
+    vector<int> removed, order, nu;
+    vector<char> isRem(N + 1, 0);
+    long long sumAbs = 0, it = 0;
+    while (!U.empty() && elapsed() < endTime) {
+        it++;
+        sizeBefore = cur.size();
+        isTouched.assign(sizeBefore, 0);
+        touchedIdx.clear();
+        touchedBak.clear();
+        removed.clear();
+        int k = 1 + irand(min(N, RUIN_MAX)), s = U[irand((int)U.size())];
+        for (int j : nbr[s]) {
+            if ((int)removed.size() >= k) break;
+            if (routeOf[j] >= 0 && !isRem[j] && urand() < 0.7) {
+                isRem[j] = 1;
+                removed.push_back(j);
+            }
+        }
+        for (int c : removed) touch(routeOf[c]);
+        for (int ri : touchedIdx) removeMarked(cur[ri], isRem);
+        for (int c : removed) {
+            routeOf[c] = -1;
+            isRem[c] = 0;
+        }
+        order = removed;
+        order.insert(order.end(), U.begin(), U.end());
+        shuffle(order.begin(), order.end(), rng);
+        stable_sort(order.begin(), order.end(), [&](int x, int y) { return absn[x] > absn[y]; });
+        nu.clear();
+        for (int c : order)
+            if (!reinsert(c)) nu.push_back(c);
+        long long nsum = 0;
+        for (int c : nu) nsum += absn[c];
+        if (nu.size() < U.size() || (nu.size() == U.size() && nsum < sumAbs)) {
+            U = nu;
+            compact();
+        } else {  // undo
+            cur.resize(sizeBefore);
+            for (size_t x = 0; x < touchedIdx.size(); x++) cur[touchedIdx[x]] = move(touchedBak[x]);
+            for (int c : order) routeOf[c] = -1;
+            for (int ri : touchedIdx)
+                for (int c : cur[ri].seq) routeOf[c] = ri;
+        }
+        sumAbs = 0;
+        for (int c : U) sumAbs += ++absn[c];
+    }
+    routeCap = capSave;
+    DBG("fleetMin: %d -> %d routes: %s after %lld iterations (pool %zu)\n", R, R - 1, U.empty() ? "done" : "failed", it,
+        U.size());
+    if (U.empty()) return true;
+    cur = move(save);
+    reindex();
+    return false;
+}
+
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     cur = start;
+    routeCap = K;
     routeOf.assign(N + 1, -1);
     compact();
     if ((int)nbr.size() != N + 1) buildNeighbors();  // the split starts may have built them (idea 021)
@@ -1107,6 +1191,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     vector<char> isRem(N + 1, 0);
     long long iter = 0, accepted = 0, improved = 0;
     double temp = temp0;
+    bool fmDone = FM_AT <= 0;
     while (true) {
 #ifdef FIXED_ITERS
         // deterministic mode for exactness tests: a fixed iteration count, temperature by iteration fraction
@@ -1119,6 +1204,17 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
             temp = temp0 * pow(tempEnd / temp0, frac);
+            if (!fmDone && frac >= FM_AT) {  // idea 050
+                fmDone = true;
+                if (fleetMin(min(endTime, now + FM_BUDGET))) {
+                    curCost = totalCost(cur);
+                    DBG("fleetMin: cost %.0f (best %.0f) at %.2fs\n", curCost, bestCost, elapsed());
+                    if (curCost < bestCost - 1e-6) {
+                        bestCost = curCost;
+                        bestOut = toRoutes(cur);
+                    }
+                }
+            }
         }
 #endif
         iter++;
