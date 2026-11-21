@@ -53,7 +53,16 @@ the pruning a little).
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `7c16d8e` (knobs), `74f932b` (`SLACK_W` 0.3 on), `577d9ae` (`SLACK_F` 1 on, `SLACK_W` 0).
+- **Results:** fixed-work screens (057), paired vs base, pooled over the 11 screen tests:
+  - `SLACK_W` 0.3: g17 −1.7 to −1.9% but t24 worse (t > 2); judge 92.09 / 92.29 (base `8f09f60` 92.22):
+    tests 17, 21, 22 −1.7 to −1.9% cost, test 24 +2.4%.
+  - `SLACK_F` 1 (time term only on days within the free allowance), seeds 11–15: pooled −0.68% (t −3.8),
+    g17 −2.49%, g14 −2.10%, t18 −1.27%, g21 −1.07%, g11 −0.81%, t24 +0.50% (t 0.8). Fresh seeds 16–25:
+    pooled −0.61% (t −3.1), g17 −3.27% (t −6.2), g19 −2.05%, worst test g23 +0.54% (t 0.9).
+  - `SLACK_F` 3: −0.09%; 10: +1.28% (harmful). `SLACK_D`, `SLACK_R` variants hurt t24.
+  - Judge of `577d9ae` (`SLACK_F` 1): 91.76 (within the ±1 judge noise).
+- **Verdict:** worked (`SLACK_F` = 1 on); the other terms failed.
+- **Lessons:** a time price is only right where distance is free; beyond the allowance the real km price
+  already steers, and an extra time term double-counts (t24). The judge cannot resolve 0.5% changes; local
+  fixed-work statistics can.

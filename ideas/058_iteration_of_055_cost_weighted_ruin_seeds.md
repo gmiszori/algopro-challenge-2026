@@ -38,7 +38,16 @@ Gains on the mostly urban types (g20, g22, t12-like), neutral on uniform rural t
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `bf094cc` (`RUIN_CW` 0.8 on, with `SLACK_F` 1).
+- **Results:** fixed-work, paired vs base (`SLACK_F` 0, `RUIN_CW` 0):
+  - `RUIN_CW` 0.8 alone: ~0 pooled.
+  - with `SLACK_F` 1, seeds 11–15: pooled −0.84%, but t24 +1.24% (t 2.8).
+  - with `SLACK_F` 1, fresh seeds 16–25: pooled −0.81% (t −5.0) vs `SLACK_F` 1 alone −0.61% (t −3.1);
+    g22 −1.07% (t −3.7), g21 −1.21% (t −3.4), g17 −3.80%, t24 −0.43%, worst test t18 +0.25% (t 0.5).
+  - seeds 11–25 vs the same with `FM_AT2` (062): equal within noise. No-harm t04/t06/t12/g01 (seeds 11–20):
+    pooled +0.04% (t 0.7).
+  - Judge of `bf094cc`: 91.94; of `9af89f4` (same plus 10.0 s): 92.41.
+- **Verdict:** worked together with `SLACK_F` (small, ~−0.2% on top); the t24 harm of seeds 11–15 did not
+  repeat on fresh seeds.
+- **Lessons:** the rural minority is where the cost is, and seeds there pay mainly on the urban-many types
+  (g21, g22); the first 5-seed screen was misleading on t24: confirm on fresh seeds before dropping.

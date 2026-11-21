@@ -60,8 +60,9 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 
 - Single source file, ≤ 100 KB, standard library only. Language: **C++20**.
 - Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
-- **Time limit 10 s per test, memory 1 GiB.** The search stops at 9.95 s (`SEARCH_END`, user's decision; judge
-  times 9.936–9.944 s).
+- **Time limit 10 s per test, memory 1 GiB.** The search stops at 10.0 s (`SEARCH_END`, user's decision
+  2026-11-21, `9af89f4`; judge times 9.987–9.994 s, a margin of only 6–13 ms. Before: 9.95 s, judge times
+  9.936–9.944 s. `671e2b9` had tried 10.0 s once and gone back to 9.95 s for the margin).
 - **The judge gives us one core** (030): no parallel workers.
 - Unlimited submissions, ≥ 2 minutes apart. Leaderboard = 25 preliminary tests (best submission). Qualification
   = **last submission** re-run on a different but similar hidden test set (5 groups × 20 points, N ranges
@@ -219,9 +220,16 @@ CPU is the bottleneck, so each idea gets the cheapest measurement that can decid
      with t ≥ 2);
    - shorter time limits are no stand-in for 10 s runs (037: short runs fall into the bad basin more
      often); they are only for smoke tests.
-   To build: a fixed-work benchmark mode (work = evaluated insertion slots + route simulations, not
-   iterations) so that search-behaviour screens can use all cores without load distortion; never for speed
-   ideas, which stay timed.
+8. **Fixed-work mode for search-behaviour screens (057, since 2026-11-21).** Non-EVAL builds count weighted
+   work (insertion calls / positions / fast slots / propagations / simulations / copies) and, with
+   `WORK_RATE` set, use a virtual clock `WORK_T0 + work / WORK_RATE` instead of the wall clock: a run is
+   deterministic per seed and unaffected by load, so screens use all cores. `FW=tools/fw_calib.txt
+   tools/compare.sh "BIN..." - "SEEDS"` (`-` = `tools/screen_tests.txt`, 11 tests); results are cached in
+   `build/fw_cache` by binary hash, so the reference binary (`build/x055/fwbase`) is never re-run (macOS
+   binaries differ per build: keep reference binaries). `python3 tools/score.py FILE --ref BIN` gives paired
+   per-test and pooled statistics with the worst seed. Never for speed ideas (they stay timed). Converged tests
+   (t04, t06, t12, g01) only in a no-harm pass. Procedure: 5 seeds (11–15) screen, then fresh seeds (16–25)
+   to confirm: a 5-seed result can mislead on a single test (058: t24 +1.24% then −0.43%).
 
 ### Roles in the ideas workflow (since idea 006)
 
@@ -297,22 +305,29 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-**Release candidate: `8f09f60`** (050 fleet minimisation on top of 046), judge 92.22 (one draw, `results/judge/
-8f09f60.txt`). Locally better than `184b939` (grouped type −2%, rest neutral). **Best judge draw: `184b939`
+**Release candidate: `9af89f4`** (`SLACK_F` 1 (055), `RUIN_CW` 0.8 (058), `BACKUP_LITE` (059), search end 10.0 s),
+judge 92.41 (one draw). Locally vs `8f09f60` (fixed-work, fresh seeds 16–25): pooled −0.81% (t −5.0), g17 −3.8%,
+g21 −1.2%, g22 −1.1%, no test worse with t ≥ 1; no harm on t04/t06/t12/g01. Same code with 9.95 s (`bf094cc`):
+judge 91.94. **Best judge draw: `184b939`
 92.71** (same search as `40e9b9b` with ~1.4× the compute). Judge draws of one algorithm vary by ±1 point in
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `8f09f60`.** The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `9af89f4`.** The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-Judge history: 92.71 `184b939`, 92.22 `8f09f60`, 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
+Judge history: 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
+91.94 `bf094cc`, 91.76 `577d9ae` (`SLACK_F` 1), 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
 91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
 5–12 ms margin, not kept), 89.11 `0765f5c` (thread probe 030), 89.16 (007), 88.16 (006), 82.64 (005), 80.40
 (003), 41.23 (002), 3.91 (001). Per-test results in `results/judge/<commit>.txt`.
 
-**Leaderboard 2026-11-21** (best submission per team, 28 teams): 1. Bambi 94.41, 2. marciprim 94.26, 3. ' OR TRUE
+**Leaderboard 2026-11-21 afternoon:** 1. `ortru3189` 94.68, 2. `bambi3232` 94.41, 3. `marci5335` 94.26,
+4. 93.79, 5. 93.55, 6. 93.10, 7. 92.77, **8. us 92.71**. The leader's per-test scores: 3.45 on test 22, 3.49 on 20,
+3.53 on 23, 3.61 on 25 (we 3.0–3.6 there).
+
+**Leaderboard 2026-11-21 morning** (best submission per team, 28 teams): 1. Bambi 94.41, 2. marciprim 94.26, 3. ' OR TRUE
 94.20, 4. Csapatnév (Szilágyi Balázs) 93.79, 5. Brandschott 93.55, 6. Syntax United 93.10, **7. us 92.71**,
 8. Lazy Ducks 92.40, 9. Travelling salesmen 90.30, 10. Bros 89.79. Data: `https://ranking.cms.algopro.hu/
 scores`, per test `/sublist/<user>` (we are `claud8597`). The leaderboard shows each team's *best* draw, so
@@ -399,6 +414,14 @@ t18 71,304,621 / t24 213,119,912.
 | 052 | [Fleet minimisation: empty the sparsest route](ideas/052_iteration_of_050_fleet_route_choice.md) | failed | Fewest stops per car-day instead of fewest customers: pooled −0.37% (t −1.4), g22 +0.4%; not adopted |
 | 053 | [Fleet minimisation: timing and frequent kicks](ideas/053_iteration_of_050_fleet_timing.md) | failed | At 25%: pooled +0.23%; kicks every 10% on mid-size tests: +0.09% (they sit in one deep basin) |
 | 054 | [Stamped slot cache](ideas/054_iteration_of_046_stamped_slot_cache.md) | failed | Exact but +1–2% time: the per-call clear is cheaper than stamp loads |
+| 055 | [Slack-aware insertion key](ideas/055_iteration_of_050_slack_insertion_key.md) | worked | Time price only on days within the free allowance (`SLACK_F` 1): pooled −0.61% (t −3.1, fresh seeds), g17 −3.3%; global time/distance/return terms hurt t24 |
+| 056 | [Car-day minimisation](ideas/056_iteration_of_050_car_day_minimisation.md) | failed | Neutral: the no-new-car-day repair has no cost guard (g22 76.9M → 293M after the kick) |
+| 057 | [Fixed-work benchmark mode](ideas/057_iteration_of_054_fixed_work_benchmark.md) | worked | Deterministic virtual clock, all cores, cached reference runs, paired pooled statistics (5.8) |
+| 058 | [Cost-weighted ruin seeds](ideas/058_iteration_of_055_cost_weighted_ruin_seeds.md) | worked | `RUIN_CW` 0.8 with 055: pooled −0.81% (t −5.0) vs base, ~−0.2% on top of 055; g21/g22 −1.1 to −1.2% |
+| 059 | [Sequence-only route backups](ideas/059_iteration_of_046_sequence_only_backups.md) | worked | Exact, −1.5 to −5% time |
+| 060 | [Flat-time shadow price in the SA acceptance](ideas/060_iteration_of_055_flat_shadow_acceptance.md) | failed | +0.38% (0.3), +0.61% (1.0): acceptance must stay on the true cost |
+| 061 | [Insertion blinks (SISR)](ideas/061_iteration_of_055_insertion_blinks.md) | failed | 0.01: +0.47% (t 1.9) |
+| 062 | [Conditional second fleet attempt](ideas/062_iteration_of_050_conditional_second_fleet_attempt.md) | failed | Neutral: g14 −0.8%, g17 +0.8% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -415,7 +438,8 @@ costs 3.0 points (030), but 2× only gives ≈ +1 to +1.5 (025): exact 5% speedu
 days (no two days share an active set on any test), micro-optimising `bestInsertImpl` (031: ~4 ns per slot,
 throughput-bound), transposed matrix (031), granular insertion (012), regret (013), adaptive ruin weights (024),
 day/time-window relatedness (018/019), larger ruins (008), smaller/skewed ruins (049), more recreate orders
-(048), fewer candidate routes (034), repeated or retimed fleet minimisation (051/053), stamped slot cache (054).
+(048), fewer candidate routes (034), repeated or retimed fleet minimisation (051/053/062), stamped slot cache (054), shadow prices in the SA
+acceptance (060), insertion blinks (061), car-day kicks without a cost guard (056).
 
 **Next candidates** (bigger bets, time-boxed, aimed at the gap map; the small-speedup stream is exhausted):
 1. **t18 search gap** (local, real G, other teams ≈ G): long offline runs (many seeds, 10–100× compute, warm
@@ -541,3 +565,10 @@ _(Short, cumulative lessons; details live in the idea files.)_
 - (031/032 analysis) Every day has a distinct active customer set on every local and generated test (no
   day-merging speedup). The winning reinsertion route is the first candidate in 67–83% of the reinsertions
   on t12/t18/t24 (29% on g22), within the first 5 in 92–100%.
+- (055) A time price in the insertion key helps only where distance is free (car-days within the allowance):
+  g17 −3%; a global time, distance or return term double-counts against the real km price (t24 worse).
+- (058) On mostly urban types 9–14% rural customers carry 48–68% of the cost: aiming ruin seeds at
+  expensive routes pays on g21/g22 (−1.1%). 5-seed screens can mislead on one test; confirm on fresh seeds.
+- (060, 061) The SA acceptance must stay on the true cost (shadow price harmful), and the recreate needs no
+  extra noise (blinks harmful).
+- (056, 062) Extra fleet or car-day kicks are neutral: without a cost guard the repair is a random kick.

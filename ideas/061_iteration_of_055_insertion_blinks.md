@@ -25,7 +25,8 @@ The skip comes after the per-day slot counters are advanced, so the following po
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `bf094cc` (code kept, `BLINK` = 0 = off).
+- **Results:** fixed-work, seeds 11–15, `BLINK` 0.01 pooled vs `SLACK_F` 1: +0.47% (t 1.9).
+- **Verdict:** failed.
+- **Lessons:** our recreate already has enough noise (random order, neighbour restriction); skipping the best
+  slot just loses quality.

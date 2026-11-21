@@ -28,7 +28,9 @@ recomputed wherever `curCost` is set outside the acceptance (fleet minimisation 
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `bf094cc` (code kept, `SA_FLAT` = 0 = off).
+- **Results:** fixed-work, seeds 11–15, pooled vs `SLACK_F` 1: `SA_FLAT` 0.3 +0.38% (t 2.5), 1.0 +0.61%
+  (t 5.1).
+- **Verdict:** failed (harmful).
+- **Lessons:** the acceptance must stay on the true cost; a shadow price there makes the SA accept real cost
+  increases for compactness that is never cashed in.
