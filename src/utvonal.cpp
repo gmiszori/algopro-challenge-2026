@@ -1120,10 +1120,7 @@ static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j
 #ifndef NBR_C
 #define NBR_C 100  // idea 114: the extra candidate routes come from neighbours NBR .. NBR_C
 #endif
-static vector<vector<int>> nbrC;
-#ifndef EXTRA_T
-#define EXTRA_T 2  // idea 117: urban customers try up to this many random routes with a rural-tariff day (0 = off)
-#endif  // idea 114: the NBR_C nearest (the first NBR are nbr)
+static vector<vector<int>> nbrC;  // idea 114: the NBR_C nearest (the first NBR are nbr)
 
 static void buildNeighbors() {
     nbr.assign(N + 1, {});
@@ -1309,26 +1306,6 @@ static void candRoutes(int c, vector<int> &cand) {
                 cand.push_back(ri);
                 added++;
             }
-        }
-    }
-#endif
-#if EXTRA_T > 0
-    // idea 117: an urban customer also tries random routes that pay the rural tariff on one of its days; one
-    // urban stop there switches the car-day to the (cheaper on short days) urban tariff. The nearest neighbours
-    // of an urban customer are urban, so these routes are never candidates otherwise.
-    if (rcat[c] == 1 && !cur.empty()) {
-        int added = 0;
-        for (int t = 0; t < 4 * EXTRA_T && added < EXTRA_T; t++) {
-            int ri = irand((int)cur.size());
-            const GRoute &r = cur[ri];
-            if (r.seq.empty() || candMark[ri] == c) continue;
-            bool rural = false;
-            for (int q : daysOf[c])
-                if (dayLen(r, q) > 0 && !r.urban[q]) { rural = true; break; }
-            if (!rural) continue;
-            candMark[ri] = c;
-            cand.push_back(ri);
-            added++;
         }
     }
 #endif
