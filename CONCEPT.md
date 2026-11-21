@@ -309,7 +309,11 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
-**Release candidate: `611f7fb`** (= `9af89f4` + `TEMP_FACTOR` 18 (065) + customer renumbering for matrix locality
+**Release candidate: `c0589e7`** (= `611f7fb` + string-heavy ruin mix (072): related 0.20 / strings 0.55 / random 0 /
+whole route 0.25; judge-level screen −0.54% pooled (t −6.2, 20 seeds), g22 −1.7%; t12 +0.25% (t 1.6)), judge
+92.68 (one draw; 21–23 drew low, 11/17/19 high).
+
+Previous candidate `611f7fb` (= `9af89f4` + `TEMP_FACTOR` 18 (065) + customer renumbering for matrix locality
 (067)), **judge 93.52** (one draw, best ever; judge times 9.986–9.995 s). 067 gives the judge +7% (t18) to +30%
 (t24) work per second on the big tests at unchanged search quality per unit of work.
 
@@ -321,11 +325,11 @@ judge 91.94. Previous best judge draw: `184b939`
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `611f7fb` (93.52).** Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `c0589e7` (92.68).** Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-Judge history: **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
+Judge history: 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
 066/067), 92.09 `6eca5ac` (065), 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
 91.94 `bf094cc`, 91.76 `577d9ae` (`SLACK_F` 1), 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
 91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
@@ -440,6 +444,7 @@ t18 71,304,621 / t24 213,119,912.
 | 069 | [Huge pages for the matrix](ideas/069_iteration_of_067_huge_pages.md) | failed | Decision-identical; judge probe within noise (±7% per big test) |
 | 070 | [Bidirectional matrix rows, route leg arrays](ideas/070_iteration_of_067_bidirectional_rows_and_legs.md) | failed | Decision-identical; judge probe neutral |
 | 071 | [Forward-slack propagation shortcut](ideas/071_iteration_of_067_forward_slack.md) | failed | Decision-identical; propagation steps −27%, local −2%, judge probe neutral |
+| 072 | [String-heavy ruin mix](ideas/072_iteration_of_058_string_heavy_ruin_mix.md) | worked | rel/str/rnd/route .40/.25/.15/.20 → .20/.55/0/.25: −0.54% pooled (t −6.2, 20 seeds, judge level), g22 −1.7%; t12 +0.25%; judge 92.68 (one draw) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
