@@ -343,13 +343,16 @@ struct GRoute {
     vector<double> dcost;
     double total;
     vector<int> offV, offS, lenV;
-    vector<long long> st, dep, loadAfter, preMax, sufMax;
-    vector<long long> preA, preB, sufA, sufB;
+    // idea 080: 32-bit per-stop and per-slot data (times, loads; NEG is stored as NEG32), no dep (= st + V)
+    vector<int> st, loadAfter, preMax, sufMax;
+    vector<int> preA, preB, sufA, sufB;
     vector<long long> load0, ddist, dpen, ret, dnw;
     vector<char> urban;
 };
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
+static const int NEG32 = -(1 << 30);  // NEG in the 32-bit arrays: below every real time and load, also after + small
+static inline int nar(long long x) { return x < NEG32 ? NEG32 : (int)x; }
 static inline const int *day(const GRoute &r, int q) { return r.dseq.data() + r.offV[q]; }
 static inline int dayLen(const GRoute &r, int q) { return r.lenV[q]; }
 // Spare stops per day in a fresh layout (idea 045).
@@ -381,9 +384,9 @@ static void simulateDay(GRoute &r, int q) {
     long long pa = 0, pb = NEG;  // time map tau -> departure from the previous stop
     int prev = 0;
     for (int j = 0; j < L; j++) {
-        r.preMax[b + j] = pm;
-        r.preA[b + j] = pa;
-        r.preB[b + j] = pb;
+        r.preMax[b + j] = (int)pm;
+        r.preA[b + j] = (int)pa;
+        r.preB[b + j] = nar(pb);
         int c = ds[j];
         compose(pa, pb, TT(prev, c) + V, A[c] + V);  // travel to c, serve c
         nw += TT(prev, c) + V;
@@ -391,33 +394,32 @@ static void simulateDay(GRoute &r, int q) {
         d += D(prev, c);
         if (tm < A[c]) tm = A[c];
         if (tm > B[c]) pen += (long long)W[c] * (tm - B[c]);
-        r.st[v + j] = tm;
+        r.st[v + j] = (int)tm;
         tm += V;
-        r.dep[v + j] = tm;
         load += F[q][c] - E[q][c];
-        r.loadAfter[v + j] = load;
+        r.loadAfter[v + j] = (int)load;
         pm = max(pm, load);
         prev = c;
     }
-    r.preMax[b + L] = pm;
-    r.preA[b + L] = pa;
-    r.preB[b + L] = pb;
-    long long sm = NEG;
-    r.sufMax[b + L] = sm;
+    r.preMax[b + L] = (int)pm;
+    r.preA[b + L] = (int)pa;
+    r.preB[b + L] = nar(pb);
+    long long sm = NEG32;
+    r.sufMax[b + L] = (int)sm;
     long long sa = 0, sb = NEG;  // time map arrival at stop j -> return time
-    r.sufA[b + L] = sa;
-    r.sufB[b + L] = sb;
+    r.sufA[b + L] = (int)sa;
+    r.sufB[b + L] = nar(sb);
     for (int j = L - 1, nxt = 0; j >= 0; j--) {
-        sm = max(sm, r.loadAfter[v + j]);
-        r.sufMax[b + j] = sm;
+        sm = max(sm, (long long)r.loadAfter[v + j]);
+        r.sufMax[b + j] = (int)sm;
         // serve stop j and travel to the next stop: x -> max(x + V + t, A + V + t), then the rest of the day
         int c = ds[j];
         long long t = TT(c, nxt), a = V + t, bb = A[c] + V + t;
         compose(a, bb, sa, sb);
         sa = a;
         sb = bb;
-        r.sufA[b + j] = sa;
-        r.sufB[b + j] = sb;
+        r.sufA[b + j] = (int)sa;
+        r.sufB[b + j] = nar(sb);
         nxt = c;
     }
     tm += TT(prev, 0);
@@ -436,7 +438,6 @@ static void simulateDays(GRoute &r) {
     r.offS.resize(Q + 1);
     for (int q = 0; q <= Q; q++) r.offS[q] = r.offV[q] + q;  // one slot more than stops per day
     r.st.resize(r.offV[Q]);
-    r.dep.resize(r.offV[Q]);
     r.loadAfter.resize(r.offV[Q]);
     r.preMax.resize(r.offS[Q]);
     r.sufMax.resize(r.offS[Q]);
@@ -537,7 +538,7 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     int next = k == L ? 0 : ds[k];
     long long addT = TT(prev, c) + V + TT(c, next) - (L == 0 ? 0 : TT(prev, next));  // added no-wait duration
     if (r.dnw[q] + addT > M) return FAST_INFEASIBLE;
-    long long tm = (k == 0 ? r.tau : r.dep[v + k - 1]) + TT(prev, c);
+    long long tm = (k == 0 ? r.tau : (long long)r.st[v + k - 1] + V) + TT(prev, c);
     if (tm < A[c]) tm = A[c];
     long long dpen = tm > B[c] ? (long long)W[c] * (tm - B[c]) : 0;
     long long arr = tm + V + TT(c, next);
@@ -632,7 +633,7 @@ static void checkRebuild(const GRoute &r) {
         int L = r.lenV[q], v = r.offV[q], w = ref.offV[q], b = r.offS[q], bw = ref.offS[q];
         for (int j = 0; same && j < L; j++)
             same = r.dseq[v + j] == ref.dseq[w + j] && r.st[v + j] == ref.st[w + j] &&
-                   r.dep[v + j] == ref.dep[w + j] && r.loadAfter[v + j] == ref.loadAfter[w + j];
+                   r.loadAfter[v + j] == ref.loadAfter[w + j];
         for (int j = 0; same && j <= L; j++)
             same = r.preMax[b + j] == ref.preMax[bw + j] && r.sufMax[b + j] == ref.sufMax[bw + j] &&
                    r.preA[b + j] == ref.preA[bw + j] && r.preB[b + j] == ref.preB[bw + j] &&
