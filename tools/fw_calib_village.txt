@@ -1,0 +1,13 @@
+# weights 150,3,6,1.5,3,5
+# idea 089, realistic suite gen2/ (tools/gen_suite2.sh): local rates of one timed run each (4 parallel) times 0.4; t18/t24 as in fw_calib_judge.txt
+w14_mixed_grouped 0.0100 3.13019e+08
+w17_urban 0.0200 2.5362e+08
+w19_mixed_grouped 0.0200 2.87539e+08
+w20_urban_many 0.0200 2.77746e+08
+w21_mixed_scattered_k 0.0500 3.28693e+08
+w22_urban_many 0.0500 3.03842e+08
+t06_budapest 0.0000 3.76801e+08
+t18_budapest 0.0100 4.04156e+08
+t24_kecskemet 0.0250 4.04472e+08
+r20_urban_many 0.0200 2.77746e+08
+r22_urban_many 0.0500 3.03842e+08
