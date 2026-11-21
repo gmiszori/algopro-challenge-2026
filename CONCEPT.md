@@ -452,6 +452,9 @@ t18 71,304,621 / t24 213,119,912.
 | 077 | [Light car-day ruin](ideas/077_iteration_of_072_light_carday_ruin.md) | failed | `CARDAY_P` 0.05 / 0.15: +0.08 / −0.05%, noise |
 | 078 | [Route cap, route opening penalty](ideas/078_iteration_of_050_route_cap_and_opening_penalty.md) | failed | Cap at the best's fleet: g19 −1.3% but g22 +3.5%, g20 +2.6%; opening penalty: g19 −0.4 to −0.7%, g22 +0.6 to +1.0%; pooled neutral |
 | 079 | [Prefix-sum lateness evaluation](ideas/079_iteration_of_071_prefix_sum_lateness.md) | failed | Decision-identical; propagation steps only −17% (late stops dominate), extra per-stop arrays +20% time |
+| 080 | [32-bit route data](ideas/080_iteration_of_067_narrow_route_data.md) | failed | Decision-identical; judge probe −1.0% total (noise); reverted for the range risk |
+| 081 | [Temperature without fees / anchored to the best](ideas/081_iteration_of_065_temperature_scale.md) | failed | Best-anchored factors 24/32/44: t24 +0.7 to +1.0%, pooled +0.1 to +0.2% |
+| 082 | [O3 / unroll pragma on the judge](ideas/082_iteration_of_066_o3_pragma_probe.md) | failed | Judge probe +5.0% time (22 of 25 tests slower) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
