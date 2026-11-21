@@ -29,7 +29,7 @@ Three macros; the defaults 0.40/0.65/0.80 were decision-identical to the old cod
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** see below.
+- **Commit:** `c0589e7`.
 - **Results:** (pooled over the 11 screen tests, change of mean cost vs the 067 build)
 
 | Mix (rel / str / rnd / route) | Seeds 16–25 | Seeds 26–35 |
