@@ -1,0 +1,13 @@
+# Default screening set (idea 057): the types that react to search changes. Left out: t04, t06, t12, g01
+# (converged or insensitive: run them only in a final no-harm check). gen/ is reproducible with tools/gen_suite.sh.
+gen/g07_urban_afternoon_k.in
+gen/g11_mixed_scattered.in
+gen/g14_mixed_grouped.in
+gen/g17_urban.in
+gen/g19_mixed_grouped.in
+gen/g20_urban_many.in
+gen/g21_mixed_scattered_k.in
+gen/g22_urban_many.in
+gen/g23_rural_rare.in
+t18_budapest
+t24_kecskemet

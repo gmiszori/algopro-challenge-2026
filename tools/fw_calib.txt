@@ -1,0 +1,16 @@
+# weights 150,3,6,1.5,3,5
+g01_mixed_many 0.0000 8.8154e+08
+g07_urban_afternoon_k 0.0000 1.18124e+09
+g11_mixed_scattered 0.0000 9.5162e+08
+g14_mixed_grouped 0.0000 1.16612e+09
+g17_urban 0.0100 9.08507e+08
+g19_mixed_grouped 0.0100 9.46482e+08
+g20_urban_many 0.0200 6.65239e+08
+g21_mixed_scattered_k 0.0300 6.6295e+08
+g22_urban_many 0.0300 6.65454e+08
+g23_rural_rare 0.0400 1.04168e+09
+t04_bekescsaba 0.0000 1.14832e+09
+t06_budapest 0.0000 9.42003e+08
+t12_budapest 0.0000 1.09259e+09
+t18_budapest 0.0100 1.01039e+09
+t24_kecskemet 0.0250 1.01118e+09
