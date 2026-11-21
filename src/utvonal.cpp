@@ -3,6 +3,9 @@
 // Build (judge): g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm
 // Without EVAL, debug information goes to stderr.
 #include <bits/stdc++.h>
+#ifdef __linux__
+#include <sys/mman.h>
+#endif
 using namespace std;
 
 // ---------------------------------------------------------------- timer
@@ -110,8 +113,29 @@ static vector<vector<int>> E, F;            // E[q][i], F[q][i]
 static vector<uint64_t> activeMask;         // bit q set if customer i has demand on day q
 static vector<vector<int>> daysOf;          // daysOf[i] = days where i is active
 
-static inline int D(int i, int j) { return mat[(size_t)i * n1 + j].d; }
-static inline int TT(int i, int j) { return mat[(size_t)i * n1 + j].t; }
+static DT *matp;  // the matrix used by the search (placeMatrix)
+static inline int D(int i, int j) { return matp[(size_t)i * n1 + j].d; }
+static inline int TT(int i, int j) { return matp[(size_t)i * n1 + j].t; }
+
+// Idea 069: on Linux the matrix goes into a 2 MB-aligned buffer marked for transparent huge pages, so the
+// 6-16 MB matrix of a big test needs a few TLB entries instead of thousands (the judge is memory-bound, 066).
+#ifndef HUGE_PAGES
+#define HUGE_PAGES 1
+#endif
+static void placeMatrix() {
+    matp = mat.data();
+    size_t bytes = mat.size() * sizeof(DT), huge = (size_t)1 << 21;
+    if (!HUGE_PAGES || bytes < huge) return;
+    size_t alloc = (bytes + huge - 1) / huge * huge;
+    void *p = aligned_alloc(huge, alloc);
+    if (!p) return;
+#ifdef MADV_HUGEPAGE
+    madvise(p, alloc, MADV_HUGEPAGE);
+#endif
+    memcpy(p, mat.data(), bytes);
+    matp = (DT *)p;
+    vector<DT>().swap(mat);
+}
 
 // Idea 067: the customers are renumbered internally along a nearest-neighbour tour (from the depot, by d), so that
 // customers that are close in space get close indices. The matrix lookups of a route (prev, c, next are mostly
@@ -194,6 +218,7 @@ static void readInput() {
         }
     }
     renumber();
+    placeMatrix();
     for (int i = 1; i <= N; i++)
         for (int q = 0; q < Q; q++)
             if (activeMask[i] >> q & 1) daysOf[i].push_back(q);
