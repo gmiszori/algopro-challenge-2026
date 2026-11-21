@@ -110,8 +110,24 @@ static vector<vector<int>> E, F;            // E[q][i], F[q][i]
 static vector<uint64_t> activeMask;         // bit q set if customer i has demand on day q
 static vector<vector<int>> daysOf;          // daysOf[i] = days where i is active
 
-static inline int D(int i, int j) { return mat[(size_t)i * n1 + j].d; }
-static inline int TT(int i, int j) { return mat[(size_t)i * n1 + j].t; }
+// Idea 070: after renumbering, the matrix is stored with both directions side by side, m4[c][x] = {d(c,x),
+// t(c,x), d(x,c), t(x,c)}, so all lookups of an insertion of c (from and to the route's customers, which have
+// nearby indices after 067) come from one row. The route's own legs are kept in the route (legT, legD).
+struct DT4 { int dO, tO, dI, tI; };
+static vector<DT4> m4;
+static inline const DT4 *row4(int c) { return m4.data() + (size_t)c * n1; }
+static inline int D(int i, int j) { return m4[(size_t)i * n1 + j].dO; }
+static inline int TT(int i, int j) { return m4[(size_t)i * n1 + j].tO; }
+
+static void buildM4() {
+    m4.resize((size_t)n1 * n1);
+    for (int i = 0; i < n1; i++)
+        for (int j = 0; j < n1; j++) {
+            const DT &o = mat[(size_t)i * n1 + j], &b = mat[(size_t)j * n1 + i];
+            m4[(size_t)i * n1 + j] = {o.d, o.t, b.d, b.t};
+        }
+    vector<DT>().swap(mat);
+}
 
 // Idea 067: the customers are renumbered internally along a nearest-neighbour tour (from the depot, by d), so that
 // customers that are close in space get close indices. The matrix lookups of a route (prev, c, next are mostly
@@ -194,6 +210,7 @@ static void readInput() {
         }
     }
     renumber();
+    buildM4();
     for (int i = 1; i <= N; i++)
         for (int q = 0; q < Q; q++)
             if (activeMask[i] >> q & 1) daysOf[i].push_back(q);
@@ -347,6 +364,7 @@ struct GRoute {
     vector<long long> preA, preB, sufA, sufB;
     vector<long long> load0, ddist, dpen, ret, dnw;
     vector<char> urban;
+    vector<int> legT, legD;  // slot-indexed: the leg into slot k (from stop k-1 or the depot to stop k or the depot)
 };
 
 // Day sequence q of route r: day(r, q)[0 .. dayLen(r, q)).
@@ -385,10 +403,13 @@ static void simulateDay(GRoute &r, int q) {
         r.preA[b + j] = pa;
         r.preB[b + j] = pb;
         int c = ds[j];
-        compose(pa, pb, TT(prev, c) + V, A[c] + V);  // travel to c, serve c
-        nw += TT(prev, c) + V;
-        tm += TT(prev, c);
-        d += D(prev, c);
+        const DT4 &e4 = row4(c)[prev];
+        r.legT[b + j] = e4.tI;
+        r.legD[b + j] = e4.dI;
+        compose(pa, pb, e4.tI + V, A[c] + V);  // travel to c, serve c
+        nw += e4.tI + V;
+        tm += e4.tI;
+        d += e4.dI;
         if (tm < A[c]) tm = A[c];
         if (tm > B[c]) pen += (long long)W[c] * (tm - B[c]);
         r.st[v + j] = tm;
@@ -399,6 +420,8 @@ static void simulateDay(GRoute &r, int q) {
         pm = max(pm, load);
         prev = c;
     }
+    r.legT[b + L] = TT(prev, 0);
+    r.legD[b + L] = D(prev, 0);
     r.preMax[b + L] = pm;
     r.preA[b + L] = pa;
     r.preB[b + L] = pb;
@@ -412,7 +435,7 @@ static void simulateDay(GRoute &r, int q) {
         r.sufMax[b + j] = sm;
         // serve stop j and travel to the next stop: x -> max(x + V + t, A + V + t), then the rest of the day
         int c = ds[j];
-        long long t = TT(c, nxt), a = V + t, bb = A[c] + V + t;
+        long long t = r.legT[b + j + 1], a = V + t, bb = A[c] + V + t;
         compose(a, bb, sa, sb);
         sa = a;
         sb = bb;
@@ -420,9 +443,9 @@ static void simulateDay(GRoute &r, int q) {
         r.sufB[b + j] = sb;
         nxt = c;
     }
-    tm += TT(prev, 0);
-    d += D(prev, 0);
-    r.dnw[q] = L == 0 ? 0 : nw + TT(prev, 0);
+    tm += r.legT[b + L];
+    d += r.legD[b + L];
+    r.dnw[q] = L == 0 ? 0 : nw + r.legT[b + L];
     r.ddist[q] = d;
     r.dpen[q] = pen;
     r.ret[q] = tm;
@@ -444,6 +467,8 @@ static void simulateDays(GRoute &r) {
     r.preB.resize(r.offS[Q]);
     r.sufA.resize(r.offS[Q]);
     r.sufB.resize(r.offS[Q]);
+    r.legT.resize(r.offS[Q]);
+    r.legD.resize(r.offS[Q]);
     r.load0.assign(Q, 0);
     r.ddist.assign(Q, 0);
     r.dpen.assign(Q, 0);
@@ -486,17 +511,15 @@ static bool rebuild(GRoute &r) {
 // r.tau. The delay is propagated until waiting absorbs it.
 static long long lateIncrease(const GRoute &r, int q, long long delta) {
     const int *ds = day(r, q);
-    int L = dayLen(r, q), v = r.offV[q];
+    int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
     long long inc = 0, tm = r.tau + delta;
-    int prev = 0;
     for (int j = 0; j < L; j++) {
         int c = ds[j];
-        long long ns = max(tm + TT(prev, c), (long long)A[c]), os = r.st[v + j];
+        long long ns = max(tm + r.legT[b + j], (long long)A[c]), os = r.st[v + j];
         if (ns == os) break;
         WORK(W_PROP, 1);
         inc += (long long)W[c] * (max(0LL, ns - B[c]) - max(0LL, os - B[c]));
         tm = ns + V;
-        prev = c;
     }
     return inc;
 }
@@ -535,12 +558,14 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
     if (r.sufMax[b + k] + f > C) return FAST_INFEASIBLE;
     int prev = k == 0 ? 0 : ds[k - 1];
     int next = k == L ? 0 : ds[k];
-    long long addT = TT(prev, c) + V + TT(c, next) - (L == 0 ? 0 : TT(prev, next));  // added no-wait duration
+    const DT4 *rc = row4(c);
+    const DT4 &ep = rc[prev], &en = rc[next];
+    long long addT = ep.tI + V + en.tO - (L == 0 ? 0 : r.legT[b + k]);  // added no-wait duration
     if (r.dnw[q] + addT > M) return FAST_INFEASIBLE;
-    long long tm = (k == 0 ? r.tau : r.dep[v + k - 1]) + TT(prev, c);
+    long long tm = (k == 0 ? r.tau : r.dep[v + k - 1]) + ep.tI;
     if (tm < A[c]) tm = A[c];
     long long dpen = tm > B[c] ? (long long)W[c] * (tm - B[c]) : 0;
-    long long arr = tm + V + TT(c, next);
+    long long arr = tm + V + en.tO;
     // propagate the delay until a service start is unchanged
     int j = k;
     for (; j < L; j++) {
@@ -549,10 +574,10 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
         if (ns == os) break;
         WORK(W_PROP, 1);
         dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
-        arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+        arr = ns + V + r.legT[b + j + 1];
     }
     long long ret = j == L ? arr : r.ret[q];
-    long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
+    long long d = r.ddist[q] + ep.dI + en.dO - r.legD[b + k];
     int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
     pen = r.dpen[q] + dpen;
     cost = (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)pen;
@@ -569,8 +594,9 @@ static long long slotEq(const GRoute &r, int q, int k, int c) {
     int prev = k == 0 ? 0 : ds[k - 1];
     int next = k == L ? 0 : ds[k];
     long long a = r.preA[b + k], bb = r.preB[b + k];
-    compose(a, bb, TT(prev, c) + V, A[c] + V);
-    compose(a, bb, TT(c, next), NEG);
+    const DT4 *rc = row4(c);
+    compose(a, bb, rc[prev].tI + V, A[c] + V);
+    compose(a, bb, rc[next].tO, NEG);
     compose(a, bb, r.sufA[b + k], r.sufB[b + k]);
     return bb;
 }
@@ -582,16 +608,17 @@ static long long slotEq(const GRoute &r, int q, int k, int c) {
 // it are compared with the schedule at r.tau without c, until a service start is unchanged (as in fastSlot).
 static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2, double fastCost, long long fastPen) {
     const int *ds = day(r, q);
-    int L = dayLen(r, q), v = r.offV[q];
+    int L = dayLen(r, q), v = r.offV[q], b = r.offS[q];
     int prev = k == 0 ? 0 : ds[k - 1];
     int next = k == L ? 0 : ds[k];
-    long long d = r.ddist[q] + D(prev, c) + D(c, next) - D(prev, next);
+    const DT4 *rc = row4(c);
+    const DT4 &ep = rc[prev], &en = rc[next];
+    long long d = r.ddist[q] + ep.dI + en.dO - r.legD[b + k];
     int kk = (r.urban[q] || rcat[c] == 1) ? 1 : 0;
     long long dpen = 0, tm = tau2;  // lateness change of the stops before the slot; departure from the last one
-    int u = 0;
     for (int j = 0; j < k; j++) {
         int sj = ds[j];
-        long long ns = max(tm + TT(u, sj), (long long)A[sj]), os = r.st[v + j];
+        long long ns = max(tm + r.legT[b + j], (long long)A[sj]), os = r.st[v + j];
         if (ns == os) {  // from here on the schedule with c at r.tau
             if (dpen == 0) return fastCost;
             return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(fastPen + dpen);
@@ -599,19 +626,18 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
         WORK(W_PROP, 1);
         dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
         tm = ns + V;
-        u = sj;
     }
     // c, then the stops from the slot on, compared with the schedule at r.tau without c
-    tm = max(tm + TT(prev, c), (long long)A[c]);
+    tm = max(tm + ep.tI, (long long)A[c]);
     if (tm > B[c]) dpen += (long long)W[c] * (tm - B[c]);
-    long long arr = tm + V + TT(c, next);
+    long long arr = tm + V + en.tO;
     for (int j = k; j < L; j++) {
         int sj = ds[j];
         long long ns = max(arr, (long long)A[sj]), os = r.st[v + j];
         if (ns == os) break;
         WORK(W_PROP, 1);
         dpen += (long long)W[sj] * (max(0LL, ns - B[sj]) - max(0LL, os - B[sj]));
-        arr = ns + V + TT(sj, j + 1 < L ? ds[j + 1] : 0);
+        arr = ns + V + r.legT[b + j + 1];
     }
     return (double)S[kk] + P[kk] * (double)max(0LL, d - Dfree[kk]) + (double)(r.dpen[q] + dpen);
 }
@@ -636,7 +662,8 @@ static void checkRebuild(const GRoute &r) {
         for (int j = 0; same && j <= L; j++)
             same = r.preMax[b + j] == ref.preMax[bw + j] && r.sufMax[b + j] == ref.sufMax[bw + j] &&
                    r.preA[b + j] == ref.preA[bw + j] && r.preB[b + j] == ref.preB[bw + j] &&
-                   r.sufA[b + j] == ref.sufA[bw + j] && r.sufB[b + j] == ref.sufB[bw + j];
+                   r.sufA[b + j] == ref.sufA[bw + j] && r.sufB[b + j] == ref.sufB[bw + j] &&
+                   r.legT[b + j] == ref.legT[bw + j] && r.legD[b + j] == ref.legD[bw + j];
     }
     if (!same) {
         fprintf(stderr, "CHECK_REBUILD: incremental update differs from rebuild (ok=%d, total %.6f vs %.6f)\n",
