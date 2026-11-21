@@ -260,6 +260,11 @@ not on our 5 local tests or the 25 preliminary ones.
 
 ## 6. Current best
 
+**2026-11-21 (late): `8f09f60` (050 on top of 046), judge 92.22** (single draw; the last submission). Locally
+better than `184b939` (grouped type −2%, rest neutral); `184b939` had the best judge draw (92.71). The judge's
+per-test spread of one algorithm is large (test 22: 0.875–0.943, 19: 0.90–0.97 over versions), so choose the
+final version by local means, not by judge draws.
+
 **2026-11-21: `184b939` (ideas 042 + 044 + 045 + 046 on top of 031), judge 92.71** (`results/judge/184b939.txt`; the
 best judge score so far and the last submission). Same decisions as `40e9b9b` (92.06, 90.86 in two draws)
 with ~1.4× the search compute (exact speedups −16 to −32% time per iteration, construction 1.0 → 0.15 s).
@@ -352,6 +357,8 @@ Leaderboard on 2026-11-20 17:01 (before the 90.68 submission): 1. Szilágyi Bal�
 | 047 | [Lateness slack (O(1) slot when no lateness changes)](ideas/047_iteration_of_046_lateness_slack.md) | failed | Exact, fires in 31–45% of slot evaluations but −1% time: `fastSlot` is memory-latency bound; τ-change retime also no gain |
 | 048 | [More recreate orders (far / close first)](ideas/048_iteration_of_046_recreate_orders.md) | failed | 5-seed screen: g22 +1.5% (t 3.0), pooled +0.5%; stopped for harm |
 | 049 | [Skewed ruin size (u², same max)](ideas/049_iteration_of_046_skewed_ruin_size.md) | failed | ×1.36 iterations but g22 +1.8% (t 4.1), pooled +0.6% (t 2.0): big ruins are worth their cost |
+| 050 | [Fleet minimisation with trial rollback](ideas/050_iteration_of_046_fleet_minimisation.md) | worked | Force the smallest route out at 40%, roll back if 1.5 s find no new best: g14 −2.1% (t −2.2), g19 −1.9% (t −2.8), pooled −0.65% (t −3.0), no harm; judge 92.22 (one draw) |
+| 051 | [Repeated fleet-minimisation attempts](ideas/051_iteration_of_050_repeated_fleet_minimisation.md) | failed | Attempts at 30/50/70%: pooled −0.13% (t −1.0) vs 050; not adopted |
 
 Status values: proposed / in progress / worked / partial / failed.
 
