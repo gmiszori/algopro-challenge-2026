@@ -788,6 +788,9 @@ static int insSlot[64];
 #define POS_BREAK 1  // idea 126: stop the position scan once c's own lateness alone rules out every later position
 #endif
 static vector<long long> minIn;  // idea 126: minIn[c] = min over j != c of TT(j, c)
+#ifndef DAY_MTF
+#define DAY_MTF 1  // idea 129: move the day that pruned (or ruled out) a position to the front of the day order
+#endif
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<int> cur, off;  // idea 099: cur[k] = slot-cache index of c's k-th day at the current position
@@ -853,6 +856,8 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     }
     if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
     const uint64_t maskC = activeMask[c];
+    static int ord[64];  // idea 129
+    for (int k = 0; k < nd; k++) ord[k] = k;
 #if POS_BREAK
     // idea 126: lateK[k] = lower bound of c's own lateness on its k-th day at the current and every later slot
     static long long lateK[64];
@@ -894,7 +899,8 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
         {
             double total = restCur, run = sumLB;
             bool fastOk = true, pruned = false, infeasible = false;
-            for (int k = 0; k < nd; k++) {
+            for (int t = 0; t < nd; t++) {
+                const int k = DAY_MTF ? ord[t] : t;  // idea 129: the day that ruled out the last position first
                 int idx = cur[k];
                 WORK(W_POS, 1);
                 if (fastState[idx] == 0) fastState[idx] = (char)fastSlot(r, cd[k], idx - off[k], c, fastCost[idx], fastPen[idx], fastExtra[idx]);
@@ -908,18 +914,22 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
                     }
 #endif
                     infeasible = true;
+                    if (DAY_MTF && t > 0) swap(ord[0], ord[t]);
                     break;
                 }
                 if (fastState[idx] == FAST_LATER_TAU) fastOk = false;
-                total += fastCost[idx];
+                if (!DAY_MTF) total += fastCost[idx];
                 // costs at the current tau are lower bounds of the costs at any later tau; the extra is >= 0
                 run += fastCost[idx] - lbAbs[k] + fastExtra[idx];
                 if (!REF && run >= limP) {
                     pruned = true;
+                    if (DAY_MTF && t > 0) swap(ord[0], ord[t]);
                     break;
                 }
             }
             if (pruned || infeasible) continue;
+            if (DAY_MTF)  // idea 129: the exact total in day order, as without the reordering
+                for (int k = 0; k < nd; k++) total += fastCost[cur[k]];
             if (fastOk) {
 #ifdef CHECK_FAST
                 double slow = restCur;
