@@ -331,11 +331,11 @@ judge 91.94. Previous best judge draw: `184b939`
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `cc61550` (idea 114, 93.88) = the release candidate = the current source.** Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `2032258` (idea 125, 93.90) = the release candidate = the current source** (= `cc61550` + 125). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-Judge history: **93.88 `cc61550` (114)**, 92.95 `eec79ee` (103, reverted), 93.63 `db8e15b` (098/099), 93.25 `a95225a` (093), 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
+Judge history: **93.90 `2032258` (125)**, **93.88 `cc61550` (114)**, 92.95 `eec79ee` (103, reverted), 93.63 `db8e15b` (098/099), 93.25 `a95225a` (093), 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
 066/067), 92.09 `6eca5ac` (065), 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
 91.94 `bf094cc`, 91.76 `577d9ae` (`SLACK_F` 1), 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
 91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
@@ -502,6 +502,8 @@ t18 71,304,621 / t24 213,119,912.
 | 121 | [Population search (HGS style)](ideas/121_iteration_of_108_population_search.md) | failed | Narrower seed spread on the grouped type, mean −0.22% n.s.; other types +0.2% (t 2.5): only ~5 children in 10 s |
 | 122 | [HGS feasibility at 10× compute](ideas/122_iteration_of_121_population_at_10x.md) | failed | Population = single search at 10× (+0.05 to +0.18%); single 10× vs 1× −1.8% on the grouped type; rewrite not started |
 | 123 | [Many-window diagnosis, rural fee phase](ideas/123_iteration_of_109_diagnosis_many_windows_and_rural_fee_phase.md) | failed | r22: polish −0.06%, per-day solutions −8.4% (urban cars 7.3 vs 11/day), K cap +0.4 to +1.4%; split starts at K = N +0.28%; inflated S0 early: pooled ±0.1%, helps v191/x19e, hurts v193/x19b |
+| 124 | [Sampled-day ranking](ideas/124_iteration_of_099_sampled_day_ranking.md) | failed | Rank positions on 4–8 sampled days: only t24 ×1.28 faster, quality per iteration worse |
+| 125 | [Relative-load fleet target](ideas/125_iteration_of_093_relative_load_fleet_target.md) | worked | K ≥ N: remove the most underloaded route of its tariff class: y19 −0.85% (t −2.8), village −0.19% (t −2.6), neutral elsewhere; judge 93.90 |
 
 Status values: proposed / in progress / worked / partial / failed.
 

@@ -38,7 +38,7 @@ r21 +0.18% there). Variants tried (patch `idea125_experiments.diff` in the scrat
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** see the log entry of run 125.
+- **Commit:** `2032258` (log run 125: local real tests 4.7573; t18 G/X 1.0014, t24 0.9968).
 - **Results:** fixed-work, pooled against rc114 (negative = better):
 
   | Variant | y19a–f (seeds 16–23) | Test-19 set | Village set | Realistic suite |
@@ -56,7 +56,7 @@ _Filled in after implementation. This is the only section that may be edited lat
     −1.4%, z19j +0.4%).
   - y19e −2.8%, y19f −1.6%, y19b −1.0%, w19 −0.9%. y19d stays +1.2% (its rural routes are full; the rule picks
     a rural route whose repair costs 140–175M against 49–54M).
-- **Verdict:** worked (small). Judge: see the log.
+- **Verdict:** worked (small). Judge 93.90 (one draw; test 19 G/X 0.956, test 14 1.0007, test 24 1.0113).
 - **Lessons:**
   - On the grouped type the fleet is set by the rural route count, and the target of the single fleet
     minimisation attempt decides it.
