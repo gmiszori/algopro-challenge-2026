@@ -1556,6 +1556,16 @@ static bool fleetMin(double endTime) {
     return false;
 }
 
+#ifndef SQUEEZE
+#define SQUEEZE 1  // idea 156: K < N and no start fits K routes: an uncapped start squeezed during the search
+#endif
+#ifndef SQ_STEP
+#define SQ_STEP 0.02  // idea 156: one route removal attempt per this share of the search
+#endif
+#ifndef SQ_FM_T
+#define SQ_FM_T 0.1  // idea 156: repair budget of one removal attempt (s)
+#endif
+static vector<GRoute> sqFallback;  // idea 156: the best start with at most K routes, output until the squeeze ends
 #ifndef ACC
 #define ACC 1  // idea 139: 0 = SA, 1 = threshold accepting, 2 = record-to-record
 #endif
@@ -1585,6 +1595,15 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     if ((int)nbr.size() != N + 1) buildNeighbors();  // the split starts may have built them (idea 021)
     double curCost = totalCost(cur), bestCost = curCost;
     bestOut = toRoutes(cur);
+    // idea 156: a start with more than K routes (SQUEEZE): the search runs with the fleet capped at its current
+    // size, one route is removed every SQ_STEP of the search, and the best is recorded only once K is reached
+    bool sqActive = (int)cur.size() > K;
+    double sqNext = 0;
+    if (sqActive) {
+        routeCap = (int)cur.size();
+        bestCost = sqFallback.empty() ? INF : totalCost(sqFallback);
+        bestOut = sqFallback.empty() ? vector<Route>() : toRoutes(sqFallback);
+    }
     double t0 = elapsed();
     double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 * TEMP_END;
     vector<int> removed;
@@ -1631,7 +1650,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             }
             // idea 132: stall reset. No new best for STALL_F of the search and the current solution clearly
             // above the best: the search drifted off into a worse region; continue from the best.
-            if (STALL_F > 0 && !fmTrial && frac - lastImpFrac > STALL_F && curCost > bestCost * (1 + STALL_GAP)) {
+            if (STALL_F > 0 && !fmTrial && !sqActive && frac - lastImpFrac > STALL_F && curCost > bestCost * (1 + STALL_GAP)) {
                 vector<GRoute> b(bestOut.size());
                 bool ok = true;
                 for (size_t i = 0; i < bestOut.size() && ok; i++) {
@@ -1647,7 +1666,27 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 }
                 lastImpFrac = frac;
             }
-            if (!fmDone && frac >= FM_AT) {
+            if (sqActive && now >= sqNext) {  // idea 156
+                compact();
+                routeCap = min(routeCap, liveRoutes());
+                if (liveRoutes() > K && fleetMin(min(endTime, now + SQ_FM_T))) {
+                    compact();
+                    routeCap = liveRoutes();
+                    curCost = totalCost(cur);
+                }
+                sqNext = elapsed() + SQ_STEP * (endTime - t0);
+                if (liveRoutes() <= K) {
+                    sqActive = false;
+                    routeCap = CAP_K;
+                    DBG("squeeze: %d routes at %.2f, cost %.0f (fallback %.0f)\n", liveRoutes(), frac, curCost, bestCost);
+                    if (curCost < bestCost - 1e-6) {
+                        bestCost = curCost;
+                        bestOut = toRoutes(cur);
+                        lastImpFrac = frac;
+                    }
+                }
+            }
+            if (!fmDone && !sqActive && frac >= FM_AT) {
                 fmDone = true;
                 if (FM_TRIAL > 0) fmPre = cur;
                 fmPreCost = curCost;
@@ -1730,7 +1769,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             accepted++;
             curCost = newCost;
             compact();
-            if (curCost < bestCost - 1e-6) {
+            if (curCost < bestCost - 1e-6 && !sqActive) {
                 improved++;
                 bestCost = curCost;
                 bestOut = toRoutes(cur);
@@ -2091,6 +2130,9 @@ static vector<Route> solve() {
     [[maybe_unused]] double splitBest = bestCost, insBest = INF;
     for (int attempt = 0;; attempt++) {
         double limit = bestCost < INF ? constructEnd : searchEnd;
+#if SQUEEZE
+        if (K < N) limit = min(limit, 1.0);  // idea 156: no endless capped attempts, the squeeze takes over
+#endif
 #ifdef FIXED_ITERS
         if (attempt >= 5) break;  // the 3 fixed orders + 2 noisy ones, regardless of time
 #else
@@ -2125,6 +2167,29 @@ static vector<Route> solve() {
         }
     }
     DBG("starts: split best %.0f, insertion best %.0f\n", splitBest, insBest);
+#if SQUEEZE
+    // idea 156: only when no start fits K routes (split and capped insertion failed); as a better start for
+    // a binding cap it was worse (+0.45%, stage 2)
+    if (K < N && bestCost >= INF && !orders.empty()) {
+        int Ks = K;
+        K = N;
+        vector<GRoute> routes;
+        bool ok = construct(orders[0], true, routes);
+        K = Ks;
+        DBG("squeeze: uncapped start %s, %zu routes, cost %.0f (%.2fs)\n", ok ? "ok" : "failed", routes.size(),
+            ok ? totalCost(routes) : INF, elapsed());
+        if (ok && (int)routes.size() > K) {
+            sqFallback = best;
+            vector<Route> out;
+            ruinAndRecreate(routes, searchEnd, out);
+            return out;
+        }
+        if (ok && totalCost(routes) < bestCost) {
+            bestCost = totalCost(routes);
+            best = routes;
+        }
+    }
+#endif
     if (bestCost >= INF) return {};
     vector<Route> out;
     ruinAndRecreate(best, searchEnd, out);

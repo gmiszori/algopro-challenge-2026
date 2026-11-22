@@ -536,6 +536,7 @@ t18 71,304,621 / t24 213,119,912.
 | 153 | [Fleet removal: best of 3](ideas/153_iteration_of_125_fleet_removal_choice.md) | partial | Repair the 3 lowest-load route removals, keep the cheapest: below zero on all sets in both stages (≈ −0.06%) |
 | 154 | [32-bit route state](ideas/154_iteration_of_066_int32_route_state.md) | partial | Decision-identical; judge probes: 2.1% faster on all 20 tests. Memory is not the judge bottleneck |
 | 155 | [x86 target pragma](ideas/155_iteration_of_082_x86_target_pragma.md) | failed | avx2/bmi/popcnt probe: same decisions, judge time ×0.996 (0.93–1.12 per test): neutral |
+| 156 | [Squeeze start under a route cap](ideas/156_iteration_of_093_squeeze_start_under_route_cap.md) | partial | As a better start for a binding cap +0.45% (stage 2, stage 1 −1.9% was luck); kept as a fallback when no start fits K: turns invalid outputs (0 points) into feasible solutions |
 
 Status values: proposed / in progress / worked / partial / failed.
 
