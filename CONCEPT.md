@@ -511,6 +511,7 @@ t18 71,304,621 / t24 213,119,912.
 | 128 | [Suffix sums for the propagation](ideas/128_iteration_of_098_suffix_sums_for_propagation.md) | failed | Exact, propagation steps −25 to −49%, but ×0.77–1.00: the streaming loop is cheaper than the suffix data |
 | 129 | [Move-to-front day order](ideas/129_iteration_of_126_move_to_front_day_order.md) | worked | Exact, day evaluations −7 to −14%, ×0.99–1.04 |
 | 130 | [Early rejection](ideas/130_iteration_of_003_early_rejection.md) | worked | Threshold drawn first, recreate stops once the move cannot be accepted: same rule, iterations ×1.04–1.18; screens n.s.; judge 94.31 (best draw) |
+| 131 | [Decomposition re-solve](ideas/131_iteration_of_109_decomposition_resolve.md) | failed | Fresh sub-solve of the rural routes escapes bad basins (r19 s22 28.9M → 24.4M offline) but rarely beats converged routes: fresh seeds −0.04 / −0.33 / −0.11%, n.s.; reverted |
 
 Status values: proposed / in progress / worked / partial / failed.
 
