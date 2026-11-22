@@ -514,6 +514,8 @@ t18 71,304,621 / t24 213,119,912.
 | 131 | [Decomposition re-solve](ideas/131_iteration_of_109_decomposition_resolve.md) | failed | Fresh sub-solve of the rural routes escapes bad basins (r19 s22 28.9M → 24.4M offline) but rarely beats converged routes: fresh seeds −0.04 / −0.33 / −0.11%, n.s.; reverted |
 | 132 | [Stall reset; real urban radius](ideas/132_iteration_of_105_stall_reset_and_real_urban_radius.md) | worked | Generator `--urban-r real` (gen7, Pest-county distances: much more seed spread); reset to the best after 20% of the search without a new best: −0.03 / −0.05 / −0.11%, small safety net |
 | 133 | [Larger ruin](ideas/133_iteration_of_007_larger_ruin.md) | worked | RUIN_MAX 40 → 55 (old knob re-swept after the speed-ups): suite −0.44% (t −5.3), grouped −0.36%, village −0.27%; judge 94.85 |
+| 134 | [Ruin-size schedule](ideas/134_iteration_of_133_ruin_size_schedule.md) | failed | Linear ruin max 80→30 … 35→75: noise. Racing ruled out: cost at 10% of the search anti-correlates with the final cost (g23 −0.55, u17a −0.63); also ~15 knob variants re-swept without a signal |
+| 135 | [O(1) no-lateness test](ideas/135_iteration_of_098_suffix_min_key.md) | failed | Exact (identity + CHECK_FAST) but time ratio 0.98–1.01; profile: bestInsertImpl 36%, fastSlot 28%, simulateDay 15%: no single hot spot left |
 
 Status values: proposed / in progress / worked / partial / failed.
 
