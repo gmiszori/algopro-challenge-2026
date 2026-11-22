@@ -1262,6 +1262,15 @@ static int seedCustomer() {
 #ifndef R_RND
 #define R_RND 0.75
 #endif
+#ifndef R_DAY
+#define R_DAY 0.0  // idea 136: probability of the sparse car-day ruin (0 = off)
+#endif
+#ifndef DAY_TOUR
+#define DAY_TOUR 8  // idea 136: tournament size of the car-day choice
+#endif
+#ifndef DAY_FILL
+#define DAY_FILL 1  // idea 136: fill the car-day ruin up to k with related customers
+#endif
 #ifndef STR_ROUTES
 #define STR_ROUTES 3  // the string ruin cuts strings from up to this many routes
 #endif
@@ -1277,6 +1286,33 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
             removed.push_back(c);
         }
     };
+    if (R_DAY > 0) {
+    // idea 136: a sparse car-day (tournament of DAY_TOUR random route-days, fewest stops wins): remove its
+    // customers, so that the recreate can move them into cars that already run that day (saves the fee)
+    if (urand() < R_DAY) {
+        int bestR = -1, bestQ = -1, bestL = INT_MAX;
+        for (int t = 0; t < DAY_TOUR; t++) {
+            int ri = irand((int)cur.size()), q = irand(Q), L = dayLen(cur[ri], q);
+            if (L > 0 && L < bestL) {
+                bestL = L;
+                bestR = ri;
+                bestQ = q;
+            }
+        }
+        if (bestR >= 0) {
+            k = max(k, bestL);
+            const int *ds = day(cur[bestR], bestQ);
+            int first = ds[0];
+            for (int j = 0; j < bestL; j++) take(ds[j]);
+            if (DAY_FILL)  // fill up to k with related customers of the first one
+                for (int j : nbr[first]) {
+                    if ((int)removed.size() >= k) break;
+                    if (urand() < REL_P) take(j);
+                }
+            return;
+        }
+    }
+    }
     double u = urand();
     if (u < R_REL) {  // related: seed + nearest neighbours
         int s = seedCustomer();
