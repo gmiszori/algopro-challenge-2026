@@ -335,8 +335,11 @@ static vector<Route> singletons() {
 // (flat index offS[q] + j):
 //   (preA, preB)[j]: tau -> departure time from stop j - 1 (j = 0: the identity);
 //   (sufA, sufB)[j]: arrival time at stop j (j = len: at the depot) -> return time to the depot.
-struct PS {  // idea 098, see GRoute::ps
-    int cw, key, w, pad;
+#ifndef MINKEY
+#define MINKEY 1  // idea 135: O(1) test that a delay causes no lateness (suffix minimum of the keys)
+#endif
+struct PS {  // idea 098, see GRoute::ps; mk (idea 135) = min of key over this and the later stops of the day
+    int cw, key, w, mk;
 };
 
 struct GRoute {
@@ -419,6 +422,12 @@ static void simulateDay(GRoute &r, int q) {
     long long sa = 0, sb = NEG;  // time map arrival at stop j -> return time
     r.sufA[b + L] = sa;
     r.sufB[b + L] = sb;
+#if MINKEY
+    for (int j = L - 1, mk = INT_MAX; j >= 0; j--) {  // idea 135: suffix minimum of the lateness keys
+        mk = min(mk, r.ps[v + j].key);
+        r.ps[v + j].mk = mk;
+    }
+#endif
     for (int j = L - 1, nxt = 0; j >= 0; j--) {
         sm = max(sm, r.loadAfter[v + j]);
         r.sufMax[b + j] = sm;
@@ -503,6 +512,9 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
     (void)ds;
     long long inc = 0;
     const PS *ps = r.ps.data() + v;
+#if MINKEY
+    if (L == 0 || delta <= ps[0].mk) return 0;  // idea 135: no stop can become later than its key
+#endif
     for (int j = 0; j < L; j++) {  // idea 098: closed form of the delay propagation
         if (delta <= ps[j].cw) break;
         WORK(W_PROP, 1);
@@ -562,6 +574,11 @@ static int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long lon
         const long long da = arr - (r.st[v + k] - (ps[k].cw - cwBefore));  // arrival shift at the old stop k
         if (da >= 0) {  // idea 098: closed form (needs a delay; without the triangle inequality it can be < 0)
             const long long x = da + cwBefore;
+#if MINKEY
+            if (x <= ps[k].mk)  // idea 135: no lateness change; cw is non-decreasing, so the loop below would
+                j = x > ps[L - 1].cw ? L : k;  // reach L iff the last stop's cw is below x
+            else
+#endif
             for (; j < L; j++) {
                 if (x <= ps[j].cw) break;
                 WORK(W_PROP, 1);
@@ -638,6 +655,10 @@ static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2
     const long long da = k == L ? 0 : arr - (r.st[v + k] - (ps[k].cw - cwBefore));
     if (da >= 0) {  // idea 098: closed form, as in fastSlot
         const long long x = da + cwBefore;
+#if MINKEY
+        if (k == L || x <= ps[k].mk) {  // idea 135: no lateness change after the slot
+        } else
+#endif
         for (int j = k; j < L; j++) {
             if (x <= ps[j].cw) break;
             WORK(W_PROP, 1);
