@@ -48,3 +48,7 @@ _Filled in after implementation. This is the only section that may be edited lat
   average (≈ +0.05 points); the runs are identical up to the removal at 40%, so the risk is low.
 - **Lessons:** the cost of the repaired start matters for the trial; trying more routes (5, 8) splits the repair
   budget and the extra candidates are rarely better.
+- **Judge** (`2776b6e`, one draw): **94.43** (previous draws 94.85, 94.53). Test 19 G/X 0.952 (before 0.974 /
+  0.975), but tests 12 and 21, where `FM_CHOICE` never runs (K < N), dropped as much (0.949, 0.958): draw noise.
+  Local tail check on the grouped set (210 paired runs): worse than base by more than 1.5% in 15 runs, better by
+  more than 1.5% in 23; no bad tail.

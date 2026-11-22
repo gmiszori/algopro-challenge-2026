@@ -333,7 +333,7 @@ judge 91.94. Previous best judge draw: `184b939`
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `642145f` (idea 139, judge 94.53, a bad t24 draw) = the release candidate** (= `4927b64` + code cleanup `3e85b12` + threshold accepting 139). Best judge score: `4927b64` (idea 133, 94.85) (= `76a762d` + stall reset 132 + RUIN_MAX 55, idea 133). Before: `76a762d` (idea 130, 94.31) (= `cc61550` + 125, the exact speedups 126/129 and the equivalent early rejection 130). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `2776b6e` (idea 153, judge 94.43, bad draws on tests 12, 19, 21) = the recommended release candidate** (= `642145f` + fleet removal best of 3, local ≈ −0.06%; the user decides). Previous release candidate: `642145f` (idea 139, judge 94.53) (= `4927b64` + code cleanup `3e85b12` + threshold accepting 139). Best judge score: `4927b64` (idea 133, 94.85) (= `76a762d` + stall reset 132 + RUIN_MAX 55, idea 133). Before: `76a762d` (idea 130, 94.31) (= `cc61550` + 125, the exact speedups 126/129 and the equivalent early rejection 130). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
