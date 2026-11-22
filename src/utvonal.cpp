@@ -1,4 +1,3 @@
-#define FIXED_ITERS 8000  // judge probe of idea 154, old 64-bit code (removed after the submission)
 // AlgoPro Challenge 2026 - utvonal (route planning).
 // Single-file submission: reads the instance from stdin, writes the routes to stdout.
 // Build (judge): g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm
@@ -202,6 +201,7 @@ static void readInput() {
 
 static const double INF = 1e30;
 static const long long NEG = LLONG_MIN / 4;
+static const long long NEG32 = -(1LL << 29);  // idea 154: "no beta" in the 32-bit route arrays
 
 // Pass 1 of a day evaluation, independent of tau. With waiting, the return time is max(tau + Dq, Eq):
 // every leg is x -> max(x + t, a) + V, and compositions keep this form. Checks capacity and Dq <= M.
@@ -345,9 +345,11 @@ struct GRoute {
     vector<double> dcost;
     double total;
     vector<int> offV, offS, lenV;
-    vector<long long> st, dep, loadAfter, preMax, sufMax;
-    vector<long long> preA, preB, sufA, sufB;
-    vector<long long> load0, ddist, dpen, ret, dnw;
+    // idea 154: 32-bit per-stop and per-slot arrays (times, loads, day distances fit; NEG is stored as NEG32)
+    vector<int> st, dep, loadAfter, preMax, sufMax;
+    vector<int> preA, preB, sufA, sufB;
+    vector<int> load0, ddist, ret, dnw;
+    vector<long long> dpen;
     vector<char> urban;
     // idea 098: per stop (layout of st) the waiting time summed over the day up to and including the stop (cw),
     // cw + the stop's lateness slack max(0, B - st) (key) and its priority (w). A service-start delay that is x
@@ -384,7 +386,7 @@ static void simulateDay(GRoute &r, int q) {
     }
     r.load0[q] = load;
     long long pm = load, tm = r.tau, d = 0, pen = 0, nw = 0;
-    long long pa = 0, pb = NEG;  // time map tau -> departure from the previous stop
+    long long pa = 0, pb = NEG32;  // time map tau -> departure from the previous stop
     int prev = 0, cw = 0;
     for (int j = 0; j < L; j++) {
         r.preMax[b + j] = pm;
@@ -412,13 +414,13 @@ static void simulateDay(GRoute &r, int q) {
     r.preMax[b + L] = pm;
     r.preA[b + L] = pa;
     r.preB[b + L] = pb;
-    long long sm = NEG;
+    long long sm = NEG32;
     r.sufMax[b + L] = sm;
-    long long sa = 0, sb = NEG;  // time map arrival at stop j -> return time
+    long long sa = 0, sb = NEG32;  // time map arrival at stop j -> return time
     r.sufA[b + L] = sa;
     r.sufB[b + L] = sb;
     for (int j = L - 1, nxt = 0; j >= 0; j--) {
-        sm = max(sm, r.loadAfter[v + j]);
+        sm = max(sm, (long long)r.loadAfter[v + j]);
         r.sufMax[b + j] = sm;
         // serve stop j and travel to the next stop: x -> max(x + V + t, A + V + t), then the rest of the day
         int c = ds[j];
