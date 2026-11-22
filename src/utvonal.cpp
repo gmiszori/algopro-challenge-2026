@@ -1373,8 +1373,9 @@ static void openRoute(int c, GRoute &nr) {
 // or a new route. Returns false if c fits nowhere.
 // Cost of the singleton route {c} (INF if infeasible). It depends on c only, so it is computed once instead of
 // building and simulating the route {c} in every reinsert (idea 042).
+static vector<double> singleMemo;  // global so that the decomposition (idea 131) can swap it
 static double singletonCost(int c) {
-    static vector<double> memo;
+    vector<double> &memo = singleMemo;
     if (memo.empty()) memo.assign(N + 1, -1);
     if (memo[c] < 0) {
         GRoute nr;
@@ -1540,6 +1541,14 @@ static bool fleetMin(double endTime) {
 #define EARLY_REJ 1  // idea 130: stop the recreate once the move can no longer be accepted
 #endif
 static vector<double> switchLB;  // idea 130: bound of the tariff-switch saving of an urban customer's insertion
+#ifndef DEC_AT
+#define DEC_AT 0.65  // idea 131: when (fraction of the search) the rural routes are solved again from scratch; 0 = off
+#endif
+#ifndef DEC_B
+#define DEC_B 0.10  // idea 131: share of the search time for that sub-solve
+#endif
+static int decDepth = 0;  // idea 131: > 0 inside a sub-solve (no nested decomposition)
+static bool decompose(double endTime, double &curCost);
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     switchLB.assign(N + 1, 0);
     cur = start;
@@ -1556,6 +1565,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     long long iter = 0, accepted = 0, improved = 0;
     double temp = temp0;
     bool fmDone = FM_AT <= 0, fmTrial = false;
+    bool decDone = DEC_AT <= 0 || decDepth > 0;
     double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
     vector<GRoute> fmPre;
     while (true) {
@@ -1594,6 +1604,13 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 }
             }
             if (FM_CAP == 1 && frac >= FM_CAP_END) routeCap = K;  // idea 093: open the fleet again at the end
+            if (!decDone && frac >= DEC_AT) {  // idea 131
+                decDone = true;
+                if (decompose(min(endTime, now + DEC_B * (endTime - t0)), curCost) && curCost < bestCost - 1e-6) {
+                    bestCost = curCost;
+                    bestOut = toRoutes(cur);
+                }
+            }
             if (!fmDone && frac >= FM_AT) {
                 fmDone = true;
                 if (FM_TRIAL > 0) fmPre = cur;
@@ -1971,7 +1988,7 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
 
 // Multi-start construction until CONSTRUCT_END, then ruin and recreate until the time limit.
 // Returns an empty vector if nothing feasible was found.
-static vector<Route> solve() {
+static void computeMinIn() {
 #if POS_BREAK
     minIn.assign(N + 1, 0);  // idea 126
     for (int c = 1; c <= N; c++) {
@@ -1981,6 +1998,145 @@ static vector<Route> solve() {
         minIn[c] = m;
     }
 #endif
+}
+
+// Insertion starts (three fixed orders, then noisy farthest-first ones) until `limit`; the cheapest one in best.
+static double insertionStarts(double limit, vector<GRoute> &best, double bestCost) {
+    vector<int> base(N);
+    iota(base.begin(), base.end(), 1);
+    vector<vector<int>> orders;
+    auto o = base;
+    sort(o.begin(), o.end(), [](int x, int y) { return TT(0, x) > TT(0, y); });
+    orders.push_back(o);
+    sort(o.begin(), o.end(), [](int x, int y) { return make_pair(A[x], B[x]) < make_pair(A[y], B[y]); });
+    orders.push_back(o);
+    sort(o.begin(), o.end(), [](int x, int y) { return make_pair(B[x], A[x]) < make_pair(B[y], A[y]); });
+    orders.push_back(o);
+    double lastDur = 0;
+    for (int attempt = 0;; attempt++) {
+        if (attempt > 0 && elapsed() + 1.2 * lastDur > limit) break;
+        double t0 = elapsed();
+        vector<int> order;
+        if (attempt < (int)orders.size()) {
+            order = orders[attempt];
+        } else {
+            vector<pair<double, int>> key;
+            uniform_real_distribution<double> noise(0.7, 1.3);
+            for (int i = 1; i <= N; i++) key.push_back({-TT(0, i) * noise(rng), i});
+            sort(key.begin(), key.end());
+            for (auto &kv : key) order.push_back(kv.second);
+        }
+        vector<GRoute> routes;
+        bool ok = construct(order, true, routes);
+        if (!ok && bestCost >= INF) ok = construct(order, false, routes);
+        lastDur = elapsed() - t0;
+        if (!ok) continue;
+        double cost = totalCost(routes);
+        if (cost < bestCost) {
+            bestCost = cost;
+            best = routes;
+        }
+    }
+    return bestCost;
+}
+
+// ---------------------------------------------------------------- idea 131: decomposition re-solve
+// The basin of a run (which routes serve which rural area) is fixed early; the search cannot move a whole area
+// from one route to another. At DEC_AT the customers of the routes with a rural share >= 10% are solved again
+// from scratch as a separate instance (route costs are independent of each other), and the result replaces
+// those routes if it is cheaper. Only for K >= N and when that group holds 20-80% of the customers.
+struct World {
+    int N = 0, K = 0, n1 = 0;
+    vector<int> rcat, A, B, W, origId, routeOf, touchedIdx, candMark;
+    vector<long long> CX, CY, minIn;
+    vector<DT> mat;
+    vector<vector<int>> E, F, daysOf, nbr, nbrC, touchedSeq;
+    vector<uint64_t> activeMask;
+    vector<double> singleMemo, switchLB;
+    vector<GRoute> cur;
+    vector<char> isTouched;
+    size_t sizeBefore = 0;
+    int routeCap = 0;
+};
+static void swapWorld(World &w) {
+    swap(N, w.N); swap(K, w.K); swap(n1, w.n1);
+    swap(rcat, w.rcat); swap(A, w.A); swap(B, w.B); swap(W, w.W); swap(origId, w.origId);
+    swap(routeOf, w.routeOf); swap(touchedIdx, w.touchedIdx); swap(candMark, w.candMark);
+    swap(CX, w.CX); swap(CY, w.CY); swap(minIn, w.minIn); swap(mat, w.mat);
+    swap(E, w.E); swap(F, w.F); swap(daysOf, w.daysOf); swap(nbr, w.nbr); swap(nbrC, w.nbrC);
+    swap(touchedSeq, w.touchedSeq); swap(activeMask, w.activeMask); swap(singleMemo, w.singleMemo);
+    swap(switchLB, w.switchLB); swap(cur, w.cur); swap(isTouched, w.isTouched); swap(sizeBefore, w.sizeBefore);
+    swap(routeCap, w.routeCap);
+}
+
+static bool decompose(double endTime, double &curCost) {
+    if (K < N) return false;
+    vector<int> grp, ids = {0};
+    double grpCost = 0;
+    for (int ri = 0; ri < (int)cur.size(); ri++) {
+        auto &r = cur[ri];
+        if (r.seq.empty()) continue;
+        int nr = 0;
+        for (int c : r.seq) nr += rcat[c] == 0;
+        if (nr * 10 < (int)r.seq.size()) continue;
+        grp.push_back(ri);
+        grpCost += r.total;
+        for (int c : r.seq) ids.push_back(c);
+    }
+    const int n = (int)ids.size() - 1;
+    if ((int)grp.size() < 2 || n < 0.2 * N || n > 0.8 * N) return false;
+    sort(ids.begin() + 1, ids.end());
+    World w;  // the sub-instance: customers 1..n = ids[1..n]
+    w.N = n; w.K = n; w.n1 = n + 1;
+    auto sub = [&](const auto &v) {
+        typename std::decay<decltype(v)>::type o(n + 1);
+        for (int i = 0; i <= n; i++) o[i] = v[ids[i]];
+        return o;
+    };
+    w.rcat = sub(rcat); w.A = sub(A); w.B = sub(B); w.W = sub(W); w.CX = sub(CX); w.CY = sub(CY);
+    w.activeMask = sub(activeMask); w.daysOf = sub(daysOf);
+    w.origId.resize(n + 1);
+    iota(w.origId.begin(), w.origId.end(), 0);
+    w.E.resize(Q); w.F.resize(Q);
+    for (int q = 0; q < Q; q++) {
+        w.E[q] = sub(E[q]);
+        w.F[q] = sub(F[q]);
+    }
+    w.mat.resize((size_t)(n + 1) * (n + 1));
+    for (int i = 0; i <= n; i++)
+        for (int j = 0; j <= n; j++) w.mat[(size_t)i * (n + 1) + j] = mat[(size_t)ids[i] * n1 + ids[j]];
+    const double t0 = elapsed();
+    swapWorld(w);
+    decDepth++;
+    computeMinIn();
+    vector<GRoute> start;
+    double startCost = insertionStarts(t0 + 0.1 * (endTime - t0), start, INF);
+    vector<Route> out;
+    if (startCost < INF) ruinAndRecreate(start, endTime, out);
+    decDepth--;
+    swapWorld(w);
+    if (out.empty()) return false;
+    vector<GRoute> nr;
+    double newCost = 0;
+    for (auto &r : out) {
+        GRoute g;
+        for (int c : r.seq) g.seq.push_back(ids[c]);
+        if (!rebuild(g)) return false;
+        newCost += g.total;
+        nr.push_back(move(g));
+    }
+    DBG("decompose: %zu routes, %d customers, %.0f -> %zu routes %.0f (%.2fs .. %.2fs)\n", grp.size(), n, grpCost,
+        nr.size(), newCost, t0, elapsed());
+    if (newCost >= grpCost - 1e-6) return false;
+    for (int ri : grp) cur[ri].seq.clear(), cur[ri].total = 0;
+    for (auto &g : nr) cur.push_back(move(g));
+    compact();
+    curCost = totalCost(cur);
+    return true;
+}
+
+static vector<Route> solve() {
+    computeMinIn();
     vector<int> base(N);
     iota(base.begin(), base.end(), 1);
     vector<vector<int>> orders;
