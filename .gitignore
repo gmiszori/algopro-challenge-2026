@@ -6,3 +6,8 @@ __pycache__/
 .env
 gen/
 gen2/
+gen3/
+gen4/
+gen5/
+gen6/
+.claude/

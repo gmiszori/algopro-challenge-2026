@@ -171,6 +171,8 @@ Single tools:
 - `tools/compare.sh "BIN1 BIN2" "TESTS" "SEEDS" 4`: seed comparison of non-EVAL binaries (the binaries
   alternate; a test is a name in `task/` or a path to a `.in` file); score its saved output with
   `python3 tools/score.py FILE` (mean cost, seed sd, score for local tests, cost relative to the first binary).
+- Grouped and village screening sets (gen3–gen6, not committed): `tools/gen_suite3.sh` regenerates them byte for
+  byte; fixed-work rates in `tools/fw_calib_grouped.txt` (gen3/gen4/gen6) and `tools/fw_calib_village.txt` (gen5).
 - Generated instances (017): `tools/gen_suite.sh` writes 8 instances like judge tests 1, 7, 11, 17, 20–23 to
   `gen/` (not committed, reproducible); `python3 tools/gen.py --help` for single ones. G = 1 there: compare
   costs only.
