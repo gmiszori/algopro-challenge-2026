@@ -1,0 +1,8 @@
+# weights 150,3,6,1.5,3,5
+# idea 132, gen7/ (real urban radius): local rate of one timed run each (4 parallel) times 0.4
+m16a 0.0100 3.1453e+08
+m21a 0.0300 3.15411e+08
+u17a 0.0100 3.16317e+08
+u17b 0.0100 3.1711e+08
+u20a 0.0100 3.31919e+08
+u22a 0.0300 3.30356e+08

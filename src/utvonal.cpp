@@ -1539,6 +1539,12 @@ static bool fleetMin(double endTime) {
 #ifndef EARLY_REJ
 #define EARLY_REJ 1  // idea 130: stop the recreate once the move can no longer be accepted
 #endif
+#ifndef STALL_F
+#define STALL_F 0.2  // idea 132: reset to the best after this share of the search without a new best (0 = off)
+#endif
+#ifndef STALL_GAP
+#define STALL_GAP 0.01  // idea 132: ... if the current solution is more than this above the best
+#endif
 static vector<double> switchLB;  // idea 130: bound of the tariff-switch saving of an urban customer's insertion
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     switchLB.assign(N + 1, 0);
@@ -1556,6 +1562,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     long long iter = 0, accepted = 0, improved = 0;
     double temp = temp0;
     bool fmDone = FM_AT <= 0, fmTrial = false;
+    double lastImpFrac = 0, lastFrac = 0;  // idea 132
     double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
     vector<GRoute> fmPre;
     while (true) {
@@ -1569,6 +1576,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if (now >= endTime) break;
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
+            lastFrac = frac;
             temp = temp0 * pow(tempEnd / temp0, frac);
 #ifndef EVAL
             {
@@ -1594,6 +1602,24 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 }
             }
             if (FM_CAP == 1 && frac >= FM_CAP_END) routeCap = K;  // idea 093: open the fleet again at the end
+            // idea 132: stall reset. No new best for STALL_F of the search and the current solution clearly
+            // above the best: the search drifted off into a worse region; continue from the best.
+            if (STALL_F > 0 && !fmTrial && frac - lastImpFrac > STALL_F && curCost > bestCost * (1 + STALL_GAP)) {
+                vector<GRoute> b(bestOut.size());
+                bool ok = true;
+                for (size_t i = 0; i < bestOut.size() && ok; i++) {
+                    b[i].seq = bestOut[i].seq;
+                    ok = rebuild(b[i]);
+                }
+                if (ok) {
+                    DBG("stall reset at %.2f: cur %.0f best %.0f (last best at %.2f)\n", frac, curCost, bestCost,
+                        lastImpFrac);
+                    cur = move(b);
+                    compact();
+                    curCost = totalCost(cur);
+                }
+                lastImpFrac = frac;
+            }
             if (!fmDone && frac >= FM_AT) {
                 fmDone = true;
                 if (FM_TRIAL > 0) fmPre = cur;
@@ -1684,6 +1710,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 improved++;
                 bestCost = curCost;
                 bestOut = toRoutes(cur);
+                lastImpFrac = lastFrac;
             }
         } else {  // undo
             cur.resize(sizeBefore);

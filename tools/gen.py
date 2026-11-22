@@ -33,6 +33,9 @@ def main():
     ap.add_argument('--villages', type=float, default=0,
                     help='idea 107: mean rural village size (0 = off); rural customers sit within ~300 m of a village')
     ap.add_argument('--city-sd', type=float, default=8000, help='idea 107: urban spread sd (m); the cap scales with it (25 km at 8 km)')
+    ap.add_argument('--urban-r', choices=['normal', 'real'], default='normal',
+                    help='idea 132: real = log-normal urban radius (median 13 km, sigma 0.84, cap 85 km) like the '
+                         'urban customers of t06/t12/t18 (Pest county reaches ~80 km)')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('-o', '--output')
     a = ap.parse_args()
@@ -52,6 +55,12 @@ def main():
     csd = rng.uniform(5000, 15000, nclu)
 
     def draw(is_urban):
+        if is_urban and a.urban_r == 'real':
+            while True:
+                rr = rng.lognormal(np.log(13000), 0.84)
+                if rr <= 85000:
+                    th = rng.uniform(0, 2 * np.pi)
+                    return np.array([rr * np.cos(th), rr * np.sin(th)])
         if is_urban:
             while True:
                 p = rng.normal(0, a.city_sd, 2)
