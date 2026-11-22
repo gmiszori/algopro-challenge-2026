@@ -784,6 +784,10 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nul
 // idea 087: the day slots (per day of c, in daysOf order) of the last best position found by bestInsertImpl, so
 // that insertCustomer does not count them again
 static int insSlot[64];
+#ifndef POS_BREAK
+#define POS_BREAK 1  // idea 126: stop the position scan once c's own lateness alone rules out every later position
+#endif
+static vector<long long> minIn;  // idea 126: minIn[c] = min over j != c of TT(j, c)
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     static vector<int> cur, off;  // idea 099: cur[k] = slot-cache index of c's k-th day at the current position
@@ -849,15 +853,43 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP) {
     }
     if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
     const uint64_t maskC = activeMask[c];
+#if POS_BREAK
+    // idea 126: lateK[k] = lower bound of c's own lateness on its k-th day at the current and every later slot
+    static long long lateK[64];
+    long long lateSum = 0;
+    const long long minInC = minIn.empty() ? 0 : minIn[c];
+    for (int k = 0; k < nd; k++) {
+        lateK[k] = dayLen(r, cd[k]) == 0 ? 0 : max(0LL, r.tau + minInC - B[c]);
+        lateSum += lateK[k];
+    }
+#endif
     for (int p = 0; p <= m; p++) {
         if (p > 0) {
             // only c's days change: advance the slots of the days the previous customer shares with c (idea 031)
             uint64_t sh = activeMask[r.seq[p - 1]] & maskC;
             if (sh == 0) continue;  // same day sequences as position p - 1
+#if POS_BREAK
+            for (; sh; sh &= sh - 1) {
+                int q = __builtin_ctzll(sh), k = kOf[q];
+                // idea 126: c's predecessor on day q is now the stop at the old slot
+                long long tm = r.dep[r.offV[q] + (cur[k] - off[k])] + minInC - B[c];
+                lateSum += max(0LL, tm) - lateK[k];
+                lateK[k] = max(0LL, tm);
+                cur[k]++;
+            }
+#else
             for (; sh; sh &= sh - 1) cur[kOf[__builtin_ctzll(sh)]]++;
+#endif
         }
         double lim = min(bound, best);
         const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
+#if POS_BREAK
+        // idea 126: on each day of c, c's service start at any later position is at least the departure of its
+        // predecessor at this slot (departures never decrease along a day, a later tau only delays them) plus
+        // the fastest arrival at c. Its lateness plus the day lower bounds is then a lower bound of the cost
+        // increase at this and every later position, and lim never grows: once it reaches lim, stop.
+        if (!REF && lateSum > 0 && sumLB + (double)W[c] * (double)lateSum >= limP) break;
+#endif
         // fast path: every day of c feasible at the current tau -> tau stays optimal
         {
             double total = restCur, run = sumLB;
@@ -1888,6 +1920,15 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
 // Multi-start construction until CONSTRUCT_END, then ruin and recreate until the time limit.
 // Returns an empty vector if nothing feasible was found.
 static vector<Route> solve() {
+#if POS_BREAK
+    minIn.assign(N + 1, 0);  // idea 126
+    for (int c = 1; c <= N; c++) {
+        long long m = LLONG_MAX;
+        for (int j = 0; j <= N; j++)
+            if (j != c) m = min(m, (long long)TT(j, c));
+        minIn[c] = m;
+    }
+#endif
     vector<int> base(N);
     iota(base.begin(), base.end(), 1);
     vector<vector<int>> orders;
