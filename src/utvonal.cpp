@@ -1136,9 +1136,19 @@ static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j
 #define NBR_C 100  // idea 114: the extra candidate routes come from neighbours NBR .. NBR_C
 #endif
 static vector<vector<int>> nbrC;  // idea 114: the NBR_C nearest (the first NBR are nbr)
+// idea 137: nbrDay[i] = the NBR nearest customers that share an active day with i; the related ruin uses them with
+// probability dayRelP = DAYREL_F * (share of the pairs (i, nbr[i]) without a common day): with rare visits the
+// geographic neighbours are mostly active on other days, so removing them together frees nothing on the seed's days
+#ifndef DAYREL_F
+#define DAYREL_F 1.0
+#endif
+static vector<vector<int>> nbrDay;
+static double dayRelP = 0;
 
 static void buildNeighbors() {
     nbr.assign(N + 1, {});
+    nbrDay.assign(N + 1, {});
+    long long noShare = 0, pairs = 0;
     vector<pair<int, int>> v;
     for (int i = 1; i <= N; i++) {
         v.clear();
@@ -1147,12 +1157,27 @@ static void buildNeighbors() {
         int L = min(max(NBR, NBR_C), (int)v.size());
         partial_sort(v.begin(), v.begin() + L, v.end());
         for (int k = 0; k < min(NBR, L); k++) nbr[i].push_back(v[k].second);
+        if (DAYREL_F > 0) {  // idea 137
+            nbrDay[i].clear();
+            int k = 0, L2 = L;
+            for (;;) {
+                for (; k < L2 && (int)nbrDay[i].size() < NBR; k++)
+                    if (activeMask[i] & activeMask[v[k].second]) nbrDay[i].push_back(v[k].second);
+                if ((int)nbrDay[i].size() >= NBR || L2 == (int)v.size()) break;
+                int L3 = min((int)v.size(), 4 * L2);
+                partial_sort(v.begin() + L2, v.begin() + L3, v.end());
+                L2 = L3;
+            }
+            for (int k2 = 0; k2 < min(NBR, L); k2++) noShare += !(activeMask[i] & activeMask[v[k2].second]), pairs++;
+        }
         if (NBR_C > NBR) {
             if ((int)nbrC.size() != N + 1) nbrC.assign(N + 1, {});
             nbrC[i].clear();
             for (int k = 0; k < L; k++) nbrC[i].push_back(v[k].second);
         }
     }
+    dayRelP = pairs > 0 ? DAYREL_F * (double)noShare / (double)pairs : 0.0;
+    DBG("idea 137: share of neighbour pairs without a common day %.3f\n", pairs > 0 ? (double)noShare / pairs : 0.0);
 }
 
 // Current solution of the search. Empty routes may exist during an iteration; they are removed on acceptance.
@@ -1254,7 +1279,8 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
     if (u < R_REL) {  // related: seed + nearest neighbours
         int s = seedCustomer();
         take(s);
-        for (int j : nbr[s]) {
+        const vector<int> &nb = dayRelP > 0 && urand() < dayRelP ? nbrDay[s] : nbr[s];  // idea 137
+        for (int j : nb) {
             if ((int)removed.size() >= k) break;
             if (urand() < REL_P) take(j);
         }
