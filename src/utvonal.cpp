@@ -1513,6 +1513,9 @@ static bool fleetMin(double endTime) {
 #ifndef ACC_C
 #define ACC_C 2.0  // idea 139: threshold = ACC_C * temp above the current (ACC 1) or best (ACC 2) cost
 #endif
+#ifndef KEXP
+#define KEXP 0.0  // idea 143: threshold scaled by (ruin size / mean ruin size)^KEXP
+#endif
 #ifndef STALL_F
 #define STALL_F 0.2  // idea 132: reset to the best after this share of the search without a new best (0 = off)
 #endif
@@ -1640,7 +1643,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         // never create one).
         // idea 139: ACC 0 = SA (random threshold, mean temp); 1 = threshold accepting (curCost + ACC_C * temp);
         // 2 = record-to-record (bestCost + ACC_C * temp)
-        const double thr = ACC == 1 ? curCost + ACC_C * temp
+        const double thr = ACC == 1 ? curCost + ACC_C * temp * (KEXP != 0 ? pow(removed.size() / (0.5 + 0.5 * min(N, RUIN_MAX)), KEXP) : 1.0)  // idea 143
                          : ACC == 2 ? bestCost + ACC_C * temp
                                     : curCost - temp * log(max(1e-300, urand()));
         double lbRest = 0;
