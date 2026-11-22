@@ -39,3 +39,4 @@ Probes: `FIXED_ITERS` 8000 on the new and on the old code, submitted one after t
 - **Lesson:** the route state is not what makes the judge slow. Since t06 fits in cache and already runs at 0.58×,
   the judge's gap is mostly CPU speed, and the further step to 0.44× on t24 is not the route arrays. The memory
   direction (067, 154) is exhausted; no 1.3× is available from data layout.
+- **Judge** (normal search, submitted as `05a94c5` = same source as `d8b8099`): **94.88**, our best draw so far.
