@@ -525,6 +525,7 @@ t18 71,304,621 / t24 213,119,912.
 | 142 | [Knob re-check under 139](ideas/142_iteration_of_139_knob_recheck.md) | failed | `RUIN_MAX` 45/70, `FM_AT` 0.3/0.5: n.s. in stage 2; the stall reset never fires under 139 |
 | 143 | [Ruin-size threshold](ideas/143_iteration_of_139_ruin_size_threshold.md) | failed | Threshold × (k/k̄)^±0.5…1: noise; acceptance-rate curves similar on all types |
 | 144 | [Diagnostics: compute, tails, breakdown, route cap](ideas/144_iteration_of_039_diagnostics_compute_tails_routes.md) | diagnostic | 2× compute −0.5%, 4× −0.8%; urban many-window plateaus at −1…−2% even at 30× (method gap, not compute); tails matter only via the mean; a fixed route cap helps only when chosen in hindsight (grouped −0.3%), hurts urban (+0.4…+0.6%); the gap is still 039's car-days |
+| 145 | [Bound before propagation (design check)](ideas/145_iteration_of_098_bound_before_propagation.md) | failed | Bound pass prunes 58–88% of positions but only 22–54% of the propagation steps: ≈ 1.1×, no 2× design; speed rewrite stopped |
 
 Status values: proposed / in progress / worked / partial / failed.
 
