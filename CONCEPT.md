@@ -531,6 +531,9 @@ t18 71,304,621 / t24 213,119,912.
 | 148 | [Return-time slack key](ideas/148_iteration_of_055_return_time_slack_key.md) | failed | Price the return-time increase (waiting included): gen7 −0.20% in stage 1, stage 2 +0.07%; r22 worse |
 | 149 | [Small instances](ideas/149_iteration_of_127_small_instances.md) | failed | Test 7 always G/X 0.975: cooler start n.s.; best of two half runs g07 −0.18% (≈ +0.02 points) |
 | 150 | [Big rural knobs](ideas/150_iteration_of_142_big_rural_knobs.md) | failed | t24 −1.1% / −1.0% (t −4) in stage 1 reversed in stage 2; t24 per-seed sd ≈ 1.3% |
+| 151 | [Ruin knobs under threshold accepting](ideas/151_iteration_of_142_ruin_knobs_under_threshold.md) | failed | 15 SA-era knobs (ruin mix, seeds, route ruin size, temperature, trial): none better on suite, gen7 and grouped together |
+| 152 | [Second fleet trial](ideas/152_iteration_of_093_second_fleet_trial.md) | failed | A second removal at 0.6–0.8: neutral to +0.12%; keeping the cap after it worse (gen7 +0.17%) |
+| 153 | [Fleet removal: best of 3](ideas/153_iteration_of_125_fleet_removal_choice.md) | partial | Repair the 3 lowest-load route removals, keep the cheapest: below zero on all sets in both stages (≈ −0.06%) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
