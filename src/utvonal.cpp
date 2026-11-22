@@ -1507,6 +1507,12 @@ static bool fleetMin(double endTime) {
     return false;
 }
 
+#ifndef ACC
+#define ACC 1  // idea 139: 0 = SA, 1 = threshold accepting, 2 = record-to-record
+#endif
+#ifndef ACC_C
+#define ACC_C 2.0  // idea 139: threshold = ACC_C * temp above the current (ACC 1) or best (ACC 2) cost
+#endif
 #ifndef STALL_F
 #define STALL_F 0.2  // idea 132: reset to the best after this share of the search without a new best (0 = off)
 #endif
@@ -1632,7 +1638,11 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         // the cost, except an urban customer joining a rural-only day (at most S0 - S1 per day). Such a day can
         // only be one that is rural-only now or one where a removed rural customer is active (urban insertions
         // never create one).
-        const double thr = curCost - temp * log(max(1e-300, urand()));
+        // idea 139: ACC 0 = SA (random threshold, mean temp); 1 = threshold accepting (curCost + ACC_C * temp);
+        // 2 = record-to-record (bestCost + ACC_C * temp)
+        const double thr = ACC == 1 ? curCost + ACC_C * temp
+                         : ACC == 2 ? bestCost + ACC_C * temp
+                                    : curCost - temp * log(max(1e-300, urand()));
         double lbRest = 0;
         {
             static vector<char> ruralDay;
