@@ -1,7 +1,3 @@
-#define FIXED_ITERS 8000  // judge probe of idea 155 (removed after the submission)
-#if defined(__x86_64__)
-#pragma GCC target("avx2,bmi,bmi2,popcnt,lzcnt")  // idea 155 probe
-#endif
 // AlgoPro Challenge 2026 - utvonal (route planning).
 // Single-file submission: reads the instance from stdin, writes the routes to stdout.
 // Build (judge): g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm
