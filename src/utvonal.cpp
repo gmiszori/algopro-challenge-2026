@@ -1268,9 +1268,17 @@ static int seedCustomer() {
 #ifndef REL_P
 #define REL_P 0.7  // the related ruin takes each neighbour of the seed with this probability
 #endif
+#ifndef RUIN_MAX0
+#define RUIN_MAX0 0  // idea 134: if > 0, the ruin maximum goes linearly from RUIN_MAX0 (start) to RUIN_MAX (end)
+#endif
+static double gFrac = 0;  // search fraction, for the ruin-size schedule
+static inline int ruinMax() {
+    int m = RUIN_MAX0 > 0 ? (int)lround(RUIN_MAX0 + (RUIN_MAX - RUIN_MAX0) * min(1.0, gFrac)) : RUIN_MAX;
+    return max(1, min(N, m));
+}
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
-    int k = 1 + irand(min(N, RUIN_MAX));
+    int k = 1 + irand(ruinMax());
     auto take = [&](int c) {
         if (!isRem[c] && (int)removed.size() < k) {
             isRem[c] = 1;
@@ -1441,7 +1449,7 @@ static bool repairPool(vector<int> U, double endTime, const char *tag) {
         isTouched.assign(sizeBefore, 0);
         touchedIdx.clear();
         removed.clear();
-        int k = 1 + irand(min(N, RUIN_MAX)), s = U[irand((int)U.size())];
+        int k = 1 + irand(ruinMax()), s = U[irand((int)U.size())];
         for (int j : nbr[s]) {
             if ((int)removed.size() >= k) break;
             if (routeOf[j] >= 0 && !isRem[j] && urand() < 0.7) {
@@ -1577,6 +1585,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
             lastFrac = frac;
+            gFrac = frac;
             temp = temp0 * pow(tempEnd / temp0, frac);
 #ifndef EVAL
             {
