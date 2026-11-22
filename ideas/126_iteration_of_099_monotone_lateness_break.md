@@ -34,7 +34,7 @@ position was ×0.84–1.00 (slower). `POS_BREAK` 0 restores the old scan.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** see the log entry of run 126.
+- **Commit:** `b159fdb` (log run 126: local real tests 4.7674).
 - **Results:**
   - Identity: `FIXED_ITERS` 15000, t04–t24 seeds 1–3, r20 / r22 / r21 / r25 / y19c seed 1: 20 / 20 identical.
   - Skipped positions (3000 iterations): r22 43% (8.6M of 19.8M), y19c 10%, t24 8%, r17 12%, r21 12%.
@@ -47,6 +47,6 @@ _Filled in after implementation. This is the only section that may be edited lat
     | t06, t18, r16, r17 | | | ×1.01–1.02 |
     | t24, y19c, r21, r25 | | | ×0.99–1.01 |
 
-- **Verdict:** worked (small, exact).
+- **Verdict:** worked (small, exact). Judge 93.57 (one draw; test 22 G/X 0.948, test 20 0.944, test 19 0.940).
 - **Lessons:** the skipped positions were mostly pruned after one day anyway, so 43% fewer positions give only
   9%. Only an O(1) check pays.
