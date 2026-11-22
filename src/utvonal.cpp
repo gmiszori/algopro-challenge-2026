@@ -1536,7 +1536,12 @@ static bool fleetMin(double endTime) {
     return false;
 }
 
+#ifndef EARLY_REJ
+#define EARLY_REJ 1  // idea 130: stop the recreate once the move can no longer be accepted
+#endif
+static vector<double> switchLB;  // idea 130: bound of the tariff-switch saving of an urban customer's insertion
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
+    switchLB.assign(N + 1, 0);
     cur = start;
     routeCap = K;
     routeOf.assign(N + 1, -1);
@@ -1631,10 +1636,47 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
         }
         bool ok = true;
+#if EARLY_REJ
+        // idea 130: the acceptance threshold is drawn first; the recreate stops (and the move is rejected) as soon
+        // as the partial cost plus a lower bound of the remaining insertions reaches it. An insertion never lowers
+        // the cost, except an urban customer joining a rural-only day (at most S0 - S1 per day). Such a day can
+        // only be one that is rural-only now or one where a removed rural customer is active (urban insertions
+        // never create one).
+        const double thr = curCost - temp * log(max(1e-300, urand()));
+        double lbRest = 0;
+        {
+            static vector<char> ruralDay;
+            ruralDay.assign(Q, 0);
+            for (auto &rt : cur)
+                for (int q = 0; q < Q; q++)
+                    if (rt.lenV.size() && rt.lenV[q] > 0 && !rt.urban[q]) ruralDay[q] = 1;
+            for (int c : removed)
+                if (rcat[c] == 0)
+                    for (int q : daysOf[c]) ruralDay[q] = 1;
+            for (int c : removed)
+                if (rcat[c] == 1) {
+                    int n = 0;
+                    for (int q : daysOf[c]) n += ruralDay[q];
+                    switchLB[c] = (double)max(0LL, S[0] - S[1]) * n;
+                    lbRest -= switchLB[c];
+                }
+        }
+        for (int c : removed) {
+            if (!(ok = reinsert(c))) break;
+            if (rcat[c] == 1) lbRest += switchLB[c];
+            if (totalCost(cur) + lbRest >= thr) {
+                ok = false;
+                break;
+            }
+        }
+        double newCost = ok ? totalCost(cur) : INF;
+        if (ok && newCost < thr) {
+#else
         for (int c : removed)
             if (!(ok = reinsert(c))) break;
         double newCost = ok ? totalCost(cur) : INF;
         if (ok && newCost < curCost - temp * log(max(1e-300, urand()))) {
+#endif
             accepted++;
             curCost = newCost;
             compact();
