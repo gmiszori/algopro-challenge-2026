@@ -540,6 +540,14 @@ t18 71,304,621 / t24 213,119,912.
 
 Status values: proposed / in progress / worked / partial / failed.
 
+**Typical draws, not maxima (2026-11-22):** the per-test field maxima are the best of 20–433 submissions per
+team, so they overstate every gap. Last 10 submissions per team: marci 94.95 (sd 0.21, max 95.42), quant 94.42,
+ortru 94.13; our last 5 real draws mean 94.68 (94.43–94.88). Per test vs marci's typical draw we are behind by
++0.28 in total: 21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0.03, 24 +0.03; ahead on 17 (−0.16). quant is
+ahead on 20 (+0.13) and 22 (+0.05). On test 7 most top teams sit at 3.75 (≈ 13.79M) in most draws, we at
+13.84M in every draw (a basin we never leave; our test-7-like proxies are converged and insensitive to
+ruin size, insertion key and temperature, 156 notes). No team's typical draw is near 96.
+
 **Where the points are (2026-11-21, see the gap map in 6):** tests 1–5, 9, 10, 12, 13 are identical for the
 whole field (converged; t04 provably ~1% above G, t12 converges to 25.2–25.7M from every start, 025/033, and
 every team is at ~3.6 there). The points are on tests 11–25 and a little on 6–7. Not all of it is compute:
