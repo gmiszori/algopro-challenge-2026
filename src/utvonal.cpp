@@ -1524,6 +1524,13 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     switchLB.assign(N + 1, 0);
     cur = start;
     routeCap = K;
+#ifndef EVAL
+    static const int capEnv = getenv("ROUTE_CAP") ? atoi(getenv("ROUTE_CAP")) : 0;  // diagnostic 144: fixed cap
+    if (capEnv > 0) routeCap = capEnv;
+#define CAP_K (capEnv > 0 ? capEnv : K)
+#else
+#define CAP_K K
+#endif
     routeOf.assign(N + 1, -1);
     compact();
     if ((int)nbr.size() != N + 1) buildNeighbors();  // the split starts may have built them (idea 021)
@@ -1564,7 +1571,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #endif
             if (fmTrial && now >= fmTrialEnd) {  // idea 050: no new best with one route fewer -> back
                 fmTrial = false;
-                routeCap = K;  // idea 093: the fleet is capped only during the trial
+                routeCap = CAP_K;  // idea 093: the fleet is capped only during the trial
                 DBG("fleetMin trial: %s (best %.0f, before %.0f)\n", bestCost < fmPreBest - 1e-6 ? "kept" : "undone",
                     bestCost, fmPreBest);
                 if (bestCost >= fmPreBest - 1e-6) {
