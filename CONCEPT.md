@@ -333,11 +333,11 @@ judge 91.94. Previous best judge draw: `184b939`
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `4927b64` (idea 133, 94.85) = the release candidate = the current source** (= `76a762d` + stall reset 132 + RUIN_MAX 55, idea 133). Before: `76a762d` (idea 130, 94.31) (= `cc61550` + 125, the exact speedups 126/129 and the equivalent early rejection 130). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `642145f` (idea 139, judge 94.53, a bad t24 draw) = the release candidate** (= `4927b64` + code cleanup `3e85b12` + threshold accepting 139). Best judge score: `4927b64` (idea 133, 94.85) (= `76a762d` + stall reset 132 + RUIN_MAX 55, idea 133). Before: `76a762d` (idea 130, 94.31) (= `cc61550` + 125, the exact speedups 126/129 and the equivalent early rejection 130). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-Judge history: **94.85 `4927b64` (133)**, **94.31 `76a762d` (130)**, 93.57 `b159fdb` (126), **93.90 `2032258` (125)**, **93.88 `cc61550` (114)**, 92.95 `eec79ee` (103, reverted), 93.63 `db8e15b` (098/099), 93.25 `a95225a` (093), 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
+Judge history: 94.53 `642145f` (139), **94.85 `4927b64` (133)**, **94.31 `76a762d` (130)**, 93.57 `b159fdb` (126), **93.90 `2032258` (125)**, **93.88 `cc61550` (114)**, 92.95 `eec79ee` (103, reverted), 93.63 `db8e15b` (098/099), 93.25 `a95225a` (093), 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
 066/067), 92.09 `6eca5ac` (065), 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
 91.94 `bf094cc`, 91.76 `577d9ae` (`SLACK_F` 1), 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
 91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
@@ -516,6 +516,10 @@ t18 71,304,621 / t24 213,119,912.
 | 133 | [Larger ruin](ideas/133_iteration_of_007_larger_ruin.md) | worked | RUIN_MAX 40 → 55 (old knob re-swept after the speed-ups): suite −0.44% (t −5.3), grouped −0.36%, village −0.27%; judge 94.85 |
 | 134 | [Ruin-size schedule](ideas/134_iteration_of_133_ruin_size_schedule.md) | failed | Linear ruin max 80→30 … 35→75: noise. Racing ruled out: cost at 10% of the search anti-correlates with the final cost (g23 −0.55, u17a −0.63); also ~15 knob variants re-swept without a signal |
 | 135 | [O(1) no-lateness test](ideas/135_iteration_of_098_suffix_min_key.md) | failed | Exact (identity + CHECK_FAST) but time ratio 0.98–1.01; profile: bestInsertImpl 36%, fastSlot 28%, simulateDay 15%: no single hot spot left |
+| 136 | [Sparse car-day ruin](ideas/136_iteration_of_056_car_day_ruin.md) | failed | Remove the customers of the sparsest route-day (tournament): −0.08 … +0.07%, noise |
+| 137 | [Gated day-aware related ruin](ideas/137_iteration_of_018_gated_day_relatedness.md) | failed | Day neighbours with probability = share of neighbour pairs without a common day: g23 −0.29% (se 0.63), suites ±0.06% |
+| 138 | [Split string](ideas/138_iteration_of_133_split_string_ruin.md) | failed | SISR split string: −0.03 … +0.08%; the ruin side is saturated |
+| 139 | [Threshold accepting](ideas/139_iteration_of_065_threshold_accepting.md) | worked | Accept below cur + 2·T instead of SA: suite −0.14/−0.24%, gen7 −0.38%, grouped −0.18%, village −0.19% (fresh seeds); record-to-record worse; judge 94.53 (t24 bad draw, 216.3M) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
