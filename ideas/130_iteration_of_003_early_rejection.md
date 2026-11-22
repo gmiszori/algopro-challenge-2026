@@ -34,7 +34,7 @@ accepted, never a new best), only a different random stream. Real-time iteration
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** see the log entry of run 130.
+- **Commit:** `76a762d` (log run 130: local real tests 4.7317, one draw).
 - **Results:**
   - Real time, 10 s, seed 5, iterations without / with:
 
@@ -57,6 +57,7 @@ _Filled in after implementation. This is the only section that may be edited lat
     | Test-19 set | +0.11% | 0.27 | |
 
     All tests within |t| < 2.8 (x19d −1.37%, t −2.8; y19a +1.35%, t +2.0).
+- **Judge:** 94.31 (one draw, best so far; test 20 G/X 0.965, test 25 0.982, test 18 0.998).
 - **Verdict:** worked (equivalent search with 4–18% more iterations; the quality change is below the screen's
   resolution).
 - **Lessons:** the SA accepts 70–80% of the moves, so few moves can be cut short. Early rejection would pay

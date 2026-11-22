@@ -26,7 +26,7 @@ Decision-identical; fewer day evaluations and fast slots.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** see the log entry of run 129.
+- **Commit:** `b17173c` (no separate run; judged together with 130).
 - **Results:**
   - Identity: `FIXED_ITERS` 15000, t04–t24 seeds 1–3, r20 / r22 / r21 / r25 / y19c seed 1: 20 / 20 identical.
   - Day evaluations −7% (r22), −10% (y19c), −14% (t24); fast slots −5 to −9%.

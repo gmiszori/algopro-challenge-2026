@@ -333,11 +333,11 @@ judge 91.94. Previous best judge draw: `184b939`
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `b159fdb` (idea 126, 93.57) = the release candidate = the current source** (= `cc61550` + 125 + the exact speedup 126). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `76a762d` (idea 130, 94.31) = the release candidate = the current source** (= `cc61550` + 125, the exact speedups 126/129 and the equivalent early rejection 130). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
-Judge history: 93.57 `b159fdb` (126), **93.90 `2032258` (125)**, **93.88 `cc61550` (114)**, 92.95 `eec79ee` (103, reverted), 93.63 `db8e15b` (098/099), 93.25 `a95225a` (093), 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
+Judge history: **94.31 `76a762d` (130)**, 93.57 `b159fdb` (126), **93.90 `2032258` (125)**, **93.88 `cc61550` (114)**, 92.95 `eec79ee` (103, reverted), 93.63 `db8e15b` (098/099), 93.25 `a95225a` (093), 93.92 (user's submission of `2a78b53`, 072), 92.68 `c0589e7` (072), **93.52 `611f7fb` (067)**, 90.46 / 90.40 `56a9c65` / `642d08b` (fixed-work speed probes
 066/067), 92.09 `6eca5ac` (065), 92.71 `184b939`, 92.41 `9af89f4`, 92.22 `8f09f60`, 92.09 / 92.29 `74f932b` (`SLACK_W` 0.3),
 91.94 `bf094cc`, 91.76 `577d9ae` (`SLACK_F` 1), 92.15 `2b6bb46` (022), 92.06 / 90.86 `40e9b9b` / `d41bba9`,
 91.72 `67cb2bb`, 91.62 `9aad334`, 91.01 `6ae65d1`, 90.68 `b2739b7`, 90.56 `671e2b9` (search end 10.0 s, only
@@ -508,6 +508,9 @@ t18 71,304,621 / t24 213,119,912.
 | 125 | [Relative-load fleet target](ideas/125_iteration_of_093_relative_load_fleet_target.md) | worked | K ≥ N: remove the most underloaded route of its tariff class: y19 −0.85% (t −2.8), village −0.19% (t −2.6), neutral elsewhere; judge 93.90 |
 | 126 | [Monotone lateness break](ideas/126_iteration_of_099_monotone_lateness_break.md) | worked | Exact: stop the position scan once c's own lateness bound reaches the best; r20 ×1.15, r22 ×1.09, others ×1.0; judge 93.57 |
 | 127 | [Best of two half runs](ideas/127_iteration_of_121_best_of_two_half_runs.md) | failed | Grouped type: half run +1.5%, best of two halves +0.18% pooled |
+| 128 | [Suffix sums for the propagation](ideas/128_iteration_of_098_suffix_sums_for_propagation.md) | failed | Exact, propagation steps −25 to −49%, but ×0.77–1.00: the streaming loop is cheaper than the suffix data |
+| 129 | [Move-to-front day order](ideas/129_iteration_of_126_move_to_front_day_order.md) | worked | Exact, day evaluations −7 to −14%, ×0.99–1.04 |
+| 130 | [Early rejection](ideas/130_iteration_of_003_early_rejection.md) | worked | Threshold drawn first, recreate stops once the move cannot be accepted: same rule, iterations ×1.04–1.18; screens n.s.; judge 94.31 (best draw) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
