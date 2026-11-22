@@ -1459,6 +1459,9 @@ static bool repairPool(vector<int> U, double endTime, [[maybe_unused]] const cha
 #ifndef FM_MARGIN
 #define FM_MARGIN 0.05  // idea 125: ... if that relative load is below the smallest route's by more than this
 #endif
+#ifndef FM_CHOICE
+#define FM_CHOICE 1  // idea 153: number of routes tried for the removal (1 = only the chosen one)
+#endif
 static bool fleetMin(double endTime) {
     compact();
     int R = (int)cur.size();
@@ -1491,6 +1494,49 @@ static bool fleetMin(double endTime) {
         for (int i = 0; i < R; i++)
             if (rel(i) < rel(rr)) rr = i;
         if (rel(rr) < rel(r) - FM_MARGIN) r = rr;
+        // idea 153: FM_CHOICE > 1 also tries the next routes by relative load and keeps the cheapest repair
+        if (FM_CHOICE > 1) {
+            vector<int> ord;
+            for (int i = 0; i < R; i++)
+                if (i != r) ord.push_back(i);
+            sort(ord.begin(), ord.end(), [&](int x, int y) { return rel(x) < rel(y); });
+            vector<int> cands = {r};
+            for (int i : ord)
+                if ((int)cands.size() < FM_CHOICE) cands.push_back(i);
+            vector<GRoute> bestState;
+            double bestC = INF;
+            for (size_t t = 0; t < cands.size(); t++) {
+                cur = save;
+                reindex();
+                vector<int> U = cur[cands[t]].seq;
+                cur.erase(cur.begin() + cands[t]);
+                reindex();
+                for (int c : U) routeOf[c] = -1;
+                int capSave = routeCap;
+                routeCap = R - 1;
+                double now = elapsed();
+                bool ok = repairPool(U, now + (endTime - now) / (double)(cands.size() - t), "fleetMin");
+                routeCap = capSave;
+                if (ok) {
+                    compact();
+                    double c = totalCost(cur);
+                    DBG("fleetMin choice %zu (route %d, rel %.2f): cost %.0f\n", t, cands[t], rel(cands[t]), c);
+                    if (c < bestC) {
+                        bestC = c;
+                        bestState = cur;
+                    }
+                }
+            }
+            if (bestC < INF) {
+                cur = move(bestState);
+                reindex();
+                DBG("fleetMin: %d -> %d routes: done (choice)\n", R, R - 1);
+                return true;
+            }
+            cur = move(save);
+            reindex();
+            return false;
+        }
     }
     vector<int> U = cur[r].seq;
     cur.erase(cur.begin() + r);
@@ -1507,6 +1553,12 @@ static bool fleetMin(double endTime) {
     return false;
 }
 
+#ifndef FM_AT2
+#define FM_AT2 0  // idea 152: a second fleet-minimisation attempt at this fraction (0 = off)
+#endif
+#ifndef FM_KEEP2
+#define FM_KEEP2 0  // idea 152: 1 = keep the fleet cap after a kept second attempt
+#endif
 #ifndef ACC
 #define ACC 1  // idea 139: 0 = SA, 1 = threshold accepting, 2 = record-to-record
 #endif
@@ -1544,6 +1596,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     [[maybe_unused]] long long accepted = 0, improved = 0;  // for the debug output
     double temp = temp0;
     bool fmDone = FM_AT <= 0, fmTrial = false;
+    bool fmDone2 = FM_AT2 <= 0;  // idea 152: a second attempt
     double lastImpFrac = 0, lastFrac = 0;  // idea 132
     double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
     vector<GRoute> fmPre;
@@ -1571,7 +1624,9 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #endif
             if (fmTrial && now >= fmTrialEnd) {  // idea 050: no new best with one route fewer -> back
                 fmTrial = false;
-                routeCap = CAP_K;  // idea 093: the fleet is capped only during the trial
+                // idea 093: the fleet is capped only during the trial; idea 152: FM_KEEP2 keeps the cap after a
+                // kept second attempt
+                if (!(FM_KEEP2 && fmDone2 && bestCost < fmPreBest - 1e-6)) routeCap = CAP_K;
                 DBG("fleetMin trial: %s (best %.0f, before %.0f)\n", bestCost < fmPreBest - 1e-6 ? "kept" : "undone",
                     bestCost, fmPreBest);
                 if (bestCost >= fmPreBest - 1e-6) {
@@ -1598,7 +1653,8 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 }
                 lastImpFrac = frac;
             }
-            if (!fmDone && frac >= FM_AT) {
+            if ((!fmDone && frac >= FM_AT) || (fmDone && !fmDone2 && !fmTrial && frac >= FM_AT2)) {
+                if (fmDone) fmDone2 = true;
                 fmDone = true;
                 if (FM_TRIAL > 0) fmPre = cur;
                 fmPreCost = curCost;
