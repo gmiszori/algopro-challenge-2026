@@ -501,6 +501,7 @@ t18 71,304,621 / t24 213,119,912.
 | 120 | [Temperature on the grouped type](ideas/120_iteration_of_065_grouped_temperature.md) | failed | `TEMP_FACTOR` 8 / 40, `TEMP_END` 1e-4 n.s. |
 | 121 | [Population search (HGS style)](ideas/121_iteration_of_108_population_search.md) | failed | Narrower seed spread on the grouped type, mean −0.22% n.s.; other types +0.2% (t 2.5): only ~5 children in 10 s |
 | 122 | [HGS feasibility at 10× compute](ideas/122_iteration_of_121_population_at_10x.md) | failed | Population = single search at 10× (+0.05 to +0.18%); single 10× vs 1× −1.8% on the grouped type; rewrite not started |
+| 123 | [Many-window diagnosis, rural fee phase](ideas/123_iteration_of_109_diagnosis_many_windows_and_rural_fee_phase.md) | failed | r22: polish −0.06%, per-day solutions −8.4% (urban cars 7.3 vs 11/day), K cap +0.4 to +1.4%; split starts at K = N +0.28%; inflated S0 early: pooled ±0.1%, helps v191/x19e, hurts v193/x19b |
 
 Status values: proposed / in progress / worked / partial / failed.
 
