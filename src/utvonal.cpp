@@ -1,4 +1,3 @@
-#define FIXED_ITERS 8000  // judge probe of idea 158, old code (removed after the submission)
 // AlgoPro Challenge 2026 - utvonal (route planning).
 // Single-file submission: reads the instance from stdin, writes the routes to stdout.
 // Build (judge): g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm
@@ -691,6 +690,39 @@ static void checkRebuild(const GRoute &r) {
 // Removes the marked customers (isRem) from route r and updates r like rebuild() would, but incrementally
 // (idea 046): only the days on which a removed customer was active change their sequence and Eq; if tau stays,
 // only those days are simulated again, the others keep their data in place (gapped layout, idea 045).
+// idea 158: the route's tau changes from r.tau to tauNew. The days in `changed` (their stops changed) are
+// simulated again; every other day whose first service start does not move (dl > 0: at least dl of waiting
+// before the first stop; dl < 0: the first stop starts at its window opening) keeps its schedule, distance,
+// lateness, return time and time maps: only its cumulative waiting (cw, key) moves by -dl. The other days are
+// simulated again. The layout must be unchanged (no rebuild). Exact: the same arrays as simulateDays.
+static void retimeDays(GRoute &r, long long tauNew, uint64_t changed) {
+    long long dl = tauNew - r.tau;
+    long long oldTau = r.tau;
+    r.tau = tauNew;
+    r.total = 0;  // summed in day order, exactly as in simulateDays
+    for (int q = 0; q < Q; q++) {
+        int L = r.lenV[q];
+        if (!(changed >> q & 1) && L > 0) {
+            int v = r.offV[q], c0 = r.dseq[v];
+            long long st0 = r.st[v];
+            bool absorbed = dl > 0 ? dl <= st0 - (oldTau + TT(0, c0)) : st0 == A[c0];
+            if (absorbed) {
+                WORK(W_COPY, L);
+                PS *p = r.ps.data() + v;
+                int d = (int)dl;
+                for (int j = 0; j < L; j++) {
+                    p[j].cw -= d;
+                    p[j].key -= d;
+                }
+                r.total += r.dcost[q];
+                continue;
+            }
+        }
+        simulateDay(r, q);
+        r.total += r.dcost[q];
+    }
+}
+
 static void removeMarked(GRoute &r, const vector<char> &isRem) {
     WORK(W_COPY, r.seq.size());
     uint64_t mask = 0;
@@ -711,9 +743,8 @@ static void removeMarked(GRoute &r, const vector<char> &isRem) {
     }
     long long tau = T;
     for (int q = 0; q < Q; q++) tau = max(tau, tauLow(r.Eq[q]));
-    if (tau != r.tau) {  // every day changes
-        r.tau = tau;
-        simulateDays(r);
+    if (tau != r.tau) {
+        retimeDays(r, tau, mask);  // idea 158
     } else {
         for (uint64_t m = mask; m; m &= m - 1) simulateDay(r, __builtin_ctzll(m));
         r.total = 0;  // summed in day order, exactly as in simulateDays
@@ -761,9 +792,8 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nul
         ds[slot[q]] = c;
         r.lenV[q] = L + 1;
     }
-    if (tau != r.tau) {  // every day changes
-        r.tau = tau;
-        simulateDays(r);
+    if (tau != r.tau) {
+        retimeDays(r, tau, activeMask[c]);  // idea 158
     } else {
         for (int q : cd) simulateDay(r, q);
         r.total = 0;  // summed in day order, exactly as in simulateDays
