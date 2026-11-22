@@ -56,5 +56,9 @@ _Filled in after implementation. This is the only section that may be edited lat
 
   - With 70, the urban-many instances gain more (r22 −1.36%, w22 −1.72%), but t24 is +0.40% and r25 +0.11%.
   - With 55, the only clear loss is w17 (+0.42%; with 70 it is +0.54%).
-- **Verdict:** worked. 55 is the most robust choice; 70 is an option for urban-many types.
+- **Feature rule check:** 70 only on many-window instances (share of window starts ≠ the most common one
+  ≥ 0.9)? Offline on the data above: −0.375% vs −0.337% for 55. Fresh seeds 90–101, 70 vs 55 on r20, r22,
+  w20, w22, u20a, u22a: pooled −0.02% (se 0.12). The urban-many advantage was noise: no rule.
+- **Judge:** `4927b64` 94.85 (record; test 23 0.9734 is a low draw, locally g23 55 vs 40 −0.21%).
+- **Verdict:** worked. 55 for every instance.
 - **Lessons:** old knobs tuned at a much lower iteration rate are worth re-sweeping after big speed-ups.
