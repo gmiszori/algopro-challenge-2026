@@ -68,3 +68,5 @@ _Filled in after implementation. This is the only section that may be edited lat
   - Two-stage screens remain essential: a 6-seed −1.9% with an apparent bimodal base reversed completely.
   - The test-21 gap to the leader is not explained by a binding cap in our proxies.
 
+- **Judge** (`75bc418`, one draw): **94.60**, within the range of the identical-decision predecessor (94.43–94.88);
+  test 7 again 13.85M (the fallback does not trigger on the preliminary tests, as expected).
