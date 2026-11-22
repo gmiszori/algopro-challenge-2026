@@ -433,7 +433,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 154 | [32-bit route state](ideas/154_iteration_of_066_int32_route_state.md) | partial | Decision-identical; judge probes: 2.1% faster on all 20 tests. Memory is not the judge bottleneck |
 | 155 | [x86 target pragma](ideas/155_iteration_of_082_x86_target_pragma.md) | failed | avx2/bmi/popcnt probe: same decisions, judge time ×0.996 (0.93–1.12 per test): neutral |
 | 156 | [Squeeze start under a route cap](ideas/156_iteration_of_093_squeeze_start_under_route_cap.md) | partial | As a better start for a binding cap +0.45% (stage 2, stage 1 −1.9% was luck); kept as a fallback when no start fits K: turns invalid outputs (0 points) into feasible solutions |
-| 157 | [Robustness fuzz](ideas/157_iteration_of_156_robustness_fuzz.md) | diagnostic | `tools/fuzz.sh`: 60 random instances over the 5 N groups and all types, 58 valid within 10 s; 2 tight-K afternoon instances (N 836/908) look infeasible (30× compute ends 6–9 routes above K) |
+| 157 | [Robustness fuzz](ideas/157_iteration_of_156_robustness_fuzz.md) | diagnostic | `tools/fuzz.sh`: 60 random instances over the 5 N groups and all types, 58 valid within 10 s; 2 tight-K afternoon instances (N 836/908) probably infeasible (10× compute still ends 3–5 routes above K, unproven) |
 
 Status values: proposed / in progress / worked / partial / failed.
 

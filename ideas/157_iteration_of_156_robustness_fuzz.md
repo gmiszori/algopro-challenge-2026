@@ -33,10 +33,12 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Results** (60 instances, seeds 2000–2059, 12 per N group): 58 valid; local wall times 10.01–10.11 s (no
   overrun, no crash). 2 invalid: f2008 (N 836, K 20, Q 37) and f2013 (N 908, K 22, Q 21), both K-limited with
   afternoon windows, for which the generator uses M = 36000 (10 h). No start fits K; the 156 squeeze gets
-  down to 25 / 26 routes at 1× and to 28 / 31 at 30× compute (route removals of a fixed virtual budget are
-  rarer there): far from K. Every afternoon K-limited instance with N ≤ 600 was fine.
-- **Verdict:** diagnostic done, no solver change. The failures look like infeasible generator instances (the
-  generator does not guarantee a feasible solution under K, the judge's tests do). Every preliminary
+  down to 25 / 26 routes at 1× and to 25 / 24 at 10× compute: far from K, and no closer with more compute.
+  (Correction: a first "30×" check divided `WORK_RATE` instead of multiplying it, i.e. it ran at 1/30 of the
+  compute; work per virtual second = `WORK_RATE`.) Every afternoon K-limited instance with N ≤ 600 was fine.
+- **Verdict:** diagnostic done, no solver change. The failures are probably infeasible generator instances
+  (the generator does not guarantee a feasible solution under K, the judge's tests do), but this is not
+  proven: the squeeze plateaus, so a feasible K-route solution could exist that it cannot reach. Every preliminary
   K-limited test leaves ample room under K (t12 7 of 11 routes, t18 13 of 22).
 - **Lessons:** our solver produces valid output on every realistic instance type and size we can generate.
   A route-minimisation procedure (ejection pools) would be the next step only if a feasible tight-K case
