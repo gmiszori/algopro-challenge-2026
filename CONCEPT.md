@@ -520,6 +520,10 @@ t18 71,304,621 / t24 213,119,912.
 | 137 | [Gated day-aware related ruin](ideas/137_iteration_of_018_gated_day_relatedness.md) | failed | Day neighbours with probability = share of neighbour pairs without a common day: g23 −0.29% (se 0.63), suites ±0.06% |
 | 138 | [Split string](ideas/138_iteration_of_133_split_string_ruin.md) | failed | SISR split string: −0.03 … +0.08%; the ruin side is saturated |
 | 139 | [Threshold accepting](ideas/139_iteration_of_065_threshold_accepting.md) | worked | Accept below cur + 2·T instead of SA: suite −0.14/−0.24%, gen7 −0.38%, grouped −0.18%, village −0.19% (fresh seeds); record-to-record worse; judge 94.53 (t24 bad draw, 216.3M) |
+| 140 | [Threshold schedule shape](ideas/140_iteration_of_139_threshold_schedule_shape.md) | failed | Power schedule (1−frac)^p and `TEMP_END` under 139: stage-1 gen7 −0.48% (t −3.6, all 6 better) was noise (stage 2 +0.02%) |
+| 141 | [Threshold distribution](ideas/141_iteration_of_139_threshold_distribution.md) | failed | Uniform wide / narrow thresholds: −0.15 … +0.07%, n.s. |
+| 142 | [Knob re-check under 139](ideas/142_iteration_of_139_knob_recheck.md) | failed | `RUIN_MAX` 45/70, `FM_AT` 0.3/0.5: n.s. in stage 2; the stall reset never fires under 139 |
+| 143 | [Ruin-size threshold](ideas/143_iteration_of_139_ruin_size_threshold.md) | failed | Threshold × (k/k̄)^±0.5…1: noise; acceptance-rate curves similar on all types |
 
 Status values: proposed / in progress / worked / partial / failed.
 
