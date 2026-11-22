@@ -1513,9 +1513,6 @@ static bool fleetMin(double endTime) {
 #ifndef ACC_C
 #define ACC_C 2.0  // idea 139: threshold = ACC_C * temp above the current (ACC 1) or best (ACC 2) cost
 #endif
-#ifndef TSCHED
-#define TSCHED 0.0  // idea 140: 0 = geometric temperature; p > 0 = temp0 * (1 - frac)^p (+ the end value)
-#endif
 #ifndef STALL_F
 #define STALL_F 0.2  // idea 132: reset to the best after this share of the search without a new best (0 = off)
 #endif
@@ -1555,8 +1552,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         if ((iter & 15) == 0) {
             double frac = (now - t0) / max(1e-9, endTime - t0);
             lastFrac = frac;
-            temp = TSCHED > 0 ? tempEnd + (temp0 - tempEnd) * pow(max(0.0, 1 - frac), TSCHED)  // idea 140
-                             : temp0 * pow(tempEnd / temp0, frac);
+            temp = temp0 * pow(tempEnd / temp0, frac);
 #ifndef EVAL
             {
                 static int nextTrace = 1;
