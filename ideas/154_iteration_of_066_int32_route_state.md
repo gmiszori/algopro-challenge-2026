@@ -30,4 +30,12 @@ Probes: `FIXED_ITERS` 8000 on the new and on the old code, submitted one after t
 
 ## Evaluation
 
-_Filled in after implementation. This is the only section that may be edited later._
+- **Commit:** `d8b8099` (code), probes `bc0ce8d` (new) and `2bf5fad` (old), both `FIXED_ITERS` 8000, submitted
+  2 minutes apart. Local run of the normal build (`05a94c5`): all feasible, t24 G/X 1.025, t12 0.962.
+- **Judge probes:** identical cost on all 26 tests (decision-identical on the judge too). Time new / old: 0.979
+  (geometric mean of tests 6–25), 0.978 on tests 11–25, faster on 20 of 20 (0.952 – 0.999). Probe score 91.7 both.
+- **Verdict: partial (adopted).** A real but small speedup: ~2% more iterations on the judge ≈ −0.02% cost,
+  ~+0.01–0.02 points, no risk (decision-identical).
+- **Lesson:** the route state is not what makes the judge slow. Since t06 fits in cache and already runs at 0.58×,
+  the judge's gap is mostly CPU speed, and the further step to 0.44× on t24 is not the route arrays. The memory
+  direction (067, 154) is exhausted; no 1.3× is available from data layout.

@@ -333,7 +333,7 @@ judge 91.94. Previous best judge draw: `184b939`
 total and ±3–6% on single big tests (test 22: G/X 0.875–0.943, 19: 0.90–0.97 over versions): choose the final
 version by local seed means and worst seed, not by judge draws.
 
-**Last submission: `2776b6e` (idea 153, judge 94.43, bad draws on tests 12, 19, 21) = the recommended release candidate** (= `642145f` + fleet removal best of 3, local ≈ −0.06%; the user decides). Previous release candidate: `642145f` (idea 139, judge 94.53) (= `4927b64` + code cleanup `3e85b12` + threshold accepting 139). Best judge score: `4927b64` (idea 133, 94.85) (= `76a762d` + stall reset 132 + RUIN_MAX 55, idea 133). Before: `76a762d` (idea 130, 94.31) (= `cc61550` + 125, the exact speedups 126/129 and the equivalent early rejection 130). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
+**Last submission: `fd9f0a4` (idea 154 = idea 153 + 32-bit route state, decision-identical, 2% faster on the judge) = the recommended release candidate** (the user decides). Before it: `2776b6e` (idea 153, judge 94.43, bad draws on tests 12, 19, 21) (= `642145f` + fleet removal best of 3, local ≈ −0.06%). Previous release candidate: `642145f` (idea 139, judge 94.53) (= `4927b64` + code cleanup `3e85b12` + threshold accepting 139). Best judge score: `4927b64` (idea 133, 94.85) (= `76a762d` + stall reset 132 + RUIN_MAX 55, idea 133). Before: `76a762d` (idea 130, 94.31) (= `cc61550` + 125, the exact speedups 126/129 and the equivalent early rejection 130). Earlier note: The leaderboard's sublist shows 92.14 for our last submission (key 401),
 `results/submissions.csv` 92.22: to check. Probes are not followed by an automatic resubmission (user's
 decision): the user resubmits the release candidate manually before 2026-11-29 24:00.
 
@@ -534,6 +534,7 @@ t18 71,304,621 / t24 213,119,912.
 | 151 | [Ruin knobs under threshold accepting](ideas/151_iteration_of_142_ruin_knobs_under_threshold.md) | failed | 15 SA-era knobs (ruin mix, seeds, route ruin size, temperature, trial): none better on suite, gen7 and grouped together |
 | 152 | [Second fleet trial](ideas/152_iteration_of_093_second_fleet_trial.md) | failed | A second removal at 0.6–0.8: neutral to +0.12%; keeping the cap after it worse (gen7 +0.17%) |
 | 153 | [Fleet removal: best of 3](ideas/153_iteration_of_125_fleet_removal_choice.md) | partial | Repair the 3 lowest-load route removals, keep the cheapest: below zero on all sets in both stages (≈ −0.06%) |
+| 154 | [32-bit route state](ideas/154_iteration_of_066_int32_route_state.md) | partial | Decision-identical; judge probes: 2.1% faster on all 20 tests. Memory is not the judge bottleneck |
 
 Status values: proposed / in progress / worked / partial / failed.
 
