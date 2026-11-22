@@ -3,10 +3,9 @@
 A solver for `utvonal`, the route-planning task of the
 [AlgoPro Challenge 2026](https://challenge.algopro.hu): plan delivery and
 pickup routes that stay the same every day and cost as little as possible
-over all days. The entry is 100% Claude: one Claude session proposes each
-idea, Claude subagents implement it, and Claude evaluates it against the
-logged numbers, while I direct the work. The code was written with AI under
-my direction.
+over all days. The entry is 100% Claude: a Claude session proposes each
+idea, implements it and evaluates it against the logged numbers, while I
+direct the work. The code was written with AI under my direction.
 
 ![One day of a solution for the 138-customer Budapest test: 8 routes leave the depot at the centre and visit 38 customers, the rest of the customers are faded out](docs/images/routes.png)
 
@@ -17,8 +16,9 @@ my direction.
 ## Features
 
 - **Ruin-and-recreate solver in one file.** `src/utvonal.cpp` builds routes
-  by cheapest insertion, then improves them with ruin and recreate under
-  simulated annealing until 8.5 s, inside the judge's 10 s limit.
+  by cheapest insertion (and, when the route count is limited, by splitting
+  a giant tour), then improves them with ruin and recreate under threshold
+  accepting until the judge's 10 s limit.
 - **Exact cost, every day.** Routes are fixed across days but only run when
   one of their customers has demand, so every move is priced on every day,
   with the optimal departure time.
@@ -26,7 +26,9 @@ my direction.
   runs all local tests, checks each output and appends the cost and score to
   `results/log.csv`.
 - **Seed comparison.** `tools/compare.sh` runs several binaries over several
-  seeds, because single runs on the big tests vary by about ±2%.
+  seeds, because single runs on the big tests vary by about ±3%. A fixed-work
+  mode replaces the clock by counted work, so screens are deterministic and
+  use every core.
 - **Every idea on record.** Each attempt has its own file in `ideas/` with the
   plan, the measured numbers and a verdict, including the ones that failed.
 
@@ -47,7 +49,7 @@ this is also the test run.
 Check a single output in detail:
 
 ```bash
-build/checker task/t06_budapest.in out/t06_budapest.out -v
+build/checker task/t06_budapest.in out/t06_budapest.out
 ```
 
 Plot it with the organisers' visualiser (`--nap` picks the day):
@@ -70,7 +72,7 @@ current best scores and the lessons from every idea. The Hungarian PDF in
 | Directory | What |
 |-----------|------|
 | `src/` | `utvonal.cpp`, the single-file submission (reads stdin, writes stdout). |
-| `tools/` | Checker, `run_all.sh`, `compare.sh`, the official cost check and the submit script. |
+| `tools/` | Checker, `run_all.sh`, `compare.sh`, fixed-work runs, the instance generator, analysis scripts and the submit script. |
 | `ideas/` | One file per idea, written from [`ideas/TEMPLATE.md`](ideas/TEMPLATE.md). |
 | `results/` | `log.csv` with one line per evaluated run, and judge results. |
 | `task/` | The original statement, the local tests and the official visualiser. |
