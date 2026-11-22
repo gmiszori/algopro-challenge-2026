@@ -1440,6 +1440,12 @@ static bool repairPool(vector<int> U, double endTime, const char *tag) {
 }
 
 
+#ifndef FM_REL
+#define FM_REL 1  // idea 125: with K >= N, remove the route with the fewest visits per day relative to its tariff class
+#endif
+#ifndef FM_MARGIN
+#define FM_MARGIN 0.05  // idea 125: ... if that relative load is below the smallest route's by more than this
+#endif
 static bool fleetMin(double endTime) {
     compact();
     int R = (int)cur.size();
@@ -1448,6 +1454,31 @@ static bool fleetMin(double endTime) {
     int r = 0;
     for (int i = 1; i < R; i++)
         if (cur[i].seq.size() < cur[r].seq.size()) r = i;
+    if (FM_REL && K >= N) {
+        // idea 125: visits per running day, relative to the mean of the routes of the same class (a route is
+        // rural if it runs at the rural tariff on most of its days). Urban routes on the grouped type are filled
+        // by the 8-11 window, so the smallest route is often an urban one whose removal cannot be repaired
+        // cheaply, while an underloaded rural route can be.
+        double sum[2] = {0, 0};
+        int cnt[2] = {0, 0};
+        vector<double> load(R);
+        vector<int> cls(R);
+        for (int i = 0; i < R; i++) {
+            int n = 0, a = 0;
+            long long v = 0;
+            for (int q = 0; q < Q; q++)
+                if (cur[i].lenV[q] > 0) a++, n += !cur[i].urban[q], v += cur[i].lenV[q];
+            cls[i] = 2 * n > a ? 0 : 1;
+            load[i] = a > 0 ? (double)v / a : 0;
+            sum[cls[i]] += load[i];
+            cnt[cls[i]]++;
+        }
+        auto rel = [&](int i) { return load[i] / max(1e-9, sum[cls[i]] / cnt[cls[i]]); };
+        int rr = r;
+        for (int i = 0; i < R; i++)
+            if (rel(i) < rel(rr)) rr = i;
+        if (rel(rr) < rel(r) - FM_MARGIN) r = rr;
+    }
     vector<int> U = cur[r].seq;
     cur.erase(cur.begin() + r);
     reindex();
