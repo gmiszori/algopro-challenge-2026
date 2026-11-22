@@ -1640,9 +1640,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         // never create one).
         // idea 139: ACC 0 = SA (random threshold, mean temp); 1 = threshold accepting (curCost + ACC_C * temp);
         // 2 = record-to-record (bestCost + ACC_C * temp)
-        const double thr = ACC == 3 ? curCost + ACC_C * temp * 2 * urand()           // idea 141: uniform, mean c T
-                         : ACC == 4 ? curCost + ACC_C * temp * (0.5 + urand())     // idea 141: narrow uniform
-                         : ACC == 1 ? curCost + ACC_C * temp
+        const double thr = ACC == 1 ? curCost + ACC_C * temp
                          : ACC == 2 ? bestCost + ACC_C * temp
                                     : curCost - temp * log(max(1e-300, urand()));
         double lbRest = 0;
