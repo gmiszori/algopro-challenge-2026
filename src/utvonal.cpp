@@ -1125,7 +1125,7 @@ static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 #define TEMP_END 1e-3  // end temperature = TEMP_END * start temperature (1e-2, 1e-4 not better)
 #endif
 #ifndef RUIN_MAX
-#define RUIN_MAX 40  // ruin removes 1 .. min(N, RUIN_MAX) customers (5-seed test, idea 007)
+#define RUIN_MAX 55  // ruin removes 1 .. min(N, RUIN_MAX) customers (idea 007: 40; idea 133: 55)
 #endif
 #ifndef CAND_ROUTES
 #define CAND_ROUTES 20  // reinsert scans at most this many routes of the neighbours (idea 007)
