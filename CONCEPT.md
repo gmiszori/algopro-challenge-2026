@@ -528,6 +528,9 @@ t18 71,304,621 / t24 213,119,912.
 | 145 | [Bound before propagation (design check)](ideas/145_iteration_of_098_bound_before_propagation.md) | failed | Bound pass prunes 58–88% of positions but only 22–54% of the propagation steps: ≈ 1.1×, no 2× design; speed rewrite stopped |
 | 146 | [t12 consistency diagnostic](ideas/146_iteration_of_039_t12_rural_diagnostic.md) | failed | Days alone: rural −2.79M, urban +1.33M (tariff shift); FM off ±0.3% n.s.; hybrid start with per-day rural groups 30.1M vs 25.3M, R&R back to 25.31M |
 | 147 | [Core/flex start (t12)](ideas/147_iteration_of_146_core_flex_start.md) | failed | Frequent customers first as core routes, once-visited inserted: −0.21% (se 0.22); R&R returns to an identical structure (190 car-days) |
+| 148 | [Return-time slack key](ideas/148_iteration_of_055_return_time_slack_key.md) | failed | Price the return-time increase (waiting included): gen7 −0.20% in stage 1, stage 2 +0.07%; r22 worse |
+| 149 | [Small instances](ideas/149_iteration_of_127_small_instances.md) | failed | Test 7 always G/X 0.975: cooler start n.s.; best of two half runs g07 −0.18% (≈ +0.02 points) |
+| 150 | [Big rural knobs](ideas/150_iteration_of_142_big_rural_knobs.md) | failed | t24 −1.1% / −1.0% (t −4) in stage 1 reversed in stage 2; t24 per-seed sd ≈ 1.3% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
