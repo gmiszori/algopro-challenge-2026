@@ -60,9 +60,12 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 
 - Single source file, ≤ 100 KB, standard library only. Language: **C++20**.
 - Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
-- **Time limit 10 s per test, memory 1 GiB.** The search stops at 10.0 s (`SEARCH_END`, user's decision
-  2026-11-21, `9af89f4`; judge times 9.987–9.994 s, a margin of only 6–13 ms. Before: 9.95 s, judge times
-  9.936–9.944 s. `671e2b9` had tried 10.0 s once and gone back to 9.95 s for the margin).
+- **Time limit 10 s per test, memory 1 GiB.** The search stops at **9.9 s** (`SEARCH_END`, user's decision
+  2026-11-23, `37b2ac3`; judge times 9.901–9.905 s, a margin of ~95 ms). History: 10.0 s from 2026-11-21
+  (`9af89f4`, judge times then 9.987–9.994 s) until the judge's timing changed on 2026-11-23 around 12:15: from
+  then on 10.0 s timed out on **every** test (> 10.000 s, also the unchanged release `f166d39`), while 9.5 s
+  measured 9.501–9.505 s, i.e. the judge now adds only 1–5 ms to our own clock. Check the judge times of every
+  submission; if they creep up, lower `SEARCH_END`.
 - **The judge gives us one core** (030): no parallel workers.
 - Unlimited submissions, ≥ 2 minutes apart. Leaderboard = 25 preliminary tests (best submission). Qualification
   = **last submission** re-run on a different but similar hidden test set (5 groups × 20 points, N ranges
@@ -114,7 +117,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start), `CAP_K` (route cap override).
 
-### The solver (`src/utvonal.cpp`, ~2265 lines, `a1768b8`)
+### The solver (`src/utvonal.cpp`, ~2265 lines, `37b2ac3`)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -124,7 +127,7 @@ Pipeline of `solve()`:
    2-opt, angle sweeps) cut by the exact DP split `splitTour` (until `SPLIT_END` 0.5 s, routes ≤ 250 customers,
    021/022) and capped insertion; the cheapest start wins. If no start fits K routes: an uncapped start squeezed
    to K during the search (156). Last resort: singletons.
-3. **Ruin and recreate** (`ruinAndRecreate`, until `SEARCH_END` 10.0 s):
+3. **Ruin and recreate** (`ruinAndRecreate`, until `SEARCH_END` 9.9 s):
    - ruin: 1..min(N, `RUIN_MAX` 55) customers (133): related 20% (seed + its `NBR` 40 nearest by d[i][j] +
      d[j][i], each taken with p 0.7), strings 55% (up to 3 routes), whole route 25% (routes ≤ 40 customers)
      (072); the seed or route is chosen by route cost with p `RUIN_CW` 0.8 (058);
@@ -245,13 +248,15 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate = last submission: `a1768b8`** (idea 158 retime on τ change, decision-identical to
-`75bc418` = idea 156 squeeze fallback, itself decision-identical to `05a94c5` = idea 153 + the 32-bit state of
-154). Judge 94.66 (one draw); the same decisions drew 94.60 (`75bc418`), 94.88 (`05a94c5`), 94.71 (`247f100`).
+**Release candidate = last submission: `37b2ac3`** = the code of `a1768b8` (idea 158 retime on τ change,
+decision-identical to `75bc418` = idea 156 squeeze fallback, itself decision-identical to `05a94c5` = idea 153 +
+the 32-bit state of 154) with `SEARCH_END` 9.9 s. Judge 94.77 (one draw; 9.5 s `0d16392` drew 94.70). At 10.0 s
+the same decisions drew 94.66 (`a1768b8`), 94.60 (`75bc418`), 94.88 (`05a94c5`), 94.71 (`247f100`).
 
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
-94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158). Speed probes of fixed-work builds score ~91.7 (they stop
+94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
+94.70 (9.5 s) → 94.77 (9.9 s). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -438,6 +443,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 159 | [Urban many-window structure](ideas/159_iteration_of_144_urban_many_window_structure.md) | failed | analysis: compute flat to 100×, route caps flat, solution swap-optimal, sectors; rural car-days 60% of cost; stripping mixed routes +8M; no lever |
 | 160 | [K-cap diagnostics](ideas/160_iteration_of_156_k_cap_diagnostics.md) | failed | r21 K 23: 4 of 382k reinsertions fail (no request bank needed); K = N copies of slack-cap instances: g07 −0.17% (t −1.3), t12 −0.15% (t −0.5), t18 0.00% |
 | 161 | [Decomposition phases](ideas/161_iteration_of_131_decomposition_phases.md) | failed | from 50%, warm R&R on 300-customer route groups with own matrix: t24 +0.01 to +0.16%, u22a +0.22 to +0.41% at equal work; boundary moves matter |
+| 162 | [Cluster block move](ideas/162_iteration_of_114_cluster_block_move.md) | open | 5% of the iterations move a tight cluster as a unit into the cheapest candidate route; smoke g19 −0.5%, g21 −0.4%, t12 −0.6%, t24 +0.9%, x19a +0.8%; first judge A/B voided by the judge timing change |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -512,6 +518,9 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
 - Iteration count alone is not the lever it seems: early aborts with a few wrong decisions cancel their gain
   (020); the equivalent early rejection (130) is exact.
 
+- 158 (2026-11-23): re-simulation on a τ change looked large in day counts but small in time; with 158 kept, no
+  exact speedup is left above ~1.5%.
+
 ### Evaluation and process
 
 - Run-to-run noise is large (±3% on big tests, 003); one judge draw varies ±1 point in total and ±3–6% on one
@@ -534,4 +543,5 @@ repeated or extra fleet attempts (051/053/062/102/152), route caps and opening p
 kicks (040/056/136), shadow prices and blinks (060/061), polish phases (038/075), population search (121/122),
 restart portfolios (037/127), temperature schedule shape (076/081/140/141), micro-optimising the insertion
 loop (031/047/054/086/100/135/145), memory-layout tricks beyond 067 (068–070, 080, 092, 104), compiler
-flags and target pragmas (082/155).
+flags and target pragmas (082/155), request bank under caps (160), decomposition phases (161), route-strip
+of mixed routes and swap moves on the urban many-window type (159).
