@@ -1655,6 +1655,10 @@ static int routeCap;  // reinsert opens a route only while fewer routes than thi
 #ifndef OLD_FIRST
 #define OLD_FIRST 2
 #endif
+#ifndef HOMEADD
+#define HOMEADD 1
+#endif
+static bool homeOn = false;  // only in the recreate of the main loop
 static vector<int> oldRoute, oldPred;  // of the customers of the last ruin: the route and the last stop before it that stays
 
 static bool reinsert(int c) {
@@ -1675,6 +1679,14 @@ static bool reinsert(int c) {
 			memcpy(bestSlot, insSlot, sizeof(int) * nd);
 		}
 	};
+#if HOMEADD
+	// idea 174: the old route, if it still has customers, is always a candidate (main loop only)
+	if (homeOn && oldRoute[c] >= 0 && oldRoute[c] < (int)cur.size() && !cur[oldRoute[c]].seq.empty() &&
+		find(cand.begin(), cand.end(), oldRoute[c]) == cand.end()) {
+		cand.push_back(oldRoute[c]);
+		candHint.push_back(routeOf[oldPred[c]] == oldRoute[c] ? oldPred[c] : 0);
+	}
+#endif
 #if OLD_FIRST
 	// idea 167: most removed customers return to their old route (78-94%), so it is scanned first: a tight bound early
 	for (size_t x = 0; x < cand.size(); x++)
@@ -2071,6 +2083,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 					lbRest -= switchLB[c];
 				}
 		}
+		homeOn = true;
 		for (int c : removed) {
 			if (!(ok = reinsert(c))) break;
 			if (rcat[c] == 1) lbRest += switchLB[c];
@@ -2079,6 +2092,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 				break;
 			}
 		}
+		homeOn = false;
 		double newCost = ok ? totalCost(cur) : INF;
 		if (ok && newCost < thr) {
 			accepted++;
