@@ -458,6 +458,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 172 | [Candidate knobs after 167](ideas/172_iteration_of_114_candidate_knobs_after_167.md) | failed | `EXTRA_R` 0 +0.31% (t 2.2), 2 −0.08% (se 0.23), 3 +0.14%, 65 neighbours +0.01%: plateau |
 | 173 | [Multilevel binding](ideas/173_iteration_of_162_multilevel_binding.md) | failed | Clusters ruined together and followers bound to the leader's route in the first 30%: stage 1 −0.16%, stage 2 +0.37% (t 3.1) |
 | 174 | [Old route always a candidate](ideas/174_iteration_of_167_old_route_always_candidate.md) | adopted, unproven | The old route exists but is not offered in 0.8–7% of the reinsertions; always offering it: all fresh data −0.085% (se 0.060, t −1.4; both local rules failed); judge A/B of 5 pairs +0.04 (se 0.25), adopted by the mean rule |
+| 175 | [Local-scale threshold](ideas/175_iteration_of_139_local_scale_threshold.md) | failed | Threshold scaled by the local cost level (4 variants) +0.01 to +0.19%; `RUIN_CW` schedule +0.26 / +0.35% (t up to 2.9): stage 1, nothing better than the base |
 
 Status values: proposed / in progress / worked / partial / failed.
 
