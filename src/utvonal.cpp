@@ -1869,65 +1869,6 @@ static vector<GRoute> sqFallback;  // idea 156: the best start with at most K ro
 #define STALL_GAP 0.01  // idea 132: ... if the current solution is more than this above the best
 #endif
 static vector<double> switchLB;  // idea 130: bound of the tariff-switch saving of an urban customer's insertion
-// Idea 166: component-wise acceptance. 0 = the move is accepted as a whole, 1 = a rejected move keeps its improving
-// components, 2 = every component is accepted on its own.
-#ifndef CMP
-#define CMP 0
-#endif
-#if CMP
-static vector<double> cmpOldTotal;  // route costs before the ruin
-static vector<int> cmpOldRoute;		// route of each removed customer before the ruin
-static vector<int> cmpUf;
-static int cmpFind(int x) {
-	while (cmpUf[x] != x) x = cmpUf[x] = cmpUf[cmpUf[x]];
-	return x;
-}
-// Splits the complete move in cur into components (routes linked by a moved customer). Returns 0 if no component
-// is kept, 2 if all are, else 1 after undoing the rejected ones (cur then needs compact()).
-static int acceptComponents(const vector<int> &removed, double limit) {
-	const int R = (int)cur.size();
-	cmpUf.resize(R);
-	iota(cmpUf.begin(), cmpUf.end(), 0);
-	for (int c : removed) cmpUf[cmpFind(cmpOldRoute[c])] = cmpFind(routeOf[c]);
-	static vector<double> delta;
-	delta.assign(R, 0);
-	for (int ri = 0; ri < R; ri++)
-		delta[cmpFind(ri)] += cur[ri].total - (ri < (int)cmpOldTotal.size() ? cmpOldTotal[ri] : 0);
-	int kept = 0, dropped = 0;
-	static vector<char> drop;
-	drop.assign(R, 0);
-	for (int ri = 0; ri < R; ri++)
-		if (cmpFind(ri) == ri && fabs(delta[ri]) > 1e-6) {
-			if (delta[ri] < limit) kept++;
-			else drop[ri] = 1, dropped++;
-		}
-	if (!dropped) return 2;
-	if (!kept) return 0;
-	int live = 0, before = 0;
-	for (int ri = 0; ri < R; ri++)
-		if (ri >= (int)sizeBefore || !isTouched[ri]) {
-			live += !cur[ri].seq.empty() && !drop[cmpFind(ri)];
-			before += ri < (int)sizeBefore && !cur[ri].seq.empty();
-		}
-	for (size_t x = 0; x < touchedIdx.size(); x++) {
-		int ri = touchedIdx[x];
-		before += !touchedSeq[x].empty();
-		live += drop[cmpFind(ri)] ? !touchedSeq[x].empty() : !cur[ri].seq.empty();
-	}
-	// an untouched route is a component of its own with delta 0, so it is never dropped
-	if (live > routeCap && live > before) return 0;
-	for (size_t x = 0; x < touchedIdx.size(); x++)
-		if (drop[cmpFind(touchedIdx[x])]) {
-			GRoute &r = cur[touchedIdx[x]];
-			r.seq.swap(touchedSeq[x]);
-			rebuild(r);
-		}
-	for (int ri = (int)sizeBefore; ri < R; ri++)
-		if (drop[cmpFind(ri)]) cur[ri].seq.clear();	 // a new route; compact() drops it
-	return 1;
-}
-#endif
-
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
 	switchLB.assign(N + 1, 0);
 	cur = start;
@@ -2063,12 +2004,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 		touchedIdx.clear();
 		removed.clear();
 		ruin(removed, isRem);
-#if CMP
-		cmpOldTotal.clear();
-		for (auto &r : cur) cmpOldTotal.push_back(r.total);
-		cmpOldRoute.resize(N + 1);
-		for (int c : removed) cmpOldRoute[c] = routeOf[c];
-#endif
 		// remove them from their routes
 		for (int c : removed) touch(routeOf[c]);
 		for (int ri : touchedIdx) removeMarked(cur[ri], isRem);
@@ -2114,24 +2049,16 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 		for (int c : removed) {
 			if (!(ok = reinsert(c))) break;
 			if (rcat[c] == 1) lbRest += switchLB[c];
-			if ((CMP == 0 || sqActive) && totalCost(cur) + lbRest >= thr) {
+			if (totalCost(cur) + lbRest >= thr) {
 				ok = false;
 				break;
 			}
 		}
 		double newCost = ok ? totalCost(cur) : INF;
-		bool acc = ok && newCost < thr;
-#if CMP
-		if (ok && !sqActive && (CMP == 2 || !acc)) {
-			int k = acceptComponents(removed, CMP == 2 ? ACC_C * temp : 0.0);
-			acc = k > 0;
-			if (k == 1) newCost = -1;  // partial: recomputed below
-		}
-#endif
-		if (acc) {
+		if (ok && newCost < thr) {
 			accepted++;
+			curCost = newCost;
 			compact();
-			curCost = newCost < 0 ? totalCost(cur) : newCost;
 			if (curCost < bestCost - 1e-6 && !sqActive) {
 				improved++;
 				bestCost = curCost;

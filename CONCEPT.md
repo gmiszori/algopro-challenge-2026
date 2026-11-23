@@ -447,6 +447,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 163 | [Partial-order insertion](ideas/163_iteration_of_087_partial_order_insertion.md) | failed | Customers that share no day may cross c; insertion costs fall 0.3–2.7%, screen pooled −0.01% (t −0.1) |
 | 164 | [Tail exchange in the search](ideas/164_iteration_of_038_tail_exchange_in_search.md) | failed | 2-opt* as a search move: pooled +0.15 to +0.20% (t 1.2–1.5) at every acceptance level |
 | 165 | [Insertion scan rewrite](ideas/165_iteration_of_158_insertion_scan_rewrite.md) | worked | Scan starts at the neighbour, budgeted `fastSlot`, byte day-slot counters, partial re-simulation: judge probe time ×0.871 (tests 6–25), ×0.853 (11–25) |
+| 166 | [Component-wise acceptance](ideas/166_iteration_of_130_component_acceptance.md) | failed | Independent parts of a move accepted separately: 1–5% of late moves hide an improving part, but rescue +0.06% (se 0.16) and per-part +0.06% (se 0.13) pooled |
 
 Status values: proposed / in progress / worked / partial / failed.
 

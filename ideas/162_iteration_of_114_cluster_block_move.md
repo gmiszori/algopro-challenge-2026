@@ -49,11 +49,11 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Judge A/B** (2026-11-23, alternating, total score only; per-test results not used):
   - release `37b2ac3`: 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 → mean **94.43**;
   - block move `000a512`: 93.78, 94.51, 94.45, 93.93, 94.47, 94.63, 94.99 → mean **94.39**;
-  - difference −0.04 (se ≈ 0.13). The first attempt (`29c3335` vs `f166d39`) was voided: the judge's timing
+  - difference −0.04 (se 0.18). The first attempt (`29c3335` vs `f166d39`) was voided: the judge's timing
     changed and both arms timed out on every test at 10.0 s.
 - **Verdict:** failed (neutral; reverted for simplicity).
 - **Lessons:**
   - Moving clusters as a unit is accepted often enough to matter locally but does not change the judge total:
     the bimodal basins of the grouped type are not (only) clusters on the wrong route, or the one-at-a-time
     search reaches the same moves through string ruins.
-  - Draw sd on the judge today ≈ 0.23 (A) / 0.39 (B): 7 draws per arm resolve only ≈ 0.25 points.
+  - Draw sd on the judge today 0.22 (A) / 0.41 (B): 7 draws per arm resolve only ≈ 0.36 points (2 se).
