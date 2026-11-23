@@ -451,6 +451,9 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 167 | [Old route and position first](ideas/167_iteration_of_165_old_route_first.md) | worked | `reinsert` scans the customer's old route first, from its old position (78–94% of the insertions return there): local time ×0.92, judge probe ×0.951 (20 of 20 tests faster) |
 | 168 | [What is left in the insertion scan](ideas/168_iteration_of_167_remaining_insertion_work.md) | failed | Diagnosis after 167: route cache hits 4–11%, threshold bound 1–2%, day-choice oracle worse than the current scan, start after the old predecessor ×0.995 |
 | 169 | [Prefetch the matrix column](ideas/169_iteration_of_066_prefetch_matrix_column.md) | failed | Decision-identical; local time ×0.978, judge probe ×1.002 (se 0.009): neutral, reverted |
+| 170 | [Fair fleet trial](ideas/170_iteration_of_093_fair_fleet_trial.md) | failed | The trial is kept in 47 of 52 runs because cooling alone finds a new best; a fair comparison +0.05% (se 0.14), re-spread cooling after an undone trial +0.005%, no fleet minimisation +0.18% (t 2.1) |
+| 171 | [Skip losing pairs](ideas/171_iteration_of_167_skip_losing_pairs.md) | failed | Pairs with ≥ 16 losses in a row are 67–82% of the other-route scans and win ~1% of them; skipping saves 9–21% time but costs +0.06 to +0.72% at equal work |
+| 172 | [Candidate knobs after 167](ideas/172_iteration_of_114_candidate_knobs_after_167.md) | failed | `EXTRA_R` 0 +0.31% (t 2.2), 2 −0.08% (se 0.23), 3 +0.14%, 65 neighbours +0.01%: plateau |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -535,6 +538,8 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   day choice, start position all measured).
 - 169 (2026-11-23): software prefetching of the matrix column, local ×0.978, judge ×1.002: matrix reads are not the
   judge's bottleneck (070, 154 again).
+- 171 (2026-11-23): remembering which (customer, route) pairs keep losing predicts the loser very well, but skipping
+  them loses quality at equal work: rare wins carry the search.
 
 ### Evaluation and process
 
