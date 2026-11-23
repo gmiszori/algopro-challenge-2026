@@ -449,6 +449,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 165 | [Insertion scan rewrite](ideas/165_iteration_of_158_insertion_scan_rewrite.md) | worked | Scan starts at the neighbour, budgeted `fastSlot`, byte day-slot counters, partial re-simulation: judge probe time ×0.871 (tests 6–25), ×0.853 (11–25) |
 | 166 | [Component-wise acceptance](ideas/166_iteration_of_130_component_acceptance.md) | failed | Independent parts of a move accepted separately: 1–5% of late moves hide an improving part, but rescue +0.06% (se 0.16) and per-part +0.06% (se 0.13) pooled |
 | 167 | [Old route and position first](ideas/167_iteration_of_165_old_route_first.md) | worked | `reinsert` scans the customer's old route first, from its old position (78–94% of the insertions return there): local time ×0.92, judge probe ×0.951 (20 of 20 tests faster) |
+| 168 | [What is left in the insertion scan](ideas/168_iteration_of_167_remaining_insertion_work.md) | failed | Diagnosis after 167: route cache hits 4–11%, threshold bound 1–2%, day-choice oracle worse than the current scan, start after the old predecessor ×0.995 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -529,6 +530,8 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   of it. Earlier speed-ups had optimised the cost of an evaluation, not the number of them.
 - 167 (2026-11-23): the order of the routes matters too: a removed customer returns to its old route in 78–94% of the
   insertions, so that route goes first. Accepting independent parts of a move separately (166) changes nothing.
+- 168 (2026-11-23): after 167 no exact cut above 1% is left in the number of slot evaluations (cache, threshold bound,
+  day choice, start position all measured).
 
 ### Evaluation and process
 
