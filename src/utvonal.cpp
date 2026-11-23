@@ -5,7 +5,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 #define FIXED_ITERS 8000  // judge probe of idea 169 (removed after the submission)
-#define PREFETCH 0
+#define PREFETCH 1
 
 // ---------------------------------------------------------------- timer
 
