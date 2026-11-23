@@ -436,6 +436,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 157 | [Robustness fuzz](ideas/157_iteration_of_156_robustness_fuzz.md) | diagnostic | `tools/fuzz.sh`: 60 random instances over the 5 N groups and all types, 58 valid within 10 s; 2 tight-K afternoon instances (N 836/908) probably infeasible (10× compute still ends 3–5 routes above K, unproven) |
 | 158 | [Retime on τ change](ideas/158_iteration_of_154_retime_on_tau_change.md) | partial (kept) | exact: days absorbed by the first stop only shift `cw`/`key`; locally −1.5–2% time, judge probe within noise; speed brainstorm: no 2× left; u22a/u20a flat from 10× to 100× compute |
 | 159 | [Urban many-window structure](ideas/159_iteration_of_144_urban_many_window_structure.md) | failed | analysis: compute flat to 100×, route caps flat, solution swap-optimal, sectors; rural car-days 60% of cost; stripping mixed routes +8M; no lever |
+| 160 | [K-cap diagnostics](ideas/160_iteration_of_156_k_cap_diagnostics.md) | failed | r21 K 23: 4 of 382k reinsertions fail (no request bank needed); K = N copies of slack-cap instances: g07 −0.17% (t −1.3), t12 −0.15% (t −0.5), t18 0.00% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
