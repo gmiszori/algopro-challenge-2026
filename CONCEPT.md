@@ -250,13 +250,14 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 **Release candidate = last submission: `37b2ac3`** = the code of `a1768b8` (idea 158 retime on τ change,
 decision-identical to `75bc418` = idea 156 squeeze fallback, itself decision-identical to `05a94c5` = idea 153 +
-the 32-bit state of 154) with `SEARCH_END` 9.9 s. Judge 94.77 (one draw; 9.5 s `0d16392` drew 94.70). At 10.0 s
+the 32-bit state of 154) with `SEARCH_END` 9.9 s. Judge, 7 draws on 2026-11-23: 94.77, 94.32, 94.45, 94.38, 94.12,
+94.32, 94.68 (mean 94.43, sd 0.23; the last one is the last submission); 9.5 s `0d16392` drew 94.70. At 10.0 s
 the same decisions drew 94.66 (`a1768b8`), 94.60 (`75bc418`), 94.88 (`05a94c5`), 94.71 (`247f100`).
 
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s). Speed probes of fixed-work builds score ~91.7 (they stop
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral. Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -443,7 +444,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 159 | [Urban many-window structure](ideas/159_iteration_of_144_urban_many_window_structure.md) | failed | analysis: compute flat to 100×, route caps flat, solution swap-optimal, sectors; rural car-days 60% of cost; stripping mixed routes +8M; no lever |
 | 160 | [K-cap diagnostics](ideas/160_iteration_of_156_k_cap_diagnostics.md) | failed | r21 K 23: 4 of 382k reinsertions fail (no request bank needed); K = N copies of slack-cap instances: g07 −0.17% (t −1.3), t12 −0.15% (t −0.5), t18 0.00% |
 | 161 | [Decomposition phases](ideas/161_iteration_of_131_decomposition_phases.md) | failed | from 50%, warm R&R on 300-customer route groups with own matrix: t24 +0.01 to +0.16%, u22a +0.22 to +0.41% at equal work; boundary moves matter |
-| 162 | [Cluster block move](ideas/162_iteration_of_114_cluster_block_move.md) | open | 5% of the iterations move a tight cluster as a unit into the cheapest candidate route; smoke g19 −0.5%, g21 −0.4%, t12 −0.6%, t24 +0.9%, x19a +0.8%; first judge A/B voided by the judge timing change |
+| 162 | [Cluster block move](ideas/162_iteration_of_114_cluster_block_move.md) | failed | 5% of the iterations move a tight cluster as a unit into the cheapest candidate route; judge A/B 7 + 7 draws: 94.39 vs release 94.43 (neutral) |
 
 Status values: proposed / in progress / worked / partial / failed.
 

@@ -38,3 +38,22 @@ consumes no random number when off, so `BLOCK_P` 0 is decision-identical. The ca
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commits:** `29c3335` (code, `SEARCH_END` 10.0), `000a512` (the same on the 9.9 s release, A/B arm B);
+  reverted in the next commit.
+- **Checks:** `BLOCK_P` 0 byte-identical to the base (`FIXED_ITERS` 5000: g19, t06, t12, t24); `CHECK_REBUILD` at
+  `BLOCK_P` 0.2 no mismatch, outputs feasible. Per run (t24 / g19, judge-level work): 1113 / 1813 block moves,
+  98 / 121 lowered the cost, 6 / 5 new bests; iteration counts unchanged (cheap).
+- **Local smoke** (judge-level fixed work, mean of seeds; positive = worse): g19 −0.5% (3), g21 −0.4% (3),
+  t12 −0.6% (2), v191 +0.1% (3), x19a +0.8% (3), u22a +0.45% (2), t24 +0.9% (6, t ≈ 1.6).
+- **Judge A/B** (2026-11-23, alternating, total score only; per-test results not used):
+  - release `37b2ac3`: 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 → mean **94.43**;
+  - block move `000a512`: 93.78, 94.51, 94.45, 93.93, 94.47, 94.63, 94.99 → mean **94.39**;
+  - difference −0.04 (se ≈ 0.13). The first attempt (`29c3335` vs `f166d39`) was voided: the judge's timing
+    changed and both arms timed out on every test at 10.0 s.
+- **Verdict:** failed (neutral; reverted for simplicity).
+- **Lessons:**
+  - Moving clusters as a unit is accepted often enough to matter locally but does not change the judge total:
+    the bimodal basins of the grouped type are not (only) clusters on the wrong route, or the one-at-a-time
+    search reaches the same moves through string ruins.
+  - Draw sd on the judge today ≈ 0.23 (A) / 0.39 (B): 7 draws per arm resolve only ≈ 0.25 points.
