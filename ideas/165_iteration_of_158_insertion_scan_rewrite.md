@@ -36,3 +36,21 @@ in the tests).
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `74960f2` (code; the tab indentation is `a1e193d`), probes `391b6be` (new) and `b240736` (old), both
+  `FIXED_ITERS` 8000, normal build restored in `2830fbf`.
+- **Checks:** `CHECK_FAST` + `CHECK_REBUILD`, `CHECK_PRUNE` (now compares costs only: near-ties depend on the scan
+  order) and an UBSan + `_GLIBCXX_ASSERTIONS` build: no mismatch or error on t04, t06, t12, t18, t24, u22a, r19.
+  Not decision-identical: with a different scan order near-ties pick other positions, so costs differ on many tests.
+- **Local time** (M5, `FIXED_ITERS` 15000, user time new / old): t12 0.95, t18 0.86, t24 0.72, u22a 0.82, r19 0.85.
+- **Judge probes** (time new / old): geometric mean 0.871 on tests 6–25, 0.853 on tests 11–25, total 0.860; faster
+  on 19 of 20 (test 22 1.00, test 24 0.72, worst otherwise 0.96). On the 5 tests with identical cost (7, 8, 10, 11, 12): 0.901.
+  Probe scores 91.77 (new) and 91.70 (old).
+- **Judge, normal build:** 94.55 and 94.99 (2 draws; release before: 7-draw mean 94.43, sd 0.23); judge times
+  9.901–9.905 s. Two draws cannot resolve a gain of this size.
+- **Local clean runs** (9.9 s): t24 207.36M and 207.39M (idea 162's run 209.45M), t12 25.27M and 25.37M (25.29M), t18 70.17M and
+  70.20M (70.19M), t06 34.291M twice. The first run lost t06, t12, t18 and t24 to the 11 s guard: launch overhead of a
+  fresh binary; rerun fine.
+- **Verdict:** worked (speed, confirmed on the judge); the score effect is expected at about +0.1 and not measurable.
+- **Lessons:** starting the scan at the neighbour and a budgeted `fastSlot` were worth most. The source had grown to
+  106 KB (limit 100 KB): tabs instead of 4 spaces brought it to 94 KB without touching a comment.

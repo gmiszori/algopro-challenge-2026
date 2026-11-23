@@ -58,7 +58,7 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 
 ## 2. Judge / limits
 
-- Single source file, ≤ 100 KB, standard library only. Language: **C++20**.
+- Single source file, ≤ 100 KB (94 KB now), standard library only. Language: **C++20**.
 - Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
 - **Time limit 10 s per test, memory 1 GiB.** The search stops at **9.9 s** (`SEARCH_END`, user's decision
   2026-11-23, `37b2ac3`; judge times 9.901–9.905 s, a margin of ~95 ms). History: 10.0 s from 2026-11-21
@@ -117,7 +117,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start), `CAP_K` (route cap override).
 
-### The solver (`src/utvonal.cpp`, ~2265 lines, `37b2ac3`)
+### The solver (`src/utvonal.cpp`, ~2525 lines, tab indented, `2830fbf`)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -248,16 +248,15 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate = last submission: `37b2ac3`** = the code of `a1768b8` (idea 158 retime on τ change,
-decision-identical to `75bc418` = idea 156 squeeze fallback, itself decision-identical to `05a94c5` = idea 153 +
-the 32-bit state of 154) with `SEARCH_END` 9.9 s. Judge, 7 draws on 2026-11-23: 94.77, 94.32, 94.45, 94.38, 94.12,
-94.32, 94.68 (mean 94.43, sd 0.23; the last one is the last submission); 9.5 s `0d16392` drew 94.70. At 10.0 s
-the same decisions drew 94.66 (`a1768b8`), 94.60 (`75bc418`), 94.88 (`05a94c5`), 94.71 (`247f100`).
+**Release candidate = last submission: `2830fbf`** = the code of `74960f2` (idea 165 insertion scan rewrite on top of
+158 and 154), `SEARCH_END` 9.9 s. Judge, 2 draws on 2026-11-23: 94.55, 94.99. The release before, `37b2ac3`, drew
+94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.23). Local times and judge probes (time new / old):
+165 is ×0.87 on tests 6–25.
 
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral. Speed probes of fixed-work builds score ~91.7 (they stop
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -445,6 +444,9 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 160 | [K-cap diagnostics](ideas/160_iteration_of_156_k_cap_diagnostics.md) | failed | r21 K 23: 4 of 382k reinsertions fail (no request bank needed); K = N copies of slack-cap instances: g07 −0.17% (t −1.3), t12 −0.15% (t −0.5), t18 0.00% |
 | 161 | [Decomposition phases](ideas/161_iteration_of_131_decomposition_phases.md) | failed | from 50%, warm R&R on 300-customer route groups with own matrix: t24 +0.01 to +0.16%, u22a +0.22 to +0.41% at equal work; boundary moves matter |
 | 162 | [Cluster block move](ideas/162_iteration_of_114_cluster_block_move.md) | failed | 5% of the iterations move a tight cluster as a unit into the cheapest candidate route; judge A/B 7 + 7 draws: 94.39 vs release 94.43 (neutral) |
+| 163 | [Partial-order insertion](ideas/163_iteration_of_087_partial_order_insertion.md) | failed | Customers that share no day may cross c; insertion costs fall 0.3–2.7%, screen pooled −0.01% (t −0.1) |
+| 164 | [Tail exchange in the search](ideas/164_iteration_of_038_tail_exchange_in_search.md) | failed | 2-opt* as a search move: pooled +0.15 to +0.20% (t 1.2–1.5) at every acceptance level |
+| 165 | [Insertion scan rewrite](ideas/165_iteration_of_158_insertion_scan_rewrite.md) | worked | Scan starts at the neighbour, budgeted `fastSlot`, byte day-slot counters, partial re-simulation: judge probe time ×0.871 (tests 6–25), ×0.853 (11–25) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -513,14 +515,16 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   memory-bound on the big tests (066). Matrix locality by customer renumbering gave +30% work per second on t24
   (067); local timings do not predict the judge (068, 082, 095, 104, 155: locally faster, judge slower or
   neutral). Decide speed ideas by judge probes of fixed-work builds.
-- The exact-speedup stream is exhausted: no hot spot is left (135: bestInsertImpl 36%, fastSlot 28%,
+- After 135 and 145 the exact-speedup stream looked exhausted (165 found a structural one): no hot spot (135: bestInsertImpl 36%, fastSlot 28%,
   simulateDay 15%), a bound-before-propagation design gives only ~1.1× (145). Kept speedups: 004/005, 010, 014,
   031, 042, 045, 046, 059, 087, 098, 099, 126, 129, 130, 154.
 - Iteration count alone is not the lever it seems: early aborts with a few wrong decisions cancel their gain
   (020); the equivalent early rejection (130) is exact.
 
-- 158 (2026-11-23): re-simulation on a τ change looked large in day counts but small in time; with 158 kept, no
-  exact speedup is left above ~1.5%.
+- 158 (2026-11-23): re-simulation on a τ change looked large in day counts but small in time.
+- 165 (2026-11-23): the claims of 135/145/158 that no exact speed-up is left were wrong: an oracle that knows the best
+  cost of a route in advance saved 30% of the slot evaluations, and starting the scan at the neighbour recovers most
+  of it. Earlier speed-ups had optimised the cost of an evaluation, not the number of them.
 
 ### Evaluation and process
 
