@@ -250,7 +250,7 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 **Release candidate = last submission: `99fe782`** = idea 174 (old route always a candidate) on top of 167, `SEARCH_END`
 9.9 s. Judge A/B on 2026-11-23, 5 pairs: 94.75 against 94.71 (se of the difference 0.25: no visible difference); after
-the decision 95.04. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
+the decision 95.04. `src/` is ahead of it: `59c6ccb` (idea 177, exact, locally −2.6% time), not submitted yet. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
 and 154). Judge, two draws on 2026-11-23: 94.97, 94.71; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
 94.99; `37b2ac3` drew 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.22). Judge probes (time new /
 old, tests 6–25): 165 ×0.87, 167 ×0.95.
