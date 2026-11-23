@@ -64,3 +64,10 @@ _Filled in after implementation. This is the only section that may be edited lat
   −0.085% (se 0.060), not significant.
 - **Lessons:** stage-1 winners shrink again (−0.24% to −0.05%); 5 pairs on the judge have se 0.25 and cannot resolve a 0.1-point
   idea. `CHECK_PRUNE` needs a tolerance relative to the route cost.
+- **Third local test (user's decision, rule fixed before the run, 2026-11-24):** 174 against the release (`HOMEADD` 0), 35 instances
+  (the 13, h1–h6, n01–n16) × fresh seeds 201–222, judge-level fixed work. Only this new data decides: 174 stays if its pooled
+  mean is below 0, otherwise the release is restored. No extension.
+  - **Result** (1540 runs, 22 min): pooled −0.073% (se 0.043, t −1.7): below 0, so 174 stays by the rule. 21 of 35 instances are
+    better; largest gains g23 −0.74%, u17a −0.56%, n05 −0.51%; largest losses n10 +0.62%, v191 +0.32%.
+  - Not part of the rule, only for the size: the earlier fresh data (−0.085%, se 0.060) and this set together give about −0.077%
+    (se 0.035); the same instances are partly in both.
