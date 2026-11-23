@@ -1093,13 +1093,6 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 		p0 = (int)(find(r.seq.begin(), r.seq.end(), hint) - r.seq.begin());
 		if (p0 >= m) p0 = 0;
 	}
-#if PREFETCH  // idea 169: the matrix column of c at the stops of the route, or around the start of the scan
-	{
-		const bool all = m <= 64;
-		for (int i = all ? 0 : max(0, p0 - 2), e = all ? m : min(m, p0 + 14); i < e; i++)
-			__builtin_prefetch(&mat[(size_t)r.seq[i] * n1 + c]);
-	}
-#endif
 	union {
 		VB v[3];
 		unsigned char by[48];
@@ -1659,9 +1652,6 @@ static double singletonCost(int c) {
 
 static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
-#ifndef PREFETCH
-#define PREFETCH 1
-#endif
 #ifndef OLD_FIRST
 #define OLD_FIRST 2
 #endif

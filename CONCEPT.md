@@ -249,7 +249,7 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 ## 6. Current state
 
 **Release candidate = last submission: `172d0f8`** = the code of `c25005e` (idea 167 old route first on top of 165, 158
-and 154), `SEARCH_END` 9.9 s. Judge, one draw on 2026-11-23: 94.97. The release before, `2830fbf` (165), drew 94.55 and
+and 154), `SEARCH_END` 9.9 s. Judge, one draw on 2026-11-23: 94.97; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
 94.99; `37b2ac3` drew 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.22). Judge probes (time new /
 old, tests 6–25): 165 ×0.87, 167 ×0.95.
 
@@ -450,6 +450,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 166 | [Component-wise acceptance](ideas/166_iteration_of_130_component_acceptance.md) | failed | Independent parts of a move accepted separately: 1–5% of late moves hide an improving part, but rescue +0.06% (se 0.16) and per-part +0.06% (se 0.13) pooled |
 | 167 | [Old route and position first](ideas/167_iteration_of_165_old_route_first.md) | worked | `reinsert` scans the customer's old route first, from its old position (78–94% of the insertions return there): local time ×0.92, judge probe ×0.951 (20 of 20 tests faster) |
 | 168 | [What is left in the insertion scan](ideas/168_iteration_of_167_remaining_insertion_work.md) | failed | Diagnosis after 167: route cache hits 4–11%, threshold bound 1–2%, day-choice oracle worse than the current scan, start after the old predecessor ×0.995 |
+| 169 | [Prefetch the matrix column](ideas/169_iteration_of_066_prefetch_matrix_column.md) | failed | Decision-identical; local time ×0.978, judge probe ×1.002 (se 0.009): neutral, reverted |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -532,6 +533,8 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   insertions, so that route goes first. Accepting independent parts of a move separately (166) changes nothing.
 - 168 (2026-11-23): after 167 no exact cut above 1% is left in the number of slot evaluations (cache, threshold bound,
   day choice, start position all measured).
+- 169 (2026-11-23): software prefetching of the matrix column, local ×0.978, judge ×1.002: matrix reads are not the
+  judge's bottleneck (070, 154 again).
 
 ### Evaluation and process
 
