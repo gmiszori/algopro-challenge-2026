@@ -29,3 +29,10 @@ pooled t ≤ −2 on fresh seeds.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none, nothing was adopted.
+- **Stage 1** (13 instances × seeds 301–305, judge-level fixed work, pooled, positive = worse): fewest fruitless removals, tournament of 2
+  +0.030% (se 0.132), of 3 +0.198% (se 0.150), of 2 with probability 0.5 +0.141% (se 0.152); removed longest ago, of 2 −0.035%
+  (se 0.124), of 3 −0.048% (se 0.131).
+- **Verdict:** failed (nothing near t −2; no stage 2).
+- **Lessons:** a customer's success history says nothing useful about where the next ruin should go; the ruin side stays saturated.

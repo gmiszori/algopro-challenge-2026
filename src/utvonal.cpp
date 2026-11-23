@@ -1072,13 +1072,19 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 	double best = INF;
 	bestP = -1;
 	// tau lower bound from the days on which c is inactive, and their cost at the current tau
+	// (idea 177: computed at the first position that survives the pruning, most calls never need them)
 	long long tauRest = T;
 	double restCur = 0;
-	for (int q = 0; q < Q; q++) {
-		if (activeMask[c] >> q & 1) continue;
-		tauRest = max(tauRest, tauLow(r.Eq[q]));
-		restCur += r.dcost[q];
-	}
+	bool restReady = false;
+	auto needRest = [&]() {
+		if (restReady) return;
+		restReady = true;
+		for (uint64_t rm = ~activeMask[c] & (Q >= 64 ? ~0ULL : (1ULL << Q) - 1); rm; rm &= rm - 1) {
+			const int q = __builtin_ctzll(rm);
+			tauRest = max(tauRest, tauLow(r.Eq[q]));
+			restCur += r.dcost[q];
+		}
+	};
 	if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
 	memset(fastState, 0, off[nd]);
 	const uint64_t maskC = activeMask[c];
@@ -1154,7 +1160,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 		// fast path: every day of c feasible at the current tau -> tau stays optimal
 		double runFast;
 		{
-			double total = restCur, run = sumLB;
+			double total = 0, run = sumLB;
 			bool fastOk = true, pruned = false, infeasible = false;
 			for (int t = 0; t < nd; t++) {
 				const int k = ord[t];  // idea 129: the day that ruled out the last position first
@@ -1190,6 +1196,8 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 				}
 			}
 			if (pruned || infeasible) continue;
+			needRest();
+			total = restCur;
 			runFast = run;
 			// idea 129: the exact total in day order, as without the reordering
 			for (int k = 0; k < nd; k++) total += fastCost[(off[k] + cnt.by[cd[k]])];

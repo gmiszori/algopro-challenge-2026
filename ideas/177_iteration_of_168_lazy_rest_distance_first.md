@@ -30,3 +30,14 @@ either way. Checked by identical outputs (md5) at `FIXED_ITERS` 12000.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** see the git log of `src/utvonal.cpp` (feat: idea 177); the distance-first part was not adopted.
+- **Identity:** outputs (md5) equal to `99fe782` at `FIXED_ITERS` 12000: 12 runs of the four builds, then 18 runs (6 instances × 3 seeds)
+  of the source; `CHECK_FAST`, `CHECK_REBUILD` and `_GLIBCXX_ASSERTIONS` builds clean on 6 instances.
+- **Time, first screen** (6 instances × 3 seeds, user time, relative to the base): lazy rest 0.964, distance first 0.992, both 0.972.
+  The three columns are each relative to the build with neither change; the base with the bit loop alone is 0.980.
+- **Time, fresh seeds 11–18** (8 instances, alternating, against `99fe782`): lazy rest 0.974 (per instance 0.968–0.986, all below 1), the
+  bit loop alone 0.989. Distance first was not repeated: it is slower than the lazy rest alone.
+- **Judge:** not probed yet when this was written.
+- **Verdict:** partial, lazy rest kept (exact, locally −2.6%). Expected value from the notes (2× compute ≈ +0.5 points): about +0.02 points.
+- **Lessons:** a loop that runs on every call must be checked against the share of calls that use its result.
