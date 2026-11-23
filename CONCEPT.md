@@ -117,7 +117,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start), `CAP_K` (route cap override).
 
-### The solver (`src/utvonal.cpp`, ~2550 lines, tab indented, `172d0f8`)
+### The solver (`src/utvonal.cpp`, ~2550 lines, tab indented, `73bfb41`)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -248,15 +248,15 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate = last submission: `172d0f8`** = the code of `c25005e` (idea 167 old route first on top of 165, 158
-and 154), `SEARCH_END` 9.9 s. Judge, one draw on 2026-11-23: 94.97; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
+**Release candidate = last submission: `73bfb41`** = the code of `c25005e` (idea 167 old route first on top of 165, 158
+and 154), `SEARCH_END` 9.9 s. Judge, two draws on 2026-11-23: 94.97, 94.71; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
 94.99; `37b2ac3` drew 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.22). Judge probes (time new /
 old, tests 6–25): 165 ×0.87, 167 ×0.95.
 
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 (167). Speed probes of fixed-work builds score ~91.7 (they stop
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
