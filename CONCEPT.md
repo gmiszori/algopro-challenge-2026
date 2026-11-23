@@ -114,7 +114,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start), `CAP_K` (route cap override).
 
-### The solver (`src/utvonal.cpp`, ~2230 lines, `75bc418`)
+### The solver (`src/utvonal.cpp`, ~2265 lines, `a1768b8`)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -245,13 +245,13 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate = last submission: `75bc418`** (idea 156 squeeze fallback; otherwise decision-identical to
-`05a94c5` = idea 153 + the 32-bit state of 154). Judge 94.60 (one draw); the same decisions drew 94.88
-(`05a94c5`) and 94.71 (`247f100`).
+**Release candidate = last submission: `a1768b8`** (idea 158 retime on τ change, decision-identical to
+`75bc418` = idea 156 squeeze fallback, itself decision-identical to `05a94c5` = idea 153 + the 32-bit state of
+154). Judge 94.66 (one draw); the same decisions drew 94.60 (`75bc418`), 94.88 (`05a94c5`), 94.71 (`247f100`).
 
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
-94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156). Speed probes of fixed-work builds score ~91.7 (they stop
+94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -259,7 +259,7 @@ early): ignore them.
 
 | Test | Type | Lost | G/X mean (range) | Reading |
 |---|---|--:|---|---|
-| 22 | urban, many windows, N 1350 | 0.55 | 0.952 (0.948–0.957) | method gap: 30× compute only −1 to −2% (144) |
+| 22 | urban, many windows, N 1350 | 0.55 | 0.952 (0.948–0.957) | method gap: 10× −1.6%, 100× −2.1% (144, 158) |
 | 20 | urban, many windows | 0.54 | 0.953 (0.942–0.959) | same type as 22 |
 | 12 | = t12, K 11, urban | 0.45 | 0.961 (0.949–0.967) | converged basin (025/033/146); G likely unreachable |
 | 19 | grouped, N 808 | 0.32 | 0.973 (0.952–0.992) | bimodal basins, wide spread |
@@ -434,6 +434,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 155 | [x86 target pragma](ideas/155_iteration_of_082_x86_target_pragma.md) | failed | avx2/bmi/popcnt probe: same decisions, judge time ×0.996 (0.93–1.12 per test): neutral |
 | 156 | [Squeeze start under a route cap](ideas/156_iteration_of_093_squeeze_start_under_route_cap.md) | partial | As a better start for a binding cap +0.45% (stage 2, stage 1 −1.9% was luck); kept as a fallback when no start fits K: turns invalid outputs (0 points) into feasible solutions |
 | 157 | [Robustness fuzz](ideas/157_iteration_of_156_robustness_fuzz.md) | diagnostic | `tools/fuzz.sh`: 60 random instances over the 5 N groups and all types, 58 valid within 10 s; 2 tight-K afternoon instances (N 836/908) probably infeasible (10× compute still ends 3–5 routes above K, unproven) |
+| 158 | [Retime on τ change](ideas/158_iteration_of_154_retime_on_tau_change.md) | partial (kept) | exact: days absorbed by the first stop only shift `cw`/`key`; locally −1.5–2% time, judge probe within noise; speed brainstorm: no 2× left; u22a/u20a flat from 10× to 100× compute |
 
 Status values: proposed / in progress / worked / partial / failed.
 

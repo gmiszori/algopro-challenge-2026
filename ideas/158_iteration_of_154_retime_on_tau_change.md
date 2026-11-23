@@ -45,7 +45,18 @@ already triggers `rebuild`). `total` is summed in day order exactly as in `simul
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
+- **Commit:** `693e922` (code), probes `0ed853c` (new) and `2d578ae` (old), both `FIXED_ITERS` 8000, submitted
+  2 minutes apart; normal build `a1768b8` (same source as `693e922`).
+- **Identity:** `FIXED_ITERS=15000` outputs byte-identical to `75bc418` on t04, t06, t12, t18 ×2, t24, u22a,
+  u20a, u17a, m21a; `CHECK_REBUILD` (3000 iterations) found no mismatch on the same runs.
+- **Local timing** (user time, 3 alternating runs, new / old): t24 0.986, u22a 0.980, t18 0.982, t06 0.996.
+- **Judge probes:** identical cost on all 26 tests. Time new / old 1.009 (geometric mean of tests 6–25), faster on
+  12 of 20, per-test ratios 0.92–1.15: this time the judge noise is larger than the effect.
+- **Judge** (normal build `a1768b8`): **94.66** (the 6-draw mean of `75bc418` is 94.66).
+- **Verdict: partial (kept).** Exact and strictly less work, but no measurable gain on the judge.
 - **Lessons:**
+  - The speed brainstorm found no 2× and no 1.1×: re-simulation on a τ change was smaller in time than in day
+    counts; the cache and early-return ideas fire too rarely. Speed is exhausted in this architecture.
+  - Side result (idea-1 diagnosis): on u22a, compute scaling is 1× 110.0M (6-seed mean), 10× 108.2M (−1.6%),
+    100× 107.6 / 107.7M (−2.1%, 2 seeds); u20a 1× 82.6M, 10× 82.3M, 100× 82.4M. The urban many-window type is
+    flat in compute: tests 20/22 need a different method, not speed. Correct long runs multiply `WORK_RATE`.
