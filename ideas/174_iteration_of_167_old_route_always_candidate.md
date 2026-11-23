@@ -29,7 +29,7 @@ Small and harmless: −0.1%.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** none, not adopted (see the decision rule below).
+- **Commit:** `99fe782` (screened as a patched copy before).
 - **Screens** (judge-level fixed work, against the release, negative = better):
 
 | Data | Instances × seeds | Change | se |
@@ -44,6 +44,23 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Other arms:** `MARKFIX` alone −0.185% (stage 1), +0.180% (se 0.124, stage 2); both +0.165% (se 0.136, stage 2).
 - **Decision:** two rules were fixed in advance. First: rural set t ≤ −1.5 and stages 2 + 3 ≤ −0.05%: failed on the rural
   set (stages 2 + 3 −0.114%). Second, after a broader test: all fresh data t ≤ −2: failed (t −1.4).
-- **Verdict:** partial: not adopted. The estimate is −0.085% ± 0.060, positive for the score in expectation but not
-  shown; the effect is not specific to rural instances (the hypothesis that motivated the rural set).
-- **Lessons:** stage-1 winners shrink again (−0.24% to −0.05%). Worth having as a candidate if more evidence turns up.
+- **Second step (user's decision, 2026-11-23): judge A/B.** Code `99fe782`, release `73bfb41`; alternating, total score
+  only. Rule fixed before the first draw: first planned as 10 draws per arm;
+  before any draw the user limited it to 30 minutes, so as many B, A pairs as fit, adopt if the mean of 174 is higher. This
+  cannot prove an effect of 0.1 to 0.15 points.
+- **Checks of `99fe782`:** identical to the screened `ha` at fixed work (t24, g23, v191, seed 7); `HOMEADD` 0 identical to the
+  release. `CHECK_PRUNE` aborts on some t24 seeds with and without 174: rounding of a zero-cost insertion (2e-9 on a
+  route of 1e7); with that tolerance 80 of 80 runs (5 instances, 8 seeds, both arms) pass and are feasible. Fuzz 40 instances
+  (seed 1740): 39 OK; f1769 (N 1212, K 30, afternoon) gets no feasible solution from the release either (8 of 8 seeds, both arms), the type
+  of 157.
+- **Local run of `99fe782`** (`results/log.csv`, one run per test): t04 equal, t06 34.333M (release run 34.287M), t12 25.667M
+  (25.280M), t18 70.160M (70.186M), t24 209.466M (208.142M); sum of scores 4.766 (4.809): worse, one noisy run.
+- **Judge A/B result** (2026-11-23 23:07–23:30, 5 pairs, order B, A):
+  - release `73bfb41`: 93.95, 94.92, 94.91, 94.55, 95.23 → mean 94.71 (sd 0.49, median 94.91);
+  - 174 `99fe782`: 94.99, 94.35, 94.82, 94.90, 94.70 → mean 94.75 (sd 0.25, median 94.82);
+  - difference +0.04 (se 0.25); 174 won 2 of 5 pairs and has the lower median; the lead comes from the 93.95 draw.
+  - no time limit or wrong answer, judge times at most 9.906 s. Submission after the decision: 95.04 (not part of the A/B).
+- **Verdict:** adopted by the rule fixed in advance (higher mean), but the A/B shows no difference. The local estimate is
+  −0.085% (se 0.060), not significant.
+- **Lessons:** stage-1 winners shrink again (−0.24% to −0.05%); 5 pairs on the judge have se 0.25 and cannot resolve a 0.1-point
+  idea. `CHECK_PRUNE` needs a tolerance relative to the route cost.

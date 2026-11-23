@@ -248,15 +248,17 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate = last submission: `73bfb41`** = the code of `c25005e` (idea 167 old route first on top of 165, 158
-and 154), `SEARCH_END` 9.9 s. Judge, two draws on 2026-11-23: 94.97, 94.71; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
+**Release candidate = last submission: `99fe782`** = idea 174 (old route always a candidate) on top of 167, `SEARCH_END`
+9.9 s. Judge A/B on 2026-11-23, 5 pairs: 94.75 against 94.71 (se of the difference 0.25: no visible difference); after
+the decision 95.04. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
+and 154). Judge, two draws on 2026-11-23: 94.97, 94.71; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
 94.99; `37b2ac3` drew 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.22). Judge probes (time new /
 old, tests 6–25): 165 ×0.87, 167 ×0.95.
 
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167). Speed probes of fixed-work builds score ~91.7 (they stop
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -455,7 +457,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 171 | [Skip losing pairs](ideas/171_iteration_of_167_skip_losing_pairs.md) | failed | Pairs with ≥ 16 losses in a row are 67–82% of the other-route scans and win ~1% of them; skipping saves 9–21% time but costs +0.06 to +0.72% at equal work |
 | 172 | [Candidate knobs after 167](ideas/172_iteration_of_114_candidate_knobs_after_167.md) | failed | `EXTRA_R` 0 +0.31% (t 2.2), 2 −0.08% (se 0.23), 3 +0.14%, 65 neighbours +0.01%: plateau |
 | 173 | [Multilevel binding](ideas/173_iteration_of_162_multilevel_binding.md) | failed | Clusters ruined together and followers bound to the leader's route in the first 30%: stage 1 −0.16%, stage 2 +0.37% (t 3.1) |
-| 174 | [Old route always a candidate](ideas/174_iteration_of_167_old_route_always_candidate.md) | partial (not adopted) | The old route exists but is not offered in 0.8–7% of the reinsertions; always offering it: all fresh data −0.085% (se 0.060, t −1.4), below the rule fixed in advance (t ≤ −2) |
+| 174 | [Old route always a candidate](ideas/174_iteration_of_167_old_route_always_candidate.md) | adopted, unproven | The old route exists but is not offered in 0.8–7% of the reinsertions; always offering it: all fresh data −0.085% (se 0.060, t −1.4; both local rules failed); judge A/B of 5 pairs +0.04 (se 0.25), adopted by the mean rule |
 
 Status values: proposed / in progress / worked / partial / failed.
 
