@@ -454,6 +454,8 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 170 | [Fair fleet trial](ideas/170_iteration_of_093_fair_fleet_trial.md) | failed | The trial is kept in 47 of 52 runs because cooling alone finds a new best; a fair comparison +0.05% (se 0.14), re-spread cooling after an undone trial +0.005%, no fleet minimisation +0.18% (t 2.1) |
 | 171 | [Skip losing pairs](ideas/171_iteration_of_167_skip_losing_pairs.md) | failed | Pairs with ≥ 16 losses in a row are 67–82% of the other-route scans and win ~1% of them; skipping saves 9–21% time but costs +0.06 to +0.72% at equal work |
 | 172 | [Candidate knobs after 167](ideas/172_iteration_of_114_candidate_knobs_after_167.md) | failed | `EXTRA_R` 0 +0.31% (t 2.2), 2 −0.08% (se 0.23), 3 +0.14%, 65 neighbours +0.01%: plateau |
+| 173 | [Multilevel binding](ideas/173_iteration_of_162_multilevel_binding.md) | failed | Clusters ruined together and followers bound to the leader's route in the first 30%: stage 1 −0.16%, stage 2 +0.37% (t 3.1) |
+| 174 | [Old route always a candidate](ideas/174_iteration_of_167_old_route_always_candidate.md) | partial (not adopted) | The old route exists but is not offered in 0.8–7% of the reinsertions; always offering it: all fresh data −0.085% (se 0.060, t −1.4), below the rule fixed in advance (t ≤ −2) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
