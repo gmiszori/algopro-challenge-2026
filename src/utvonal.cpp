@@ -1652,6 +1652,11 @@ static double singletonCost(int c) {
 
 static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
+#ifndef OLD_FIRST
+#define OLD_FIRST 2
+#endif
+static vector<int> oldRoute, oldPred;  // of the customers of the last ruin: the route and the last stop before it that stays
+
 static bool reinsert(int c) {
 	static vector<int> cand;
 	candRoutes(c, cand);
@@ -1670,6 +1675,16 @@ static bool reinsert(int c) {
 			memcpy(bestSlot, insSlot, sizeof(int) * nd);
 		}
 	};
+#if OLD_FIRST
+	// idea 167: most removed customers return to their old route (78-94%), so it is scanned first: a tight bound early
+	for (size_t x = 0; x < cand.size(); x++)
+		if (cand[x] == oldRoute[c]) {
+			swap(cand[0], cand[x]);
+			swap(candHint[0], candHint[x]);
+			if (OLD_FIRST == 2 && routeOf[oldPred[c]] == cand[0]) candHint[0] = oldPred[c];
+			break;
+		}
+#endif
 	for (size_t x = 0; x < cand.size(); x++) scan(cand[x], candHint[x]);
 	if (bestR < 0)
 		for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri, 0);
@@ -1887,6 +1902,8 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 	bestOut = toRoutes(cur);
 	// idea 156: a start with more than K routes (SQUEEZE): the search runs with the fleet capped at its current
 	// size, one route is removed every SQ_STEP of the search, and the best is recorded only once K is reached
+	oldRoute.assign(N + 1, -1);
+	oldPred.assign(N + 1, 0);
 	bool sqActive = (int)cur.size() > K;
 	double sqNext = 0;
 	if (sqActive) {
@@ -2006,6 +2023,14 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 		ruin(removed, isRem);
 		// remove them from their routes
 		for (int c : removed) touch(routeOf[c]);
+#if OLD_FIRST
+		for (int ri : touchedIdx) {
+			int kept = cur[ri].seq[0];	// not in the route any more if it is removed too: ignored by reinsert
+			for (int c : cur[ri].seq)
+				if (isRem[c]) oldRoute[c] = ri, oldPred[c] = kept;
+				else kept = c;
+		}
+#endif
 		for (int ri : touchedIdx) removeMarked(cur[ri], isRem);
 		for (int c : removed) {
 			routeOf[c] = -1;
