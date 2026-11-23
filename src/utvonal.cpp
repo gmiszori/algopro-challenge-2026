@@ -1380,10 +1380,9 @@ static void openRoute(int c, GRoute &nr) {
 // or a new route. Returns false if c fits nowhere.
 // Cost of the singleton route {c} (INF if infeasible). It depends on c only, so it is computed once instead of
 // building and simulating the route {c} in every reinsert (idea 042).
-static vector<double> singleMemo;  // global so that the decomposition (idea 161) can swap it
 static double singletonCost(int c) {
-    vector<double> &memo = singleMemo;
-    if ((int)memo.size() != N + 1) memo.assign(N + 1, -1);
+    static vector<double> memo;
+    if (memo.empty()) memo.assign(N + 1, -1);
     if (memo[c] < 0) {
         GRoute nr;
         nr.seq = {c};
@@ -1611,151 +1610,6 @@ static vector<GRoute> sqFallback;  // idea 156: the best start with at most K ro
 #define STALL_GAP 0.01  // idea 132: ... if the current solution is more than this above the best
 #endif
 static vector<double> switchLB;  // idea 130: bound of the tariff-switch saving of an urban customer's insertion
-// ---------------------------------------------------------------- idea 161: decomposition phases
-// From DEC_FROM of the search on (N >= DEC_MIN_N), the search runs only on sub-problems: a random route and the
-// routes nearest to it (by the barycentre of their customers) up to DEC_SIZE customers form a separate instance
-// (route costs are independent of each other) with its own renumbered matrix, which fits in the cache, and the
-// existing ruin and recreate runs on it for DEC_SLICE seconds, warm-started from those routes and at the
-// temperature of the global schedule. Its best routes replace the group if they are cheaper. The groups overlap
-// differently each time, so customers still move between any neighbouring routes. The instance globals are
-// swapped with a World (as in idea 131), so the search code runs unchanged on the sub-problem.
-#ifndef DEC_FROM
-#define DEC_FROM 0.5  // fraction of the search after which only decomposition phases run (>= 1 = off)
-#endif
-#ifndef DEC_SIZE
-#define DEC_SIZE 300  // customers per sub-problem (at least two routes)
-#endif
-#ifndef DEC_SLICE
-#define DEC_SLICE 0.25  // seconds per sub-problem
-#endif
-#ifndef DEC_RET
-#define DEC_RET 0  // 0: the sub-problem's best replaces the group if cheaper; 1: its final current solution always
-#endif
-#ifndef DEC_MIN_N
-#define DEC_MIN_N 400
-#endif
-static int decDepth = 0;                          // > 0 inside a sub-problem
-static long long decPhases = 0, decReplaced = 0;  // debug output
-static double gTemp0 = 1, gTempEnd = 1, gT0 = 0, gEnd = 1;  // the global temperature schedule
-struct World {
-    int N = 0, K = 0, n1 = 0;
-    vector<int> rcat, A, B, W, origId, routeOf, touchedIdx, candMark;
-    vector<long long> CX, CY, minIn;
-    vector<DT> mat;
-    vector<vector<int>> E, F, daysOf, nbr, nbrC, touchedSeq;
-    vector<uint64_t> activeMask;
-    vector<double> singleMemo, switchLB;
-    vector<GRoute> cur;
-    vector<char> isTouched;
-    size_t sizeBefore = 0;
-    int routeCap = 0;
-};
-static void swapWorld(World &w) {
-    swap(N, w.N); swap(K, w.K); swap(n1, w.n1);
-    swap(rcat, w.rcat); swap(A, w.A); swap(B, w.B); swap(W, w.W); swap(origId, w.origId);
-    swap(routeOf, w.routeOf); swap(touchedIdx, w.touchedIdx); swap(candMark, w.candMark);
-    swap(CX, w.CX); swap(CY, w.CY); swap(minIn, w.minIn); swap(mat, w.mat);
-    swap(E, w.E); swap(F, w.F); swap(daysOf, w.daysOf); swap(nbr, w.nbr); swap(nbrC, w.nbrC);
-    swap(touchedSeq, w.touchedSeq); swap(activeMask, w.activeMask); swap(singleMemo, w.singleMemo);
-    swap(switchLB, w.switchLB); swap(cur, w.cur); swap(isTouched, w.isTouched); swap(sizeBefore, w.sizeBefore);
-    swap(routeCap, w.routeCap);
-}
-static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut);
-
-// One decomposition phase until endTime. Returns true if the group was replaced (cur compacted, curCost updated).
-static bool decPhase(double endTime, double &curCost) {
-    compact();
-    const int R = (int)cur.size();
-    if (R < 2) return false;
-    vector<double> bx(R, 0), by(R, 0);
-    for (int ri = 0; ri < R; ri++) {
-        for (int c : cur[ri].seq) {
-            bx[ri] += (double)CX[c];
-            by[ri] += (double)CY[c];
-        }
-        bx[ri] /= (double)cur[ri].seq.size();
-        by[ri] /= (double)cur[ri].seq.size();
-    }
-    const int s0 = irand(R);
-    vector<int> ord(R);
-    iota(ord.begin(), ord.end(), 0);
-    auto d2 = [&](int ri) { return (bx[ri] - bx[s0]) * (bx[ri] - bx[s0]) + (by[ri] - by[s0]) * (by[ri] - by[s0]); };
-    sort(ord.begin(), ord.end(), [&](int x, int y) { return d2(x) < d2(y); });
-    vector<int> grp, ids = {0};
-    double grpCost = 0;
-    for (int ri : ord) {
-        if ((int)ids.size() - 1 >= DEC_SIZE && grp.size() >= 2) break;
-        grp.push_back(ri);
-        grpCost += cur[ri].total;
-        for (int c : cur[ri].seq) ids.push_back(c);
-    }
-    const int n = (int)ids.size() - 1;
-    sort(ids.begin() + 1, ids.end());  // keeps the matrix locality of the renumbering (idea 067)
-    vector<int> loc(N + 1, -1);
-    for (int i = 0; i <= n; i++) loc[ids[i]] = i;
-    World w;
-    w.N = n;
-    w.K = K >= N ? n : (int)grp.size() + max(0, K - liveRoutes());
-    w.n1 = n + 1;
-    auto sub = [&](const auto &v) {
-        typename std::decay<decltype(v)>::type o(n + 1);
-        for (int i = 0; i <= n; i++) o[i] = v[ids[i]];
-        return o;
-    };
-    w.rcat = sub(rcat); w.A = sub(A); w.B = sub(B); w.W = sub(W); w.CX = sub(CX); w.CY = sub(CY);
-    w.activeMask = sub(activeMask); w.daysOf = sub(daysOf); w.origId = ids;
-    w.E.resize(Q); w.F.resize(Q);
-    for (int q = 0; q < Q; q++) {
-        w.E[q] = sub(E[q]);
-        w.F[q] = sub(F[q]);
-    }
-    w.mat.resize((size_t)(n + 1) * (n + 1));
-    for (int i = 0; i <= n; i++)
-        for (int j = 0; j <= n; j++) w.mat[(size_t)i * (n + 1) + j] = mat[(size_t)ids[i] * n1 + ids[j]];
-    WORK(W_COPY, (long long)(n + 1) * (n + 1) / 4);
-    vector<vector<int>> seqs;
-    for (int ri : grp) {
-        vector<int> sq;
-        for (int c : cur[ri].seq) sq.push_back(loc[c]);
-        seqs.push_back(move(sq));
-    }
-    swapWorld(w);
-    decDepth++;
-    minIn.assign(N + 1, 0);
-    for (int c = 1; c <= N; c++) {
-        long long m = LLONG_MAX;
-        for (int j = 0; j <= N; j++)
-            if (j != c) m = min(m, (long long)TT(j, c));
-        minIn[c] = m;
-    }
-    vector<GRoute> start(seqs.size());
-    bool ok = true;
-    for (size_t i = 0; i < seqs.size() && ok; i++) {
-        start[i].seq = seqs[i];
-        ok = rebuild(start[i]);
-    }
-    vector<Route> out;
-    if (ok) ruinAndRecreate(start, endTime, out);
-    decDepth--;
-    swapWorld(w);
-    if (!ok || out.empty()) return false;
-    vector<GRoute> nr;
-    double newCost = 0;
-    for (auto &r : out) {
-        GRoute g;
-        for (int c : r.seq) g.seq.push_back(ids[c]);
-        if (!rebuild(g)) return false;
-        newCost += g.total;
-        nr.push_back(move(g));
-    }
-    if (DEC_RET == 0 && newCost >= grpCost - 1e-6) return false;
-    for (int ri : grp) cur[ri].seq.clear();
-    for (auto &g : nr) cur.push_back(move(g));
-    compact();
-    curCost = totalCost(cur);
-    return true;
-}
-
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     switchLB.assign(N + 1, 0);
     cur = start;
@@ -1783,18 +1637,12 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     }
     double t0 = elapsed();
     double temp0 = TEMP_FACTOR * curCost / N, tempEnd = temp0 * TEMP_END;
-    if (decDepth == 0) {  // idea 161: the sub-problems follow this schedule
-        gTemp0 = temp0;
-        gTempEnd = tempEnd;
-        gT0 = t0;
-        gEnd = endTime;
-    }
     vector<int> removed;
     vector<char> isRem(N + 1, 0);
     long long iter = 0;
     [[maybe_unused]] long long accepted = 0, improved = 0;  // for the debug output
     double temp = temp0;
-    bool fmDone = FM_AT <= 0 || decDepth > 0, fmTrial = false;
+    bool fmDone = FM_AT <= 0, fmTrial = false;
     double lastImpFrac = 0, lastFrac = 0;  // idea 132
     double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
     vector<GRoute> fmPre;
@@ -1811,23 +1659,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             double frac = (now - t0) / max(1e-9, endTime - t0);
             lastFrac = frac;
             temp = temp0 * pow(tempEnd / temp0, frac);
-            if (decDepth > 0) {  // idea 161: a sub-problem: the global schedule, no fleet steps, resets or traces
-                temp = gTemp0 * pow(gTempEnd / gTemp0, (now - gT0) / max(1e-9, gEnd - gT0));
-                goto subIter;
-            }
-            if (DEC_FROM < 1 && N >= DEC_MIN_N && fmDone && !fmTrial && !sqActive && frac >= DEC_FROM) {
-                decPhases++;
-                if (decPhase(min(endTime, now + DEC_SLICE), curCost)) {
-                    decReplaced++;
-                    if (curCost < bestCost - 1e-6) {
-                        improved++;
-                        bestCost = curCost;
-                        bestOut = toRoutes(cur);
-                        lastImpFrac = frac;
-                    }
-                }
-                continue;
-            }
 #ifndef EVAL
             {
                 static int nextTrace = 1;
@@ -1907,7 +1738,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 }
             }
         }
-        subIter:;
 #endif
         iter++;
         sizeBefore = cur.size();
@@ -1984,11 +1814,8 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                 for (int c : cur[ri].seq) routeOf[c] = ri;
         }
     }
-    if (decDepth > 0 && DEC_RET == 1) bestOut = toRoutes(cur);  // idea 161: continue the walk
-    if (decDepth == 0 && decPhases > 0) DBG("decomposition: %lld phases, %lld replaced\n", decPhases, decReplaced);
-    if (decDepth == 0)
-        DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
-            improved, bestCost, bestOut.size());
+    DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
+        improved, bestCost, bestOut.size());
 }
 
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)

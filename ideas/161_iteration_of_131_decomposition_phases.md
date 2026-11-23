@@ -38,7 +38,7 @@ phase runs at the `(iter & 15) == 0` check and `continue`s, so phases run back t
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** see the code commit of idea 161 (reverted in the next commit).
+- **Commit:** `160faad` (code), reverted in the next commit.
 - **Results** (judge-level fixed work, seeds 41–44, paired with the base `a1768b8`; positive = worse):
 
   | Variant | t24 | u22a |

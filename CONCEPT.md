@@ -437,6 +437,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 158 | [Retime on τ change](ideas/158_iteration_of_154_retime_on_tau_change.md) | partial (kept) | exact: days absorbed by the first stop only shift `cw`/`key`; locally −1.5–2% time, judge probe within noise; speed brainstorm: no 2× left; u22a/u20a flat from 10× to 100× compute |
 | 159 | [Urban many-window structure](ideas/159_iteration_of_144_urban_many_window_structure.md) | failed | analysis: compute flat to 100×, route caps flat, solution swap-optimal, sectors; rural car-days 60% of cost; stripping mixed routes +8M; no lever |
 | 160 | [K-cap diagnostics](ideas/160_iteration_of_156_k_cap_diagnostics.md) | failed | r21 K 23: 4 of 382k reinsertions fail (no request bank needed); K = N copies of slack-cap instances: g07 −0.17% (t −1.3), t12 −0.15% (t −0.5), t18 0.00% |
+| 161 | [Decomposition phases](ideas/161_iteration_of_131_decomposition_phases.md) | failed | from 50%, warm R&R on 300-customer route groups with own matrix: t24 +0.01 to +0.16%, u22a +0.22 to +0.41% at equal work; boundary moves matter |
 
 Status values: proposed / in progress / worked / partial / failed.
 
