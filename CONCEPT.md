@@ -435,6 +435,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 156 | [Squeeze start under a route cap](ideas/156_iteration_of_093_squeeze_start_under_route_cap.md) | partial | As a better start for a binding cap +0.45% (stage 2, stage 1 −1.9% was luck); kept as a fallback when no start fits K: turns invalid outputs (0 points) into feasible solutions |
 | 157 | [Robustness fuzz](ideas/157_iteration_of_156_robustness_fuzz.md) | diagnostic | `tools/fuzz.sh`: 60 random instances over the 5 N groups and all types, 58 valid within 10 s; 2 tight-K afternoon instances (N 836/908) probably infeasible (10× compute still ends 3–5 routes above K, unproven) |
 | 158 | [Retime on τ change](ideas/158_iteration_of_154_retime_on_tau_change.md) | partial (kept) | exact: days absorbed by the first stop only shift `cw`/`key`; locally −1.5–2% time, judge probe within noise; speed brainstorm: no 2× left; u22a/u20a flat from 10× to 100× compute |
+| 159 | [Urban many-window structure](ideas/159_iteration_of_144_urban_many_window_structure.md) | failed | analysis: compute flat to 100×, route caps flat, solution swap-optimal, sectors; rural car-days 60% of cost; stripping mixed routes +8M; no lever |
 
 Status values: proposed / in progress / worked / partial / failed.
 
