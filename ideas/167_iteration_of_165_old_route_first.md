@@ -29,10 +29,17 @@ Same decisions up to ties; 5–10% less time, more on the urban many-window type
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** the commit adding this file (`OLD_FIRST` 2).
+- **Commit:** `c25005e` (`OLD_FIRST` 2); probes `0bb8471` (old order) and `77c2e05` (new), both `FIXED_ITERS` 8000;
+  normal build restored in `172d0f8` (same source as `c25005e`).
 - **Checks:** `CHECK_REBUILD` + `CHECK_FAST`, `CHECK_PRUNE` and `_GLIBCXX_ASSERTIONS` builds (1500 iterations; t04, t12,
   t24, u22a, r19): no mismatch, all feasible.
 - **Local time** (`FIXED_ITERS` 12000, user time, 6 seeds, new / old): t24 0.975, u22a 0.818, u20a 0.823, u17a 0.960,
   g19 0.895, m21a 0.972, r16 0.960, t18 0.955, g23 0.938; geometric mean **0.920** (`OLD_FIRST` 1: 0.948).
 - **Cost at equal work** (13 instances × seeds 11–16): pooled +0.01% (se 0.13), no row beyond 2 se.
-- **Judge:** _pending_
+- **Judge probes** (time new / old): geometric mean **0.951** on tests 6–25 (faster on 20 of 20), 0.944 on tests 11–25,
+  total 0.951. Probe scores 91.96 (new), 91.77 (old).
+- **Judge, normal build:** 94.97 (one draw, max time 9.905 s; 165 drew 94.55 and 94.99). One draw cannot resolve a gain
+  of this size.
+- **Verdict:** worked (speed, confirmed on the judge; the judge gains less than the M5: 0.951 vs 0.920).
+- **Lessons:** the order of the evaluations is worth more than their cost: the search mostly puts a customer back
+  where it was, and the bound from there rules out the rest. The route-order oracle has little left (≤ 0.04 more).

@@ -117,7 +117,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start), `CAP_K` (route cap override).
 
-### The solver (`src/utvonal.cpp`, ~2525 lines, tab indented, `2830fbf`)
+### The solver (`src/utvonal.cpp`, ~2550 lines, tab indented, `172d0f8`)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -248,15 +248,15 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate = last submission: `2830fbf`** = the code of `74960f2` (idea 165 insertion scan rewrite on top of
-158 and 154), `SEARCH_END` 9.9 s. Judge, 2 draws on 2026-11-23: 94.55, 94.99. The release before, `37b2ac3`, drew
-94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.23). Local times and judge probes (time new / old):
-165 is ×0.87 on tests 6–25.
+**Release candidate = last submission: `172d0f8`** = the code of `c25005e` (idea 167 old route first on top of 165, 158
+and 154), `SEARCH_END` 9.9 s. Judge, one draw on 2026-11-23: 94.97. The release before, `2830fbf` (165), drew 94.55 and
+94.99; `37b2ac3` drew 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.22). Judge probes (time new /
+old, tests 6–25): 165 ×0.87, 167 ×0.95.
 
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165). Speed probes of fixed-work builds score ~91.7 (they stop
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 (167). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -448,6 +448,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 164 | [Tail exchange in the search](ideas/164_iteration_of_038_tail_exchange_in_search.md) | failed | 2-opt* as a search move: pooled +0.15 to +0.20% (t 1.2–1.5) at every acceptance level |
 | 165 | [Insertion scan rewrite](ideas/165_iteration_of_158_insertion_scan_rewrite.md) | worked | Scan starts at the neighbour, budgeted `fastSlot`, byte day-slot counters, partial re-simulation: judge probe time ×0.871 (tests 6–25), ×0.853 (11–25) |
 | 166 | [Component-wise acceptance](ideas/166_iteration_of_130_component_acceptance.md) | failed | Independent parts of a move accepted separately: 1–5% of late moves hide an improving part, but rescue +0.06% (se 0.16) and per-part +0.06% (se 0.13) pooled |
+| 167 | [Old route and position first](ideas/167_iteration_of_165_old_route_first.md) | worked | `reinsert` scans the customer's old route first, from its old position (78–94% of the insertions return there): local time ×0.92, judge probe ×0.951 (20 of 20 tests faster) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -526,6 +527,8 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
 - 165 (2026-11-23): the claims of 135/145/158 that no exact speed-up is left were wrong: an oracle that knows the best
   cost of a route in advance saved 30% of the slot evaluations, and starting the scan at the neighbour recovers most
   of it. Earlier speed-ups had optimised the cost of an evaluation, not the number of them.
+- 167 (2026-11-23): the order of the routes matters too: a removed customer returns to its old route in 78–94% of the
+  insertions, so that route goes first. Accepting independent parts of a move separately (166) changes nothing.
 
 ### Evaluation and process
 
