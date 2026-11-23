@@ -46,7 +46,7 @@ _Filled in after implementation. This is the only section that may be edited lat
 
   All variants share one reference run per instance and seed, so part of the positive shift may be common to all.
 - **Also measured:** profile of `99fe782` after 167/174 (macOS `sample`, 4 s, self time): `bestInsertImpl` (with `fastSlot`
-  inlined) about 1929 of ~3000 samples on t24 and 2186 of ~3000 on u22a, `simulateDay` + `simulateDayPart` the rest. No new
+  inlined) about 64% on t24 and 72% on u22a, `simulateDay` + `simulateDayPart` about 20% and 15%, the rest spread out. No new
   SIMD scan was written: by 145 the expensive work sits at the competitive positions.
 - **Verdict:** failed (stage 1, no stage 2 needed).
 - **Lessons:** freezing the two tariff parts together does not help; the threshold is on a plateau in this direction too.
