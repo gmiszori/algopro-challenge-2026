@@ -96,7 +96,10 @@ class Session:
     def post(self, url, data, headers=None):
         req = urllib.request.Request(url, data=data, headers=headers or {})
         with self.opener.open(req, timeout=60) as r:
-            return r.geturl(), r.read().decode("utf-8", "replace")
+            try:
+                return r.geturl(), r.read().decode("utf-8", "replace")
+            except http.client.IncompleteRead as e:  # cut body: never resend a POST (it could submit twice)
+                return r.geturl(), e.partial.decode("utf-8", "replace")
 
     def xsrf(self):
         for c in self.jar:
@@ -204,6 +207,8 @@ def submit(s):
     action = urllib.parse.urljoin(url, form["action"])
     url, page = s.post(action, body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
     new = [i for i in submission_ids(page) if i not in before]
+    if not new:  # the answer may have been cut short: look at the list itself
+        new = [i for i in submission_ids(submissions_page(s)[1]) if i not in before]
     if not new:
         msg = re.findall(r'class="alert[^"]*"[^>]*>(.*?)</div>', page, re.S)
         die("submission not accepted: " + (" ".join(re.sub(r"<[^>]+>|\s+", " ", m) for m in msg) or "unknown"))
