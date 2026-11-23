@@ -43,7 +43,7 @@ static void initFixedWork() {
     if (getenv("WORK_T0")) fwT0 = atof(getenv("WORK_T0"));
 }
 #endif
-static const double SEARCH_END = 10.0;  // the search stops here; the judge limit is 10 s (user's decision, 2026-11-21)
+static const double SEARCH_END = 9.5;  // the judge limit is 10 s; 9.5 after judge timeouts at 10.0 (user, 2026-11-23)
 
 #ifdef EVAL
 #define DBG(...) ((void)0)
@@ -1610,100 +1610,6 @@ static vector<GRoute> sqFallback;  // idea 156: the best start with at most K ro
 #define STALL_GAP 0.01  // idea 132: ... if the current solution is more than this above the best
 #endif
 static vector<double> switchLB;  // idea 130: bound of the tariff-switch saving of an urban customer's insertion
-// Idea 162, cluster block move: with probability BLOCK_P an iteration removes a tight cluster (the seed and its
-// nearest neighbours within BLOCK_F times the seed's nearest-neighbour distance, at most BLOCK_MAX) and
-// reinserts it as a unit: the whole cluster is inserted into a copy of each candidate route (the routes of the
-// cluster's neighbours, at most BLOCK_CAND, not the single route the whole cluster came from) and into a new
-// route, and the cheapest result is kept. One-at-a-time reinsertion cannot move a village to another route,
-// because the first customer moved pays the full detour.
-#ifndef BLOCK_P
-#define BLOCK_P 0.05
-#endif
-#ifndef BLOCK_MAX
-#define BLOCK_MAX 15
-#endif
-#ifndef BLOCK_F
-#define BLOCK_F 3.0
-#endif
-#ifndef BLOCK_CAND
-#define BLOCK_CAND 10
-#endif
-static long long blockTried, blockAcc, blockImp;
-static int blockOrigin;  // the route the whole cluster came from, or -1 if it came from several routes
-
-static void blockRuin(vector<int> &removed, vector<char> &isRem) {
-    int s = seedCustomer();
-    isRem[s] = 1;
-    removed.push_back(s);
-    blockOrigin = routeOf[s];
-    if (nbr[s].empty()) return;
-    int n0 = nbr[s][0];
-    double lim = BLOCK_F * max(1.0, (double)D(s, n0) + D(n0, s));
-    for (int j : nbr[s]) {
-        if ((int)removed.size() >= BLOCK_MAX || (double)D(s, j) + D(j, s) > lim) break;
-        if (isRem[j]) continue;
-        isRem[j] = 1;
-        removed.push_back(j);
-        if (routeOf[j] != blockOrigin) blockOrigin = -1;
-    }
-}
-
-// Inserts all of cl (in this order) into g; false if one of them fits nowhere.
-static bool blockFill(GRoute &g, const vector<int> &cl, size_t from) {
-    for (size_t x = from; x < cl.size(); x++) {
-        int p;
-        if (bestInsertInRoute(g, cl[x], INF, p) >= INF) return false;
-        insertCustomer(g, cl[x], p, insSlot);
-    }
-    return true;
-}
-
-static bool blockRecreate(const vector<int> &cl) {
-    static vector<int> mark, cand;
-    if (mark.size() < cur.size()) mark.assign(cur.size() + N + 1, 0);
-    cand.clear();
-    for (int c : cl) {
-        for (int j : nbr[c]) {
-            int ri = routeOf[j];
-            if (ri < 0 || ri == blockOrigin || mark[ri] || cur[ri].seq.empty()) continue;
-            mark[ri] = 1;
-            cand.push_back(ri);
-            if ((int)cand.size() >= BLOCK_CAND) break;
-        }
-        if ((int)cand.size() >= BLOCK_CAND) break;
-    }
-    for (int ri : cand) mark[ri] = 0;
-    double bestDelta = INF;
-    int bestR = -1;
-    GRoute best, g;
-    for (int ri : cand) {
-        WORK(W_COPY, cur[ri].dseq.size());
-        g = cur[ri];
-        if (!blockFill(g, cl, 0)) continue;
-        double delta = g.total - cur[ri].total;
-        if (delta < bestDelta) {
-            bestDelta = delta;
-            bestR = ri;
-            swap(best, g);
-        }
-    }
-    if (liveRoutes() < routeCap) {
-        GRoute nr;
-        nr.seq = {cl[0]};
-        if (rebuild(nr) && blockFill(nr, cl, 1) && nr.total < bestDelta) {
-            openRoute(cl[0], nr);
-            int slot = routeOf[cl[0]];
-            for (int c : cl) routeOf[c] = slot;
-            return true;
-        }
-    }
-    if (bestR < 0) return false;
-    touch(bestR);
-    cur[bestR] = move(best);
-    for (int c : cl) routeOf[c] = bestR;
-    return true;
-}
-
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
     switchLB.assign(N + 1, 0);
     cur = start;
@@ -1838,9 +1744,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
         isTouched.assign(sizeBefore, 0);
         touchedIdx.clear();
         removed.clear();
-        const bool block = BLOCK_P > 0 && urand() < BLOCK_P;
-        if (block) blockRuin(removed, isRem);
-        else ruin(removed, isRem);
+        ruin(removed, isRem);
         // remove them from their routes
         for (int c : removed) touch(routeOf[c]);
         for (int ri : touchedIdx) removeMarked(cur[ri], isRem);
@@ -1849,10 +1753,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
             isRem[c] = 0;
         }
         // recreate
-        if (block) {
-            stable_sort(removed.begin() + 1, removed.end(),
-                        [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
-        } else if (urand() < 0.5) {  // random order, or the customers with the most active days first
+        if (urand() < 0.5) {  // random order, or the customers with the most active days first
             shuffle(removed.begin(), removed.end(), rng);
         } else {
             sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
@@ -1869,8 +1770,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                          : ACC == 2 ? bestCost + ACC_C * temp
                                     : curCost - temp * log(max(1e-300, urand()));
         double lbRest = 0;
-        if (block) ok = blockRecreate(removed);
-        else {
+        {
             static vector<char> ruralDay;
             ruralDay.assign(Q, 0);
             for (auto &rt : cur)
@@ -1887,20 +1787,17 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
                     lbRest -= switchLB[c];
                 }
         }
-        if (!block)
-            for (int c : removed) {
-                if (!(ok = reinsert(c))) break;
-                if (rcat[c] == 1) lbRest += switchLB[c];
-                if (totalCost(cur) + lbRest >= thr) {
-                    ok = false;
-                    break;
-                }
+        for (int c : removed) {
+            if (!(ok = reinsert(c))) break;
+            if (rcat[c] == 1) lbRest += switchLB[c];
+            if (totalCost(cur) + lbRest >= thr) {
+                ok = false;
+                break;
             }
+        }
         double newCost = ok ? totalCost(cur) : INF;
-        if (block) blockTried++;
         if (ok && newCost < thr) {
             accepted++;
-            if (block) blockAcc += newCost < curCost - 1e-6 ? 1 : 0, blockImp += newCost < bestCost - 1e-6;
             curCost = newCost;
             compact();
             if (curCost < bestCost - 1e-6 && !sqActive) {
@@ -1919,7 +1816,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
     }
     DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
         improved, bestCost, bestOut.size());
-    DBG("block: %lld tried, %lld lowered the cost, %lld new best\n", blockTried, blockAcc, blockImp);
 }
 
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)
