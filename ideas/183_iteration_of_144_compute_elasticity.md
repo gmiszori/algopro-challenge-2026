@@ -26,3 +26,18 @@ clock), gen2 + gen7 (14 instances), fresh seeds 401–406, paired by instance an
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`4a079ad`).
+- **Result** (14 instances × 6 seeds = 84 runs per level, paired against 1×, cost change):
+
+  | Work | Pooled | se | t |
+  |---|---:|---:|---:|
+  | 0.77× | +0.126% | 0.098 | +1.29 |
+  | 2× | −0.395% | 0.093 | −4.26 |
+  | 4× | −0.651% | 0.088 | −7.43 |
+
+  Per instance at 2×: −0.86% (r25) to +0.19% (r14); flat: u20a +0.02%, r20 −0.13%. Seed sd at 1×: 0.2–1.3%; the best of 6 seeds is 0.2–1.2% below the mean.
+- **Verdict against the rule:** in between (2× gives −0.395%; −0.4% was needed for "the old curve holds", −0.25% for "dropped"): no conclusion by the rule.
+  It is just short of the old curve (144: −0.47% and −0.43% on the suite and gen7), so compute still pays, a little less than before.
+- **Reading of 179:** 0.77× work costs +0.126% (se 0.098), i.e. the gain of 179 is about 0.13% cost, or roughly +0.15 points by the scale of 144 (2× = −0.5% ≈ +0.6
+  points). The judge A/B (−0.01, se 0.10) and the local 10 s test (+0.04%, se 0.14) are below that by 1 to 1.5 se each: compatible with noise and with a smaller real gain; not separable.

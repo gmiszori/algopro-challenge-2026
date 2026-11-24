@@ -499,6 +499,9 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 179 | [Bound of the whole insertion call](ideas/179_iteration_of_145_call_level_bound.md) | worked (exact) | Day minima of the insertion bound exclude a whole call before the scan: 114 of 114 runs byte-identical; local time ×0.844, judge ×0.774 (tests 6–25); judge A/B against 177 (8 pairs) −0.01 (se 0.10), local 10 s cost +0.04% (se 0.14) |
 | 180 | [Tight K diagnostic](ideas/180_iteration_of_157_tight_k_tightness.md) | diagnosis | Of 123 K-limited fuzz instances 4 are invalid, all with worst-day routes / K ≥ 0.80 (heuristic); below 0.8 none of 118. Official t12 0.36, t18 0.32: no change |
 | 181 | [Parameter re-check after 179](ideas/181_iteration_of_179_parameter_recheck.md) | failed | `CAND_ROUTES`, `EXTRA_R`, `RUIN_MAX`, `TEMP_FACTOR` (7 distinct variants, 56 runs each, rates × 1.29): best `RUIN_MAX` 85 −0.107% (t −0.93), none passed t ≤ −1.5; `CAND_ROUTES` never binds; low power (se 0.115%) |
+| 182 | [NBR and RUIN_MAX after 179](ideas/182_iteration_of_181_nbr_and_ruin_max.md) | failed | 140 runs each: `NBR` 30 −0.058%, 50 +0.095%, 60 +0.122%, `RUIN_MAX` 85 −0.089% (t −1.15, r21 worse): plateau |
+| 183 | [Compute elasticity](ideas/183_iteration_of_144_compute_elasticity.md) | diagnostic | 0.77× +0.126% (se 0.098), 2× −0.395% (se 0.093), 4× −0.651%: compute still pays, a little less than in 144 (2× −0.47%); by the rule no conclusion about the speed ideas |
+| 184 | [Single-day ruin](ideas/184_iteration_of_018_single_day_ruin.md) | not run | Design error: gen2/gen7 contain no one-day customer; continued as 185 |
 
 Status values: proposed / in progress / worked / partial / failed.
 

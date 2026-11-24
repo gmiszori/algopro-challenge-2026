@@ -30,3 +30,17 @@ fresh seeds with the guards t18 and t24 before it is adopted. The seeds of 181 a
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (build copies of `4a079ad`).
+- **Result** (14 instances × 10 fresh seeds = 140 runs per variant, all feasible, paired against base):
+
+  | Variant | Pooled | se | t | Instances worse with t ≥ 2 |
+  |---|---:|---:|---:|---|
+  | `nb30` | −0.058% | 0.073 | −0.80 | none |
+  | `nb50` | +0.095% | 0.075 | +1.26 | none |
+  | `nb60` | +0.122% | 0.086 | +1.43 | r14, r21, u17b |
+  | `rm85` | −0.089% | 0.077 | −1.15 | r21 (+0.62%) |
+
+- **Verdict:** failed: no variant reached t ≤ −2; nothing adopted.
+- **Lessons:** `rm85` is below zero in 181 (−0.107%) and 182 (−0.089%), but it hurts r21 and stays small; `NBR` 65 had already been measured in
+  172 (+0.01%), so the upper side was partly a repeat. `NBR` 30–60 and `RUIN_MAX` 45–85 are a plateau.
