@@ -29,3 +29,13 @@ g23_rural_rare 0.0400 5.37507e+08
 t04_bekescsaba 0.0000 5.92533e+08
 t06_budapest 0.0000 4.86073e+08
 t12_budapest 0.0000 5.63776e+08
+# idea 185: gen8/ (rare visits): judge-level rates of t12 / t18 / g23 times 1.29, not calibrated per instance
+q12a 0.0000 5.63776e+08
+q12b 0.0000 5.63776e+08
+q12c 0.0000 5.63776e+08
+q18a 0.0100 5.21361e+08
+q18b 0.0100 5.21361e+08
+q18c 0.0100 5.21361e+08
+q23a 0.0400 5.37507e+08
+q23b 0.0400 5.37507e+08
+q23c 0.0400 5.37507e+08

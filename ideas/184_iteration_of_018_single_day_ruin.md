@@ -31,3 +31,9 @@ Pre-test, rules fixed in advance:
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none. Not run: the smoke test showed that r14 has no one-day customer, and a count gave 0 one-day customers on every gen2 and gen7 instance
+  (and on the y / z / w sets); t12 361 of 467, t18 610 of 911, t04 22 of 25, t06 and t24 0. With such instances the new ruin never fires.
+- **Verdict:** not testable on these instances (design error); continued as 185 on rare-visit instances.
+- **Lessons:** gen2/, gen7/ and the y / z / w sets contain no rare-visit instance (the older gen/ set has g23 and the screens had t18). Check that the operator can fire on the test
+  set before running it.
