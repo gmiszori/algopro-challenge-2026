@@ -128,7 +128,7 @@ Pipeline of `solve()`:
    2-opt, angle sweeps) cut by the exact DP split `splitTour` (until `SPLIT_END` 0.5 s, routes ≤ 250 customers,
    021/022) and capped insertion; the cheapest start wins. If no start fits K routes: an uncapped start squeezed
    to K during the search (156). Last resort: singletons.
-3. **Ruin and recreate** (`ruinAndRecreate`, until `SEARCH_END` 9.9 s):
+3. **Ruin and recreate** (`ruinAndRecreate`, until `SEARCH_END` 9.9 s; **N ≤ `RESTART_N` 700: three runs of a third each from the same start, the best is written**, 193; larger N one run):
    - ruin: 1..min(N, `RUIN_MAX` 55) customers (133): related 20% (seed + its `NBR` 40 nearest by d[i][j] +
      d[j][i], each taken with p 0.7), strings 55% (up to 3 routes), whole route 25% (routes ≤ 40 customers)
      (072); the seed or route is chosen by route cost with p `RUIN_CW` 0.8 (058);
@@ -514,6 +514,8 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 189 | [Remaining knobs, random strings](ideas/189_iteration_of_182_remaining_knobs_and_random_strings.md) | failed | 15 variants (`RUIN_CW`, `FM_AT`, ruin mix, `REL_P`, `STR_ROUTES`, random string routes): plateau; best `STR_ROUTES` 2 −0.146% in stage 1, −0.068% (t −1.19) on 230 fresh runs: below the bar |
 | 190 | [Strings from two routes](ideas/190_iteration_of_189_two_string_routes.md) | failed | `STR_ROUTES` 2 on 920 fresh pairs: −0.036% (se 0.028, t −1.29); below the bar, dropped for good |
 | 191 | [Knobs on the uncovered types](ideas/191_iteration_of_189_knobs_on_uncovered_types.md) | failed | New suite gen9/ (types 13, 15, 24, 11; 12 instances): 11 knob variants, 72 runs each, −0.02 to +0.23%: plateau there too |
+| 192 | [Restarts by type](ideas/192_iteration_of_127_restarts_by_type.md) | partial | Best of R short runs: small N types gain (R 3: 12 −0.50%, 11 −0.30%, 13 −0.24%), the 24-like and urban ones lose; no rule by iteration count, so 193 |
+| 193 | [Three runs for N ≤ 700](ideas/193_iteration_of_192_three_runs_small_n.md) | worked | `RESTARTS` 3 if N ≤ 700: new instances of types 11–15 −0.211% (t −4.4, 320 pairs; instance level t −3.1), all five types ≤ 0, small ones −0.04%; `0e990ee` |
 
 Status values: proposed / in progress / worked / partial / failed.
 

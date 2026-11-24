@@ -27,3 +27,10 @@ The fleet minimisation budgets are scaled with the segment length. Nothing is ch
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (emulation with the work clock running R times faster; seeds 901+ / 1201+).
+- **First look** (35 instances, 12 full runs against halves and thirds): best of 3 thirds gen8 −0.226 (se 0.080), gen9 s11 −0.13, s13 −0.35, s15 −0.13, s24 −0.41, gen2 +0.295, gen7 +0.199, all −0.044 (se 0.049).
+- **Second look** (23 instances, 24 to 60 runs per R on fresh seeds, expected best of R): R 3: types 12 −0.499, 11 −0.300, 13 −0.238, 23 −0.134, 18 −0.086, 15 −0.050, r14 +0.036, 24 **+0.296**; R 6 is worse on 24 (+0.741).
+- **Verdict:** partial: no rule by iteration count (q23b loses with 102k iterations, the 24-like types lose), but small N gains: 193.
+- **Corrections of the plan:** 037 also measured t12 and t18 (no visible effect), so restarts were not tested on compute-bound types only; the s24 value of the first look was noise.
+- **Lessons:** the second look on fresh seeds reversed the largest group effect of the first (s24).
