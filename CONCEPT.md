@@ -270,6 +270,11 @@ old, tests 6–25): 165 ×0.87, 167 ×0.95.
 94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)** → 94.84 (179, 15 draws; A/B against 177, 8 pairs: −0.01, se 0.10). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
+**Target costs lowered on 2026-11-24 22:00 (organisers' announcement).** Some tests (where several teams had the maximum) get a lower G (line 4 of the input); the formula
+is unchanged. Submissions sent before 22:00 do not count for the results and keep their old scores, so **a resubmission after 22:00 is required** and all scores above and
+below (and every A/B in points) belong to the old targets: never compare across the change. Our code reads G only for the debug output, so no decision depends on it. Tests at the cap in `49fcf55`:
+13, 14, 15, 17, 24 (G/X 1.007, 1.024, 1.023, 1.005, 1.004), almost 18 (0.997). `task/t*.in` carry the old G.
+
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
 `247f100`, `75bc418`; 94.66 mean, 5.34 points lost):
 
