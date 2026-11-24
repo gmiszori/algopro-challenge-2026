@@ -25,3 +25,8 @@ confirmation on gen11 (16 instances not used for this idea) with seeds 2101–21
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototype `build/x189/cap.cpp`, `-DCAPV=0…3`; `CAPV` 0 identical to 193; plan `7d2c670`).
+- **Development set** (33 instances, seeds 2001–2006, 198 pairs): c1 (run 2 capped) **+0.188%** (t +3.7), c3 (run 3 capped only after a better capped run) +0.277% (t +5.1), c2 (runs 2 and 3 capped) +0.515% (t +8.8). Not one type gains.
+- **Verdict:** failed, no confirmation run.
+- **Lessons:** the fleet size is a symptom of the grouping (078, 096 again): a run of a third of the time forced to one route less rarely reaches the level of a free run.
