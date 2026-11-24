@@ -52,7 +52,11 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Judge A/B against `59c6ccb`** (fresh interleaved draws; planned 7 pairs, cut to 5 by the user after about 4 pairs were visible; higher mean stays):
   `4a079ad` 94.99, 95.28, 94.79, 94.94, 94.78 (mean 94.956), `59c6ccb` 94.44, 95.10, 95.15, 94.91, 94.85 (mean 94.890): difference
   +0.07 (se 0.16). Over all draws up to the end of the A/B: `4a079ad` 94.82 (11 draws), `59c6ccb` 94.92 (10 draws). No significant difference either way.
-  `4a079ad` stays by the rule; last submission of it 95.04.
+  `4a079ad` stayed by the rule; one more submission of it 95.04.
+- **A/B extended by 3 pairs** (user's order after the 5-pair result was known; rule fixed before the new draws: higher mean of all 8 pairs):
+  `4a079ad` 94.81, 94.89, 94.91, `59c6ccb` 95.00, 95.12, 94.89. All 8 pairs: 94.924 (sd 0.16) against 94.933 (sd 0.23), difference
+  −0.009 (se 0.099, permutation p 0.94): by the rule `59c6ccb` is ahead, by a margin without meaning. All draws: 94.84 (15) and 94.94 (13).
+  The expected +0.18 is about 1.9 se from the measured difference.
 - **Decision identity in the judge build** (`EVAL`, `FIXED_ITERS` 8000): `59c6ccb` and `4a079ad` equal on 10 of 10 instances.
 - **Verdict:** worked as an exact speed-up (judge ×0.77 at fixed work); the gain in points is not measured yet.
 - **Lessons:** 145 counted single positions; excluding whole calls by independent day minima is the larger saving. An early stop must

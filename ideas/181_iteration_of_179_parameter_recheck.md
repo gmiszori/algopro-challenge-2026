@@ -38,3 +38,29 @@ instances plus t18 and t24 as guards; adopt only if pooled t ≤ −2 and no ins
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (flags on `4a079ad`, the code of `a129eb2`).
+- **Stage 1** (14 instances × 4 seeds = 56 runs per variant, all feasible; change against base, paired):
+
+  | Variant | Pooled | se | t | Iterations |
+  |---|---:|---:|---:|---:|
+  | `rm85` | −0.107% | 0.116 | −0.93 | ×0.76 |
+  | `tf24` | −0.075% | 0.118 | −0.63 | ×1.00 |
+  | `ex2` | +0.009% | 0.121 | +0.07 | ×0.98 |
+  | `rm70` | +0.016% | 0.114 | +0.14 | |
+  | `tf14` | +0.030% | 0.103 | +0.29 | |
+  | `ex3` | +0.082% | 0.114 | +0.72 | ×0.96 |
+  | `rm45` | +0.115% | 0.131 | +0.88 | |
+  | `cr14`, `cr28`, `cr40` | 0 | – | – | identical to base in 56 of 56 runs |
+  | `cr28ex2` | = `ex2` | | | identical to `ex2` in 56 of 56 runs |
+
+  So 12 builds were only 7 distinct variants plus the base. No variant reached t ≤ −1.5: no stage 2.
+- **Verdict:** failed: nothing adopted, the parameters stay.
+- **Limits of this test:**
+  - Low power: se about 0.115%, so a true gain of 0.1% passes the t ≤ −1.5 rule only about a quarter of the time. The result excludes
+    large gains (0.3% and more), not the expected 0.05–0.15%. `rm85` is the best of 7 and is not confirmed.
+  - The work clock charges a bound slot as `W_POS` and every call `W_CALL`, i.e. the price before 179. This works against `ex2` / `ex3`, the variants of
+    the structural argument; their iteration loss (2% and 4%) bounds the bias at about 0.03%, less than the se.
+  - The factor 1.29 is one value for all instances (judge range 0.65–0.96 of the old time per test).
+- **Lessons:** `CAND_ROUTES` never binds on these instances: the 40 neighbours never gave more than 14 candidate routes; the number of candidate routes is set by
+  `NBR` and `EXTRA_R`.
