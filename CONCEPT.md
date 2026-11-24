@@ -252,7 +252,7 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Last submission: `0e990ee`** (idea 193, the tenth of the series of 2026-11-24 22:05–22:27, re-evaluated 91.34; see the new-target mean).
+**Last submission: `0e990ee`** (idea 193, 2026-11-24 23:58, 91.51; `results/judge/0e990ee.txt`; see the new-target mean).
 Before it: `49fcf55` (source identical to `4a079ad` = idea 179, exact, judge time ×0.77 at fixed work; resubmitted on 2026-11-24 after the probes of 187, draw 95.25). Judge A/B against `59c6ccb` (177), 2026-11-24: 5 interleaved
 pairs 94.956 against 94.890, extended by 3 pairs on the user's order; all 8 pairs 94.924 against 94.933, difference −0.009 (se 0.099): no
 difference. By the mean rule of the 8 pairs `59c6ccb` is ahead by 0.009; the user decided to keep `4a079ad` (same decisions, faster). All draws:
