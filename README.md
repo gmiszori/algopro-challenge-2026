@@ -21,7 +21,8 @@ direct the work. The code was written with AI under my direction.
   accepting until the judge's 10 s limit.
 - **Exact cost, every day.** Routes are fixed across days but only run when
   one of their customers has demand, so every move is priced on every day,
-  with the optimal departure time.
+  with the optimal departure time. Exact lower bounds skip most of the
+  insertions without changing a decision.
 - **Logged evaluation.** One script builds the solver with the judge's flags,
   runs all local tests, checks each output and appends the cost and score to
   `results/log.csv`.
@@ -66,13 +67,13 @@ task/*.in ─► build/utvonal ─► out/*.out ─► build/checker ─► resu
 ```
 
 [`CONCEPT.md`](CONCEPT.md) has the problem summary, the judge limits, the
-current best scores and the lessons from every idea. The Hungarian PDF in
+current best scores, the next ideas and the lessons from every idea. The Hungarian PDF in
 `task/` is the authoritative statement.
 
 | Directory | What |
 |-----------|------|
 | `src/` | `utvonal.cpp`, the single-file submission (reads stdin, writes stdout). |
-| `tools/` | Checker, `run_all.sh`, `compare.sh`, fixed-work runs, the instance generator, analysis scripts and the submit script. |
+| `tools/` | Checker, `run_all.sh`, `compare.sh`, fixed-work runs, the instance generator, the robustness fuzz, analysis scripts and the submit script. |
 | `ideas/` | One file per idea, written from [`ideas/TEMPLATE.md`](ideas/TEMPLATE.md). |
 | `results/` | `log.csv` with one line per evaluated run, and judge results. |
 | `task/` | The original statement, the local tests and the official visualiser. |

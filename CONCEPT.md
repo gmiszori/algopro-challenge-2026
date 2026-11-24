@@ -58,7 +58,7 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 
 ## 2. Judge / limits
 
-- Single source file, ≤ 100 KB (94 KB now), standard library only. Language: **C++20**.
+- Single source file, ≤ 100 KB (97.8 KB now: little room left, trim comments before adding code), standard library only. Language: **C++20**.
 - Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
 - **Time limit 10 s per test, memory 1 GiB.** The search stops at **9.9 s** (`SEARCH_END`, user's decision
   2026-11-23, `37b2ac3`; judge times 9.901–9.905 s, a margin of ~95 ms). History: 10.0 s from 2026-11-21
@@ -70,6 +70,7 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 - Unlimited submissions, ≥ 2 minutes apart. Leaderboard = 25 preliminary tests (best submission). Qualification
   = **last submission** re-run on a different but similar hidden test set (5 groups × 20 points, N ranges
   25–50, 100–200, 400–600, 800–1000, 1200–1500). → Do not overfit to the 5 local tests.
+- **The leaderboard is the best of many draws; a single run is ±0.3.** The final is one run of the last submission: judge by means.
 
 ## 3. Local data and observations
 
@@ -117,7 +118,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start), `ROUTE_CAP` (route cap override). The parameters are in one block at the top.
 
-### The solver (`src/utvonal.cpp`, ~2600 lines, tab indented, `80942e2`)
+### The solver (`src/utvonal.cpp`, ~2600 lines, tab indented, `80942e2`; last submission code `4a079ad`)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -151,7 +152,9 @@ Route evaluation (the hot part, ~80% of the run in the insertion search):
 - **Insertion** (`bestInsertImpl`, `fastSlot`, `laterSlotCost`): per slot and active day the cost change at the
   current τ in O(1), an O(1) infeasibility test, lower-bound pruning against the best delta so far (005, 010),
   incremental lateness when τ must move (014), closed-form delay propagation (098), slot-index arrays and lazy
-  caches (099), monotone lateness break (126), move-to-front day order (129); singleton costs cached (042).
+  caches (099), monotone lateness break (126), move-to-front day order (129); singleton costs cached (042). **Before
+  the scan, `callExcluded` (179)** sums per active day the cheapest slot without the delay propagation; if the sum reaches the bound,
+  the whole call returns. Excludes 42–63% of the calls (6 instances, 6000 iterations).
 - **Removal** (`removeMarked`): only the removed customers' days are re-simulated (046); `touch()` keeps a
   sequence-only backup of every changed route for the rollback of a rejected move (059).
 - Cost of a day = S_k + P_k · max(0, D − Dfree_k) + Σ w · lateness; k = urban if any urban customer runs that
@@ -224,7 +227,7 @@ estimated before it starts.
 
 ### Submissions
 
-`tools/submit.py` submits `src/utvonal.cpp` (credentials from `ALGOPRO_USER` / `ALGOPRO_PASSWORD` or the
+`tools/submit.py` (minimum gap `MIN_GAP` 121 s, user 2026-11-24) submits `src/utvonal.cpp` (credentials from `ALGOPRO_USER` / `ALGOPRO_PASSWORD` or the
 git-ignored `.env`, never in the repo), waits, prints the per-test result and appends it to
 `results/submissions.csv` and `results/judge/<commit>.txt`. It refuses unless src/ and tools/ are committed and
 pushed and `results/log.csv` has a fully feasible run of the same code.
@@ -235,6 +238,7 @@ pushed and `results/log.csv` has a fully feasible run of the same code.
 - Our policy (user's decisions): submitting without asking is allowed, also speed probes of fixed-work builds
   that reveal nothing about the tests' content. **Never** choose parameters or variants by judge results, never
   resubmit the same code to fish for a draw, no per-test logic. After a probe, resubmit the validated version.
+- Judge A/B (two versions, totals only, interleaved pairs, ≤ 30 minutes, rule fixed before the first draw) only on the user's order.
 - One judge draw varies by ±1 point in total and ±3–6% on single big tests: decide by local seed means.
 - **The user makes the final submission** before 2026-11-29 24:00: the most robust validated version (among
   similar means prefer the better worst seed; the solver stays time-based).
@@ -248,9 +252,11 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Last submission: `4a079ad`** = idea 179 (exact, judge ×0.77 time at fixed work) on top of 178: one draw 94.31, max time 9.905 s;
-fuzz 39 of 40 (f1808 also fails with the old code). Identical decisions per iteration, so the low draw is taken as noise but the gain
-in points is not measured (local 10 s runs: +0.04%, se 0.14). The release before, `59c6ccb` = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
+**Release candidate: `4a079ad` (idea 179, exact, judge time ×0.77 at fixed work) or `59c6ccb` (177): a judge A/B (7 interleaved pairs,
+2026-11-24, higher mean of the fresh draws stays, decided by the user) is running; its result will be added here.** Judge, `4a079ad`: first draw 94.31, then five draws 94.77, 94.57, 94.65, 94.81, 95.09 (mean 94.78,
+all six 94.70, se 0.10); `59c6ccb` before it 94.94 (five draws), the last four real versions together 94.82 (18 draws). Neither a loss nor
+the expected gain of 179 is visible within the noise. Local 10 s runs (8 instances × 6 seeds): +0.04%, se 0.14. Max judge time 9.905 s, all valid.
+Fuzz 39 of 40 (f1808 also fails with the old code, see 180). The release before, `59c6ccb` = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
 2026-11-24: 94.91, 94.80, 95.07, 94.69, 95.23 (mean 94.94, se 0.10), max time 9.906 s. The release before, `99fe782` = idea 174 (old route always a
 candidate) on top of 167, `SEARCH_END` 9.9 s: judge A/B on 2026-11-23, 5 pairs: 94.75 against 94.71 (se of the difference 0.25: no
 visible difference); after the decision 95.04. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
@@ -278,10 +284,34 @@ early): ignore them.
 | 1–10 | small / medium | 0.12–0.29 each, 2.0 in total | identical every draw | converged; t04 ~1% above G at its likely optimum; test 7 (K-limited) 13.85M |
 | 13–15, 18, 24 | | 0–0.07 | ≈ 1.00 | at or above G; spread costs a little on 18/24 |
 
-**Other teams** (2026-11-22, last 10 submissions each): marci 94.95 (max 95.42), quant 94.42, ortru 94.13, us
-94.68. The leaderboard shows each team's best of 20–433 draws, so it overstates every gap. Against marci's
-typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0.03, 24 +0.03) and ahead on 17
-(−0.16); quant is ahead on 20 (+0.13) and 22 (+0.05). Tests 1–6 and 8–10 are identical for the whole field.
+**Other teams** (public submission lists, totals only, 2026-11-24 10:30; last submissions' mean): marci 95.01 (9, max 95.56; then three
+draws at 37.9), quant 95.00 (12, max 95.53), brand 95.09 (20, max 95.46), ortru 94.45 (20, max 95.25), us 94.94 (five draws of
+`59c6ccb`, max 95.23 then). The leaderboard shows the best of 40–650 draws, so it overstates every gap; the
+four leading teams are within about 0.15 of each other. Older per-test comparison (2026-11-22): against marci's typical draw we were
+behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0.03, 24 +0.03) and ahead on 17 (−0.16); quant was ahead on 20 (+0.13) and
+22 (+0.05). Tests 1–6 and 8–10 are identical for the whole field.
+
+### Next ideas (noted on 2026-11-24, none started; wait for the user)
+
+1. **Re-measure the main search parameters after 179** (asked by the user, "later"): `RUIN_MAX`, `NBR`, `RUIN_CW`, `CAND_ROUTES`,
+   `TEMP_FACTOR`, `FM_AT`, the mix of the ruins. The iteration count rose ×1.16–1.32 locally, and 133 gained −0.44% after several
+   speed-ups. Expected +0.05–0.15 points, about 35%; 1–2 h of machine time, local evidence only, fresh seeds in stage 2; the fixed-work
+   calibration predates 179 (recalibrate or use timed runs).
+2. **A second exact speed-up of the insertion scan.** Measured on `4a079ad` (6 instances, share of the search time): bound 9–16%,
+   scans that find a better place 40–52%, scans that find nothing 10–29%, the rest insertion, removal and acceptance. Levers: a cheaper
+   bound (fewer days and slots per call, memory of the day that excluded the last call), a sharper one (more of the delay) for the losing
+   scans. Expected +0.05–0.1, about 50%; perfect exclusion of the losing scans would be the ceiling.
+3. **Lazy day calculation** (days whose data do not change are not simulated again; includes skipping `compact` where nothing moved):
+   exact, +0.02–0.05, about 60%, 1–1.5 h.
+4. **Use the 10-s budget at the start better** (construction ends at 0.15 s, start 0 is usually best; later starts 0.09 s): +0.01, small.
+5. **A different method for the urban many-window type** (20, 22; method gap: 10× compute −1.6%, 100× −2.1%): the largest gap
+   (about 0.5 points each) but 159 and many attempts failed; 5–10%. Open question to the user: how would you replace a bad car
+   assignment by hand when small swaps no longer help (which customers on one car, which car to drop, where do the rare customers go)?
+6. **Tight K** (180): not worth work now (failures start at a tightness of 0.8, the visible official K-limited tests are at 0.3–0.4).
+
+Rejected while thinking, not tested: merging identical days (none), early abandonment by estimate (at most +0.05, 020/171 lessons),
+start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeated 4 times: `EVAL` builds ignore `SEED`), SIMD of the propagation
+(2–5 steps per call).
 
 ## 7. Ideas index
 
@@ -551,6 +581,9 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   day choice, start position all measured).
 - 169 (2026-11-23): software prefetching of the matrix column, local ×0.978, judge ×1.002: matrix reads are not the
   judge's bottleneck (070, 154 again).
+- 179 (2026-11-24): 145 asked whether a bound excludes positions (1.1×); excluding whole calls by the sum of independent day minima is
+  the bigger win (judge ×0.77). An early stop inside a bound must keep the old lower bound, otherwise it is no bound (3 wrong
+  exclusions in 2 million calls). More speed at fixed work did not show as points in 11 judge draws: the gain is below their noise.
 - 171 (2026-11-23): remembering which (customer, route) pairs keep losing predicts the loser very well, but skipping
   them loses quality at equal work: rare wins carry the search.
 
@@ -565,6 +598,7 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
 - Smoke-test every long job and estimate its duration; drop dead ideas at once. Run screens through bash
   script files (zsh pitfalls, 156); check that variant binaries really differ.
 - macOS launch overhead of a fresh binary (+0.2–1.5 s, 007) is not the solver: rerun before suspecting code.
+- `EVAL` builds ignore `SEED`: build without `EVAL` for seed comparisons, otherwise the "seeds" are repeats of one run.
 - A probe must fail visibly (026); probe submissions are followed by a resubmission of the validated version.
 
 ### Dead directions (do not retry without new evidence)
@@ -575,6 +609,6 @@ adaptive ruin weights (024), relatedness by day or window (018/019/116/137), rui
 repeated or extra fleet attempts (051/053/062/102/152), route caps and opening prices (063/078/096), car-day
 kicks (040/056/136), shadow prices and blinks (060/061), polish phases (038/075), population search (121/122),
 restart portfolios (037/127), temperature schedule shape (076/081/140/141), micro-optimising the insertion
-loop (031/047/054/086/100/135/145), memory-layout tricks beyond 067 (068–070, 080, 092, 104), compiler
+loop (031/047/054/086/100/135/145; the bound of the whole call, 179, is the exception), memory-layout tricks beyond 067 (068–070, 080, 092, 104), compiler
 flags and target pragmas (082/155), request bank under caps (160), decomposition phases (161), route-strip
 of mixed routes and swap moves on the urban many-window type (159).
