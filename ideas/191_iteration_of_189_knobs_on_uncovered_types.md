@@ -27,3 +27,10 @@ Rule, fixed before the run: at most the 2 best variants with mean ≤ −0.10% a
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (variants by `-D` macros on `4a079ad`; plan and suite `0ab3132`). 12 builds, 864 runs, all feasible.
+- **Stage 1** (gen9, seeds 901–906, 72 runs each, se about 0.14%): RUIN_CW 0.6 −0.019, TEMP_FACTOR 12 +0.010, FM_AT 0.25 +0.024, R_STR 0.85 +0.040, SLACK_F 0.5 +0.041, SLACK_F 1.5 +0.069, ROUTE_REMOVE_MAX 60
+  +0.085, RUIN_MAX 80 +0.117, EXTRA_R 2 +0.122, RUIN_MAX 40 +0.222 (t 1.4), TEMP_FACTOR 26 +0.230 (t 1.8). Nothing met the rule, no stage 2.
+- **Observation:** some of these types spread far more over the seeds than the others (base sd over 6 seeds: s13b 2.2%, s15a 1.4%, s13a 0.9%, the others 0.2–0.9%).
+- **Verdict:** failed: the knobs are at the plateau on the uncovered types too.
+- **Lessons:** the suites must contain every type of the judge's table; a type at the cap is invisible in points but not in the hidden test set.
