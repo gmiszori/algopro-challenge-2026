@@ -271,6 +271,8 @@ old, tests 6–25): 165 ×0.87, 167 ×0.95.
 94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)** → 94.84 (179, 15 draws; A/B against 177, 8 pairs: −0.01, se 0.10). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
+**Five more draws of `0e990ee`** (user's order, 23:46–23:59 on 2026-11-24): 91.26, 91.52, 90.59, 91.21, 91.51 (mean 91.218); all 15 draws under the new targets: **mean 91.151, sd 0.329, se 0.085**, best 91.52 (leaderboard 2nd, first 91.59), max time 9.906 s.
+
 **New-target mean (official, re-evaluated 22:42–23:07 on 2026-11-24):** the ten submissions of `0e990ee` were run again by the judge with the new targets: 91.22, 90.94, 91.39, 90.80, 91.06, 91.07, 90.47, 91.50, 91.39, 91.34; **mean 91.118**
 (sd 0.318, se 0.101), all valid, max time 9.906 s. 14 of the 25 targets are lower (by 0.2–5.2%). The same re-run costs under the old targets give 94.900 (first evaluation 94.947): the drop of 3.8 points is the targets, not the code.
 Never compare totals across the change. Costs: `results/judge/0e990ee_rescored.txt`; `results/submissions.csv` keeps the first, old-target totals. Official score shown: 91.50.
