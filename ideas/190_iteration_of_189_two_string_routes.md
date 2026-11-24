@@ -24,3 +24,8 @@ Rule, fixed before the run: adopt if the pooled t ≤ −2 and none of the sets 
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`-DSTR_ROUTES=2` on `4a079ad`; plan `f559601`). All 1840 runs feasible.
+- **Result** (seeds 641–680, 920 pairs): −0.036% (se 0.028, t −1.29); gen2 −0.101 (t −2.2), gen7 +0.027 (t +0.5), gen8 −0.020 (t −0.5). The bar (t ≤ −2) is missed; gen2 alone is not evidence (chosen afterwards).
+- **Verdict:** failed, dropped for good as fixed before the run.
+- **Lessons:** the estimate shrank with every fresh stage: −0.146 → −0.068 → −0.036%. An effect of that size is worth about 0.03 points.

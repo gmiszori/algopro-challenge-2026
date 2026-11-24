@@ -512,6 +512,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 187 | [Re-time a day, with the carried bounds](ideas/187_iteration_of_158_retime_day.md) | failed (reverted) | Exact (134 of 134 runs identical), local time ×0.971, but judge probes ×1.013 (se 0.023) on tests 6–25: no gain; commit `0853364` |
 | 188 | [Dispatcher-style escape moves](ideas/188_iteration_of_159_dispatcher_moves.md) | failed | 22 variants (drop a car, layer ruins, splits): development winners −0.23 to −0.29% vanish on fresh seeds; a late drop-car trial (P5) −0.036% (se 0.016, 168 fresh runs), replication misses the bar (t −1.0) |
 | 189 | [Remaining knobs, random strings](ideas/189_iteration_of_182_remaining_knobs_and_random_strings.md) | failed | 15 variants (`RUIN_CW`, `FM_AT`, ruin mix, `REL_P`, `STR_ROUTES`, random string routes): plateau; best `STR_ROUTES` 2 −0.146% in stage 1, −0.068% (t −1.19) on 230 fresh runs: below the bar |
+| 190 | [Strings from two routes](ideas/190_iteration_of_189_two_string_routes.md) | failed | `STR_ROUTES` 2 on 920 fresh pairs: −0.036% (se 0.028, t −1.29); below the bar, dropped for good |
 
 Status values: proposed / in progress / worked / partial / failed.
 
