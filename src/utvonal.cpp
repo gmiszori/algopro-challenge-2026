@@ -7,9 +7,6 @@ using namespace std;
 
 // ---------------------------------------------------------------- timer
 
-#ifndef WORK_W_DEFAULT
-#define WORK_W_DEFAULT 1, 1, 1, 1, 1, 1
-#endif
 static const auto START = chrono::steady_clock::now();
 #ifdef EVAL
 #define WORK(i, n) ((void)0)
@@ -23,7 +20,7 @@ static double elapsed() { return chrono::duration<double>(chrono::steady_clock::
 //   entries (route backups, removal, insertion). WORK_W (6 comma-separated weights) overrides the weights.
 enum { W_CALL, W_POS, W_FAST, W_PROP, W_SIM, W_COPY, W_N };
 static long long workCnt[W_N];
-static double workW[W_N] = {WORK_W_DEFAULT};
+static double workW[W_N] = {1, 1, 1, 1, 1, 1};
 static double fwT0 = 0, fwRate = 0;
 #define WORK(i, n) (workCnt[i] += (n))
 static double workDone() {
@@ -50,6 +47,96 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #else
 #define DBG(...) fprintf(stderr, __VA_ARGS__)
 #endif
+
+// ---------------------------------------------------------------- parameters (override with -DNAME=value)
+
+// start
+#ifndef SPLIT_MAXLEN
+#define SPLIT_MAXLEN 250  // the split considers routes of at most this many customers
+#endif
+#ifndef SPLIT_END
+#define SPLIT_END 0.5  // no giant tour is split after this many seconds; the insertion starts get the rest
+#endif
+#ifndef CONSTRUCT_END
+#define CONSTRUCT_END 0.15  // multi-start construction stops after this many seconds (ideas 011, 044)
+#endif
+// ruin
+#ifndef RUIN_MAX
+#define RUIN_MAX 55  // ruin removes 1 .. min(N, RUIN_MAX) customers (idea 007: 40; idea 133: 55)
+#endif
+#ifndef RUIN_CW
+#define RUIN_CW 0.8  // idea 058: probability that a ruin seed (or the whole route) is chosen by route cost
+#endif
+#ifndef R_REL
+#define R_REL 0.20  // probability of the related ruin (idea 072)
+#endif
+#ifndef R_STR
+#define R_STR 0.75  // cumulative: strings up to here, the rest removes a whole route (idea 072)
+#endif
+#ifndef REL_P
+#define REL_P 0.7  // the related ruin takes each neighbour of the seed with this probability
+#endif
+#ifndef STR_ROUTES
+#define STR_ROUTES 3  // the string ruin cuts strings from up to this many routes
+#endif
+#ifndef ROUTE_REMOVE_MAX
+#define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
+#endif
+// recreate
+#ifndef CAND_ROUTES
+#define CAND_ROUTES 20  // reinsert scans at most this many routes of the neighbours (idea 007)
+#endif
+#ifndef EXTRA_R
+#define EXTRA_R 1  // idea 114: extra candidate routes from random neighbours NBR .. NBR_C
+#endif
+#ifndef NBR_C
+#define NBR_C 100  // idea 114: the extra candidate routes come from neighbours NBR .. NBR_C
+#endif
+#ifndef SLACK_F
+#define SLACK_F 1.0  // idea 055: weight of the added no-wait duration in the insertion key, see LAM_F
+#endif
+// acceptance
+#ifndef TEMP_FACTOR
+#define TEMP_FACTOR 18.0  // start temperature = TEMP_FACTOR * cost / N (idea 065: judge-level screen; was 6, idea 006)
+#endif
+#ifndef TEMP_END
+#define TEMP_END 1e-3  // end temperature = TEMP_END * start temperature (1e-2, 1e-4 not better)
+#endif
+#ifndef ACC_C
+#define ACC_C 2.0  // idea 139: threshold accepting: a move is accepted below current cost + ACC_C * temp
+#endif
+#ifndef STALL_F
+#define STALL_F 0.2  // idea 132: reset to the best after this share of the search without a new best
+#endif
+#ifndef STALL_GAP
+#define STALL_GAP 0.01  // idea 132: ... if the current solution is more than this share above the best
+#endif
+// fleet minimisation
+#ifndef FM_AT
+#define FM_AT 0.4  // idea 050: one fleet-minimisation attempt at this fraction of the search time
+#endif
+#ifndef FM_BUDGET
+#define FM_BUDGET 0.5  // idea 050: seconds for that attempt
+#endif
+#ifndef FM_TRIAL
+#define FM_TRIAL 1.5  // idea 050: back to the old solution unless this many seconds find a new best
+#endif
+#ifndef FM_MARGIN
+#define FM_MARGIN 0.05  // idea 125: a route of less relative load is removed instead of the smallest, if below by this
+#endif
+#ifndef FM_CHOICE
+#define FM_CHOICE 3  // idea 153: number of routes tried for the removal, the cheapest repair is kept
+#endif
+// squeeze (K < N and no start fits K routes)
+#ifndef SQ_STEP
+#define SQ_STEP 0.02  // idea 156: one route removal attempt per this share of the search
+#endif
+#ifndef SQ_FM_T
+#define SQ_FM_T 0.1  // idea 156: repair budget of one removal attempt (s)
+#endif
+static const int NBR = 40;           // neighbour lists: the NBR nearest customers
+static const int HINT_MIN_DAYS = 3;  // idea 165: the scan starts at the neighbour for customers on at least this many days
+static const int FEW_DAYS = 3;       // idea 165: up to this many days the slots are advanced day by day, not by vectors
 
 // ---------------------------------------------------------------- input
 
@@ -95,22 +182,23 @@ static double readReal() {
 
 // ---------------------------------------------------------------- instance
 
+// customers, days, max routes, capacity, max duration of a day, service time, earliest departure
 static int N, Q, K, C, M, V, T;
+// tariffs (0 = rural, 1 = urban): fixed cost S of a route-day, free distance, price P per distance above it
 static long long S[2], Dfree[2];
 static double P[2];
-static long long G;
-static vector<int> rcat, A, B, W;           // index 0 = depot
+static long long G;                         // reference cost of the score
+// per customer (index 0 = depot): tariff category, time window A .. B, lateness price W
+static vector<int> rcat, A, B, W;
 static vector<long long> CX, CY;            // coordinates (informational; only the sweep tours of idea 021)
 // Distance and time in one interleaved matrix {d, t}, (N+1)^2, row-major (idea 015: one cache line serves both
 // lookups; -6.5% time on t18/t24 under 4 concurrent runs, not slower alone).
 struct DT { int d, t; };
 static vector<DT> mat;
 static int n1;                              // N + 1
-static vector<vector<int>> E, F;            // E[q][i], F[q][i] (reading only)
+static vector<vector<int>> E, F;            // E[q][i], F[q][i]: delivery, pickup (reading and the split)
 struct EFp { short e, f; };                 // one day's demand of a customer (both <= C <= 10000)
 static vector<EFp> efm;                     // efm[q * n1 + i], after the renumbering
-const int HINT_MIN_DAYS = 3;  // idea 165: the scan starts at the neighbour for customers on at least this many days
-const int FEW_DAYS = 3;       // idea 165: up to this many days the slots are advanced day by day, not by vectors
 // The active days of a customer as 0/1 bytes: the day slots of a position are running sums of these (3 vector
 // additions per customer, no loop over the shared days). Needs at most 250 stops per route-day (see fastSlot).
 typedef unsigned char VB __attribute__((vector_size(16)));
@@ -260,7 +348,7 @@ static inline long long tauLow(long long Eq) { return Eq == NEG ? T : max((long 
 
 // Pass 2: cost of one route on one day at departure time tau (0 for an empty day). Assumes pass 1 succeeded
 // and tau >= tauLow(Eq), so no constraint is checked here.
-static double dayCost(long long tau, const int *seq, int len, [[maybe_unused]] int q) {
+static double dayCost(long long tau, const int *seq, int len) {
 	if (len == 0) return 0.0;
 	WORK(W_SIM, len);
 	bool urban = false;
@@ -298,7 +386,7 @@ static double routeCost(const vector<int> &seq, int &tauOut) {
 		tau = max(tau, tauLow(Eq));
 	}
 	double total = 0;
-	for (int q = 0; q < Q; q++) total += dayCost(tau, ds[q].data(), (int)ds[q].size(), q);
+	for (int q = 0; q < Q; q++) total += dayCost(tau, ds[q].data(), (int)ds[q].size());
 	tauOut = (int)tau;
 	return total;
 }
@@ -313,7 +401,7 @@ static double solutionCost(const vector<Route> &routes) {
 		vector<vector<int>> ds(Q);
 		for (int x : r.seq)
 			for (int q : daysOf[x]) ds[q].push_back(x);
-		for (int q = 0; q < Q; q++) total += dayCost(r.tau, ds[q].data(), (int)ds[q].size(), q);
+		for (int q = 0; q < Q; q++) total += dayCost(r.tau, ds[q].data(), (int)ds[q].size());
 	}
 	return total;
 }
@@ -621,11 +709,9 @@ static bool rebuild(GRoute &r) {
 // Increase of the lateness cost of day q of route r if it departs at r.tau + delta (delta >= 0) instead of
 // r.tau. The delay is propagated until waiting absorbs it.
 static long long lateIncrease(const GRoute &r, int q, long long delta) {
-	const int *ds = day(r, q);
-	int L = dayLen(r, q), v = r.offV[q];
-	(void)ds;
+	const int L = dayLen(r, q);
+	const PS *ps = r.ps.data() + r.offV[q];
 	long long inc = 0;
-	const PS *ps = r.ps.data() + v;
 	for (int j = 0; j < L; j++) {  // idea 098: closed form of the delay propagation
 		if (delta <= ps[j].cw) break;
 		WORK(W_PROP, 1);
@@ -638,9 +724,6 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
 // the free allowance (where the distance cost is flat). The search objective and the reported cost stay exact;
 // only the choice of the insertion position (and of a new route) sees the time a customer uses up there.
 // LAM_F = SLACK_F * min(S0, S1) / M, set in main (0 = off).
-#ifndef SLACK_F
-#define SLACK_F 1.0
-#endif
 static double LAM_F = 0;
 
 // Idea 055: the insertion-key extra of the singleton route {c} (see fastSlot).
@@ -651,14 +734,15 @@ static double singletonExtra(int c) {
 }
 
 // Result of fastSlot.
-enum { FAST_OK = 1, FAST_LATER_TAU = 2, FAST_INFEASIBLE = 3, FAST_LB = 4 };
+enum { FAST_OK = 1, FAST_LATER_TAU = 2, FAST_INFEASIBLE = 3, FAST_LB = 4 };  // FAST_LB: pruned, the cost is a lower bound
+
+static bool ownLate;  // set by fastSlot if c itself is late at the slot
 
 // Cost of day q of route r after inserting c at slot k, at the route's current tau. Returns FAST_OK (cost
 // set), FAST_INFEASIBLE (capacity, or the duration even without waiting exceeds M: infeasible for every tau)
 // or FAST_LATER_TAU (the duration limit is violated at the current tau, a later tau might work; cost is then
 // set to the cost at the current tau, a lower bound of the cost at any later tau). pen = the day's lateness
 // cost at the current tau (with c), set together with cost.
-static bool ownLate;  // set by fastSlot if c itself is late at the slot
 __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long long &pen, double &extra, double limit) {
 	const int v = r.offV[q], b = r.offS[q], L = r.lenV[q];
 	const int *ds = r.dseq.data() + v;
@@ -831,9 +915,6 @@ static void checkRebuild(const GRoute &r) {
 }
 #endif
 
-// Removes the marked customers (isRem) from route r and updates r like rebuild() would, but incrementally
-// (idea 046): only the days on which a removed customer was active change their sequence and Eq; if tau stays,
-// only those days are simulated again, the others keep their data in place (gapped layout, idea 045).
 // idea 158: the route's tau changes from r.tau to tauNew. The days in `changed` (their stops changed) are
 // simulated again; every other day whose first service start does not move (dl > 0: at least dl of waiting
 // before the first stop; dl < 0: the first stop starts at its window opening) keeps its schedule, distance,
@@ -867,8 +948,14 @@ static void retimeDays(GRoute &r, long long tauNew, uint64_t changed) {
 	}
 }
 
+// What a removal changed on a day, for simulateDayPart: the first kf and the last `tail` stops are kept, the day had
+// oldL stops, its deliveries / pickups changed by dE / dF; urban = an urban stop is left.
 struct RemInfo { int kf, tail, oldL, dE, dF; bool urban; };
 static RemInfo remInfo[64];
+
+// Removes the marked customers (isRem) from route r and updates r like rebuild() would, but incrementally
+// (idea 046): only the days on which a removed customer was active change their sequence and Eq; if tau stays,
+// only those days are simulated again, the others keep their data in place (gapped layout, idea 045).
 static void removeMarked(GRoute &r, const vector<char> &isRem) {
 	WORK(W_COPY, r.seq.size());
 	uint64_t mask = 0;
@@ -940,20 +1027,14 @@ static void removeMarked(GRoute &r, const vector<char> &isRem) {
 // updates r like rebuild() would, but incrementally: the new return-time constants of c's days come from the
 // time maps in O(1); if tau does not change, the other days keep their schedule and their place in the arrays
 // (idea 045: each day has spare capacity) and only c's days are simulated again. If a day of c is full, the
-// route is rebuilt (fresh layout).
-static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nullptr) {
+// route is rebuilt (fresh layout). knownSlot = the slot of c on each of its days (daysOf order), from the insertion
+// search (idea 087): the number of customers before pos that are active that day.
+static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot) {
 	static vector<int> slot;
 	const vector<int> &cd = daysOf[c];
-	// slot of c on each day = number of customers before pos that are active that day
 	slot.assign(Q, 0);
-	if (knownSlot) {  // idea 087: from the insertion search
-		WORK(W_COPY, r.seq.size());
-		for (size_t k = 0; k < cd.size(); k++) slot[cd[k]] = knownSlot[k];
-	} else {
-		WORK(W_COPY, r.seq.size() + r.dseq.size() / 2);
-		for (int p = 0; p < pos; p++)
-			for (int q : daysOf[r.seq[p]]) slot[q]++;
-	}
+	WORK(W_COPY, r.seq.size());
+	for (size_t k = 0; k < cd.size(); k++) slot[cd[k]] = knownSlot[k];
 	r.seq.insert(r.seq.begin() + pos, c);
 	for (int q : cd)
 		if (r.lenV[q] == r.offV[q + 1] - r.offV[q]) {  // no spare capacity left on a day of c
@@ -1000,6 +1081,11 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nul
 #endif
 }
 
+// idea 087: the day slots (per day of c, in daysOf order) of the last best position found by bestInsertImpl, so
+// that insertCustomer does not count them again
+static int insSlot[64];
+static vector<long long> minIn;  // idea 126: minIn[c] = min over j != c of TT(j, c)
+
 // Cheapest insertion of customer c into route r. Returns the cost increase (INF if no feasible position or
 // nothing below `bound`) and the position in bestP.
 // Inserting at position p of the full sequence means inserting at slot cnt[q] of each day q of c. Each
@@ -1008,10 +1094,6 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot = nul
 // sum `run` = sum over c's days of (new cost - old cost), with the days not yet evaluated taken at their lower
 // bound, is a lower bound of the final cost increase at every step (idea 010). REF = reference mode for
 // CHECK_PRUNE: no pruning at all, so that the exact minimum over all positions is returned.
-// idea 087: the day slots (per day of c, in daysOf order) of the last best position found by bestInsertImpl, so
-// that insertCustomer does not count them again
-static int insSlot[64];
-static vector<long long> minIn;  // idea 126: minIn[c] = min over j != c of TT(j, c)
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, int hint) {
 	static int off[65];  // slot-cache index of c's k-th day at a position: off[k] + slot
@@ -1090,7 +1172,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 	const uint64_t maskC = activeMask[c];
 	static int ord[64];  // idea 129
 	for (int k = 0; k < nd; k++) ord[k] = k;
-	const long long minInC = minIn.empty() ? 0 : minIn[c];
+	const long long minInC = minIn[c];
 	const int lateFrom = (int)(B[c] - minInC);
 	// The scan starts next to the route's neighbour of c (hint), where the best position usually is, so that the
 	// bound is tight for the rest: positions p0 .. m, then 0 .. p0 - 1. Ties go to the smaller position.
@@ -1107,210 +1189,210 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 	const long long tau0 = r.tau;
 	const bool few = nd <= FEW_DAYS;
 	for (int phase = 0; phase < (p0 > 0 ? 2 : 1); phase++) {
-	const int pFrom = phase == 0 ? p0 : 0, pTo = phase == 0 ? m : p0 - 1;
-	if (few) {
-		cnt.v[0] = cnt.v[1] = cnt.v[2] = VB{};
-		for (int i = 0; i < pFrom; i++)
-			for (uint64_t sh = activeMask[sq[i]] & maskC; sh; sh &= sh - 1) cnt.by[__builtin_ctzll(sh)]++;
-	} else {
-		VB x0{}, x1{}, x2{};
-		for (int i = 0; i < pFrom; i++) {
-			const DayBytes &db = dayBytes[sq[i]];
-			x0 += db.v[0];
-			x1 += db.v[1];
-			x2 += db.v[2];
-		}
-		cnt.v[0] = x0;
-		cnt.v[1] = x1;
-		cnt.v[2] = x2;
-	}
-	ownLate = false;
-	for (int p = pFrom; p <= pTo; p++) {
-		if (p > pFrom) {
-			// only c's days matter: a position after a customer without a common day has the same day sequences
-			const int a = sq[p - 1];
-			uint64_t sh = activeMask[a] & maskC;
-			if (few) {
-				if (!sh) continue;
-				for (; sh; sh &= sh - 1) cnt.by[__builtin_ctzll(sh)]++;
-			} else {
-				const DayBytes &db = dayBytes[a];
-				cnt.v[0] += db.v[0];
-				cnt.v[1] += db.v[1];
-				cnt.v[2] += db.v[2];
-				if (!sh) continue;
+		const int pFrom = phase == 0 ? p0 : 0, pTo = phase == 0 ? m : p0 - 1;
+		if (few) {
+			cnt.v[0] = cnt.v[1] = cnt.v[2] = VB{};
+			for (int i = 0; i < pFrom; i++)
+				for (uint64_t sh = activeMask[sq[i]] & maskC; sh; sh &= sh - 1) cnt.by[__builtin_ctzll(sh)]++;
+		} else {
+			VB x0{}, x1{}, x2{};
+			for (int i = 0; i < pFrom; i++) {
+				const DayBytes &db = dayBytes[sq[i]];
+				x0 += db.v[0];
+				x1 += db.v[1];
+				x2 += db.v[2];
 			}
+			cnt.v[0] = x0;
+			cnt.v[1] = x1;
+			cnt.v[2] = x2;
 		}
-		double lim = min(bound, best);
-		const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
-		// idea 126: on each day of c, c's service start at any later position is at least the departure of its
-		// predecessor at this slot (departures never decrease along a day, a later tau only delays them) plus
-		// the fastest arrival at c. Its lateness plus the day lower bounds is then a lower bound of the cost
-		// increase at this and every later position, and lim never grows: once it reaches lim, stop.
-		if (!REF && ownLate) {
-			ownLate = false;
-			long long lateSum = 0;
-			for (int k = 0; k < nd; k++) {
-				const int j = cnt.by[cd[k]];
-				const int tm = (j == 0 ? (int)(dayLen0[k] ? tau0 : 0) : depAt[k][off[k] + j - 1]) - lateFrom;
-				if (tm > 0 && dayLen0[k]) lateSum += tm;
-			}
-			if (lateSum > 0 && sumLB + (double)W[c] * (double)lateSum >= limP) break;
-		}
-		// fast path: every day of c feasible at the current tau -> tau stays optimal
-		double runFast;
-		{
-			double total = 0, run = sumLB;
-			bool fastOk = true, pruned = false, infeasible = false;
-			for (int t = 0; t < nd; t++) {
-				const int k = ord[t];  // idea 129: the day that ruled out the last position first
-				int idx = (off[k] + cnt.by[cd[k]]);
-				WORK(W_POS, 1);
-				if (fastState[idx] == 0 ||
-					(fastState[idx] == FAST_LB && run + fastCost[idx] - lbAbs[k] + fastExtra[idx] < limP)) {
-					fastState[idx] = (char)fastSlot(r, cd[k], idx - off[k], c, fastCost[idx], fastPen[idx],
-													fastExtra[idx], REF ? INF : limP - run + lbAbs[k]);
-					slotTau[idx] = -1;
-					slotEqC[idx] = NEG;
+		ownLate = false;
+		for (int p = pFrom; p <= pTo; p++) {
+			if (p > pFrom) {
+				// only c's days matter: a position after a customer without a common day has the same day sequences
+				const int a = sq[p - 1];
+				uint64_t sh = activeMask[a] & maskC;
+				if (few) {
+					if (!sh) continue;
+					for (; sh; sh &= sh - 1) cnt.by[__builtin_ctzll(sh)]++;
+				} else {
+					const DayBytes &db = dayBytes[a];
+					cnt.v[0] += db.v[0];
+					cnt.v[1] += db.v[1];
+					cnt.v[2] += db.v[2];
+					if (!sh) continue;
 				}
-				if (fastState[idx] == FAST_INFEASIBLE) {
+			}
+			double lim = min(bound, best);
+			const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
+			// idea 126: on each day of c, c's service start at any later position is at least the departure of its
+			// predecessor at this slot (departures never decrease along a day, a later tau only delays them) plus
+			// the fastest arrival at c. Its lateness plus the day lower bounds is then a lower bound of the cost
+			// increase at this and every later position, and lim never grows: once it reaches lim, stop.
+			if (!REF && ownLate) {
+				ownLate = false;
+				long long lateSum = 0;
+				for (int k = 0; k < nd; k++) {
+					const int j = cnt.by[cd[k]];
+					const int tm = (j == 0 ? (int)(dayLen0[k] ? tau0 : 0) : depAt[k][off[k] + j - 1]) - lateFrom;
+					if (tm > 0 && dayLen0[k]) lateSum += tm;
+				}
+				if (lateSum > 0 && sumLB + (double)W[c] * (double)lateSum >= limP) break;
+			}
+			// fast path: every day of c feasible at the current tau -> tau stays optimal
+			double runFast;
+			{
+				double run = sumLB;
+				bool fastOk = true, pruned = false, infeasible = false;
+				for (int t = 0; t < nd; t++) {
+					const int k = ord[t];  // idea 129: the day that ruled out the last position first
+					int idx = off[k] + cnt.by[cd[k]];
+					WORK(W_POS, 1);
+					if (fastState[idx] == 0 ||
+						(fastState[idx] == FAST_LB && run + fastCost[idx] - lbAbs[k] + fastExtra[idx] < limP)) {
+						fastState[idx] = (char)fastSlot(r, cd[k], idx - off[k], c, fastCost[idx], fastPen[idx],
+														fastExtra[idx], REF ? INF : limP - run + lbAbs[k]);
+						slotTau[idx] = -1;
+						slotEqC[idx] = NEG;
+					}
+					if (fastState[idx] == FAST_INFEASIBLE) {
 #ifdef CHECK_FAST
-					build(k, (int)cnt.by[cd[k]]);
-					long long Eq;
-					if (dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq)) {
-						fprintf(stderr, "CHECK_FAST: infeasible claimed for a feasible slot\n");
+						build(k, (int)cnt.by[cd[k]]);
+						long long Eq;
+						if (dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq)) {
+							fprintf(stderr, "CHECK_FAST: infeasible claimed for a feasible slot\n");
+							abort();
+						}
+#endif
+						infeasible = true;
+						if (t > 0) swap(ord[0], ord[t]);
+						break;
+					}
+					if (fastState[idx] == FAST_LATER_TAU) fastOk = false;
+					// costs at the current tau are lower bounds of the costs at any later tau; the extra is >= 0
+					run += fastCost[idx] - lbAbs[k] + fastExtra[idx];
+					if (!REF && run >= limP) {
+						pruned = true;
+						if (t > 0) swap(ord[0], ord[t]);
+						break;
+					}
+				}
+				if (pruned || infeasible) continue;
+				needRest();
+				double total = restCur;
+				runFast = run;
+				// idea 129: the exact total in day order, as without the reordering
+				for (int k = 0; k < nd; k++) total += fastCost[off[k] + cnt.by[cd[k]]];
+				if (fastOk) {
+#ifdef CHECK_FAST
+					double slow = restCur;
+					for (int k = 0; k < nd; k++) {
+						build(k, (int)cnt.by[cd[k]]);
+						long long Eq;
+						if (!dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq) || tauLow(Eq) > r.tau) abort();
+						slow += dayCost(r.tau, tmp.data(), (int)tmp.size());
+					}
+					if (fabs(slow - total) > 1e-6 * max(1.0, fabs(slow))) {
+						fprintf(stderr, "CHECK_FAST mismatch: fast %.6f slow %.6f\n", total, slow);
 						abort();
 					}
 #endif
-					infeasible = true;
-					if (t > 0) swap(ord[0], ord[t]);
-					break;
-				}
-				if (fastState[idx] == FAST_LATER_TAU) fastOk = false;
-				// costs at the current tau are lower bounds of the costs at any later tau; the extra is >= 0
-				run += fastCost[idx] - lbAbs[k] + fastExtra[idx];
-				if (!REF && run >= limP) {
-					pruned = true;
-					if (t > 0) swap(ord[0], ord[t]);
-					break;
-				}
-			}
-			if (pruned || infeasible) continue;
-			needRest();
-			total = restCur;
-			runFast = run;
-			// idea 129: the exact total in day order, as without the reordering
-			for (int k = 0; k < nd; k++) total += fastCost[(off[k] + cnt.by[cd[k]])];
-			if (fastOk) {
-#ifdef CHECK_FAST
-				double slow = restCur;
-				for (int k = 0; k < nd; k++) {
-					build(k, (int)cnt.by[cd[k]]);
-					long long Eq;
-					if (!dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq) || tauLow(Eq) > r.tau) abort();
-					slow += dayCost(r.tau, tmp.data(), (int)tmp.size(), cd[k]);
-				}
-				if (fabs(slow - total) > 1e-6 * max(1.0, fabs(slow))) {
-					fprintf(stderr, "CHECK_FAST mismatch: fast %.6f slow %.6f\n", total, slow);
-					abort();
-				}
-#endif
-				double delta = total - r.total;
-				if (LAM_F > 0)
-					for (int k = 0; k < nd; k++) delta += fastExtra[(off[k] + cnt.by[cd[k]])];
-				if (delta < best || (phase == 1 && delta == best && bestP >= p0)) {
-					best = delta;
-					bestP = p;
-					for (int k = 0; k < nd; k++) insSlot[k] = (int)cnt.by[cd[k]];
-				}
-				continue;
-			}
-		}
-		// slow path (the duration limit forces a later tau). The fast path above has evaluated every day of c at
-		// this position (none infeasible), so the new tau follows from the days' return-time constants.
-		long long tau = tauRest;
-		for (int k = 0; k < nd; k++) {
-			long long &Eq = slotEqC[(off[k] + cnt.by[cd[k]])];
-			if (Eq == NEG) Eq = slotEq(r, cd[k], (int)cnt.by[cd[k]], c);
-#ifdef CHECK_FAST
-			build(k, (int)cnt.by[cd[k]]);
-			long long refEq;
-			if (!dayPass1(tmp.data(), (int)tmp.size(), cd[k], refEq) || refEq != Eq) {
-				fprintf(stderr, "CHECK_FAST: slotEq %lld, pass 1 %lld\n", Eq, refEq);
-				abort();
-			}
-#endif
-			tau = max(tau, tauLow(Eq));
-		}
-		// cost of the other days at the new tau (tau never decreases on insertion)
-		double rest;
-		if (tau == r.tau) {
-			rest = restCur;
-		} else {
-			rest = -1;
-			for (auto &pm : restMemo)
-				if (pm.first == tau) rest = pm.second;
-			if (rest < 0) {
-				long long inc = 0;
-				const double room = REF ? INF : limP - runFast;
-				bool cut = false;
-				for (int q = 0; q < Q; q++)
-					if (!(activeMask[c] >> q & 1) && dayLen(r, q) > 0) {
-						inc += lateIncrease(r, q, tau - r.tau);
-						if ((double)inc >= room) {
-							cut = true;
-							break;
-						}
+					double delta = total - r.total;
+					if (LAM_F > 0)
+						for (int k = 0; k < nd; k++) delta += fastExtra[off[k] + cnt.by[cd[k]]];
+					if (delta < best || (phase == 1 && delta == best && bestP >= p0)) {
+						best = delta;
+						bestP = p;
+						for (int k = 0; k < nd; k++) insSlot[k] = (int)cnt.by[cd[k]];
 					}
-				if (cut) continue;
-				rest = restCur + (double)inc;
-#ifdef CHECK_FAST
-				double slowRest = 0;
-				for (int q = 0; q < Q; q++)
-					if (!(activeMask[c] >> q & 1))
-						slowRest += dayCost(tau, day(r, q), dayLen(r, q), q);
-				if (fabs(slowRest - rest) > 1e-6 * max(1.0, fabs(slowRest))) {
-					fprintf(stderr, "CHECK_FAST rest mismatch: %.6f vs %.6f\n", rest, slowRest);
-					abort();
+					continue;
 				}
-#endif
-				restMemo.push_back({tau, rest});
 			}
-		}
-		// the costs at the current tau (runFast) are lower bounds of the costs at the later tau
-		double total = rest, run = runFast + (rest - restCur);
-		if (!REF && run >= limP) continue;
-		bool pruned = false;
-		for (int k = 0; k < nd; k++) {
-			int idx = (off[k] + cnt.by[cd[k]]);
-			WORK(W_POS, 1);
-			if (slotTau[idx] != tau) {
-				slotCost[idx] = laterSlotCost(r, cd[k], idx - off[k], c, tau, fastCost[idx], fastPen[idx]);
-				slotTau[idx] = tau;
+			// slow path (the duration limit forces a later tau). The fast path above has evaluated every day of c at
+			// this position (none infeasible), so the new tau follows from the days' return-time constants.
+			long long tau = tauRest;
+			for (int k = 0; k < nd; k++) {
+				long long &Eq = slotEqC[off[k] + cnt.by[cd[k]]];
+				if (Eq == NEG) Eq = slotEq(r, cd[k], (int)cnt.by[cd[k]], c);
 #ifdef CHECK_FAST
 				build(k, (int)cnt.by[cd[k]]);
-				double ref = dayCost(tau, tmp.data(), (int)tmp.size(), cd[k]);
-				if (fabs(ref - slotCost[idx]) > 1e-9 * max(1.0, fabs(ref))) {
-					fprintf(stderr, "CHECK_FAST: later-tau cost %.6f, simulated %.6f\n", slotCost[idx], ref);
+				long long refEq;
+				if (!dayPass1(tmp.data(), (int)tmp.size(), cd[k], refEq) || refEq != Eq) {
+					fprintf(stderr, "CHECK_FAST: slotEq %lld, pass 1 %lld\n", Eq, refEq);
 					abort();
 				}
 #endif
+				tau = max(tau, tauLow(Eq));
 			}
-			total += slotCost[idx] + fastExtra[idx];
-			run += slotCost[idx] - fastCost[idx];
-			if (!REF && run >= limP) {
-				pruned = true;
-				break;
+			// cost of the other days at the new tau (tau never decreases on insertion)
+			double rest;
+			if (tau == r.tau) {
+				rest = restCur;
+			} else {
+				rest = -1;
+				for (auto &pm : restMemo)
+					if (pm.first == tau) rest = pm.second;
+				if (rest < 0) {
+					long long inc = 0;
+					const double room = REF ? INF : limP - runFast;
+					bool cut = false;
+					for (int q = 0; q < Q; q++)
+						if (!(activeMask[c] >> q & 1) && dayLen(r, q) > 0) {
+							inc += lateIncrease(r, q, tau - r.tau);
+							if ((double)inc >= room) {
+								cut = true;
+								break;
+							}
+						}
+					if (cut) continue;
+					rest = restCur + (double)inc;
+#ifdef CHECK_FAST
+					double slowRest = 0;
+					for (int q = 0; q < Q; q++)
+						if (!(activeMask[c] >> q & 1))
+							slowRest += dayCost(tau, day(r, q), dayLen(r, q));
+					if (fabs(slowRest - rest) > 1e-6 * max(1.0, fabs(slowRest))) {
+						fprintf(stderr, "CHECK_FAST rest mismatch: %.6f vs %.6f\n", rest, slowRest);
+						abort();
+					}
+#endif
+					restMemo.push_back({tau, rest});
+				}
+			}
+			// the costs at the current tau (runFast) are lower bounds of the costs at the later tau
+			double total = rest, run = runFast + (rest - restCur);
+			if (!REF && run >= limP) continue;
+			bool pruned = false;
+			for (int k = 0; k < nd; k++) {
+				int idx = off[k] + cnt.by[cd[k]];
+				WORK(W_POS, 1);
+				if (slotTau[idx] != tau) {
+					slotCost[idx] = laterSlotCost(r, cd[k], idx - off[k], c, tau, fastCost[idx], fastPen[idx]);
+					slotTau[idx] = tau;
+#ifdef CHECK_FAST
+					build(k, (int)cnt.by[cd[k]]);
+					double ref = dayCost(tau, tmp.data(), (int)tmp.size());
+					if (fabs(ref - slotCost[idx]) > 1e-9 * max(1.0, fabs(ref))) {
+						fprintf(stderr, "CHECK_FAST: later-tau cost %.6f, simulated %.6f\n", slotCost[idx], ref);
+						abort();
+					}
+#endif
+				}
+				total += slotCost[idx] + fastExtra[idx];
+				run += slotCost[idx] - fastCost[idx];
+				if (!REF && run >= limP) {
+					pruned = true;
+					break;
+				}
+			}
+			if (pruned) continue;
+			double delta = total - r.total;
+			if (delta < best || (phase == 1 && delta == best && bestP >= p0)) {
+				best = delta;
+				bestP = p;
+				for (int k = 0; k < nd; k++) insSlot[k] = (int)cnt.by[cd[k]];
 			}
 		}
-		if (pruned) continue;
-		double delta = total - r.total;
-		if (delta < best || (phase == 1 && delta == best && bestP >= p0)) {
-			best = delta;
-			bestP = p;
-			for (int k = 0; k < nd; k++) insSlot[k] = (int)cnt.by[cd[k]];
-		}
-	}
 	}
 	return best;
 }
@@ -1396,58 +1478,21 @@ static mt19937 rng(12345);
 static double urand() { return uniform_real_distribution<double>(0.0, 1.0)(rng); }
 static int irand(int n) { return (int)(rng() % (unsigned)n); }  // 0 .. n-1
 
-#ifndef TEMP_FACTOR
-#define TEMP_FACTOR 18.0  // start temperature = TEMP_FACTOR * cost / N (idea 065: judge-level screen; was 6, idea 006)
-#endif
-#ifndef TEMP_END
-#define TEMP_END 1e-3  // end temperature = TEMP_END * start temperature (1e-2, 1e-4 not better)
-#endif
-#ifndef RUIN_MAX
-#define RUIN_MAX 55  // ruin removes 1 .. min(N, RUIN_MAX) customers (idea 007: 40; idea 133: 55)
-#endif
-#ifndef CAND_ROUTES
-#define CAND_ROUTES 20  // reinsert scans at most this many routes of the neighbours (idea 007)
-#endif
-#ifndef ROUTE_REMOVE_MAX
-#define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
-#endif
-#ifndef FM_AT
-#define FM_AT 0.4  // idea 050: one fleet-minimisation attempt at this fraction of the search time (0 = off)
-#endif
-#ifndef FM_TRIAL
-#define FM_TRIAL 1.5  // idea 050: if > 0, back to the old solution unless this many seconds find a new best
-#endif
-#ifndef FM_BUDGET
-#define FM_BUDGET 0.5  // idea 050: seconds for that attempt
-#endif
-#ifndef RUIN_CW
-#define RUIN_CW 0.8  // idea 058: probability that a ruin seed (or the whole route) is chosen by route cost
-#endif
-static const int NBR = 40;
 static vector<vector<int>> nbr;  // nbr[i] = the NBR nearest customers by d[i][j] + d[j][i]
-#ifndef EXTRA_R
-#define EXTRA_R 1  // idea 114: extra candidate routes from random neighbours NBR .. NBR_C (0 = off)
-#endif
-#ifndef NBR_C
-#define NBR_C 100  // idea 114: the extra candidate routes come from neighbours NBR .. NBR_C
-#endif
 static vector<vector<int>> nbrC;  // idea 114: the NBR_C nearest (the first NBR are nbr)
 
 static void buildNeighbors() {
 	nbr.assign(N + 1, {});
+	nbrC.assign(N + 1, {});
 	vector<pair<int, int>> v;
 	for (int i = 1; i <= N; i++) {
 		v.clear();
 		for (int j = 1; j <= N; j++)
 			if (j != i) v.push_back({D(i, j) + D(j, i), j});
-		int L = min(max(NBR, NBR_C), (int)v.size());
+		int L = min(NBR_C, (int)v.size());
 		partial_sort(v.begin(), v.begin() + L, v.end());
 		for (int k = 0; k < min(NBR, L); k++) nbr[i].push_back(v[k].second);
-		if (NBR_C > NBR) {
-			if ((int)nbrC.size() != N + 1) nbrC.assign(N + 1, {});
-			nbrC[i].clear();
-			for (int k = 0; k < L; k++) nbrC[i].push_back(v[k].second);
-		}
+		for (int k = 0; k < L; k++) nbrC[i].push_back(v[k].second);
 	}
 }
 
@@ -1468,14 +1513,24 @@ static void touch(int ri) {
 	touchedSeq[touchedIdx.size() - 1] = cur[ri].seq;  // reuses the vector's capacity
 }
 
-// Undo of a rejected move: the touched routes get their old sequence back and are rebuilt, which recomputes
-// exactly the same days, tau and costs (idea 059).
-static void restoreTouched() {
+// Undo of a rejected move that took the given customers out of their routes: the touched routes get their old
+// sequence back and are rebuilt, which recomputes exactly the same days, tau and costs (idea 059).
+static void undoMove(const vector<int> &moved) {
+	cur.resize(sizeBefore);
 	for (size_t x = 0; x < touchedIdx.size(); x++) {
 		GRoute &r = cur[touchedIdx[x]];
 		r.seq.swap(touchedSeq[x]);
 		rebuild(r);
 	}
+	for (int c : moved) routeOf[c] = -1;
+	for (int ri : touchedIdx)
+		for (int c : cur[ri].seq) routeOf[c] = ri;
+}
+
+static void beginMove() {
+	sizeBefore = cur.size();
+	isTouched.assign(sizeBefore, 0);
+	touchedIdx.clear();
 }
 
 static void reindex() {
@@ -1513,30 +1568,15 @@ static int costRoute() {
 	return ri;
 }
 static int seedCustomer() {
-	if (RUIN_CW > 0 && urand() < RUIN_CW) {
+	if (urand() < RUIN_CW) {
 		const vector<int> &seq = cur[costRoute()].seq;
 		return seq[irand((int)seq.size())];
 	}
 	return 1 + irand(N);
 }
 
-// Ruin operator mix (cumulative probabilities): related < R_REL <= strings < R_STR <= random < R_RND <= route.
-// Idea 072 (judge-level screen): related 0.20, strings 0.55, random 0, whole route 0.25 (was 0.40/0.25/0.15/0.20).
-#ifndef R_REL
-#define R_REL 0.20
-#endif
-#ifndef R_STR
-#define R_STR 0.75
-#endif
-#ifndef R_RND
-#define R_RND 0.75
-#endif
-#ifndef STR_ROUTES
-#define STR_ROUTES 3  // the string ruin cuts strings from up to this many routes
-#endif
-#ifndef REL_P
-#define REL_P 0.7  // the related ruin takes each neighbour of the seed with this probability
-#endif
+// Ruin operator mix: related with probability R_REL, strings with R_STR - R_REL, else a whole route.
+// Idea 072 (judge-level screen): related 0.20, strings 0.55, whole route 0.25.
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
 	int k = 1 + irand(min(N, RUIN_MAX));
@@ -1574,10 +1614,8 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
 			int start = max(0, min(m - len, pos - irand(len)));
 			for (int i = start; i < start + len; i++) take(seq[i]);
 		}
-	} else if (u < R_RND) {  // random
-		while ((int)removed.size() < k) take(1 + irand(N));
 	} else {  // a whole route
-		int ri = RUIN_CW > 0 && urand() < RUIN_CW ? costRoute() : irand((int)cur.size());
+		int ri = urand() < RUIN_CW ? costRoute() : irand((int)cur.size());
 		if ((int)cur[ri].seq.size() <= ROUTE_REMOVE_MAX) {
 			k = N;
 			for (int c : cur[ri].seq) take(c);
@@ -1609,7 +1647,6 @@ static void candRoutes(int c, vector<int> &cand) {
 		}
 		if ((int)cand.size() >= CAND_ROUTES) break;
 	}
-#if EXTRA_R > 0
 	// idea 114: up to EXTRA_R more routes, from random farther neighbours (village customers see few routes)
 	if ((int)nbrC[c].size() > NBR) {
 		int span = (int)nbrC[c].size() - NBR, added = 0;
@@ -1624,7 +1661,6 @@ static void candRoutes(int c, vector<int> &cand) {
 			}
 		}
 	}
-#endif
 }
 
 // Puts c into a new route nr (the singleton {c}, already rebuilt): an empty slot if there is one, else a new
@@ -1643,8 +1679,6 @@ static void openRoute(int c, GRoute &nr) {
 	routeOf[c] = slot;
 }
 
-// Reinserts c into the cheapest place among the routes of its neighbours (all routes if none is feasible),
-// or a new route. Returns false if c fits nowhere.
 // Cost of the singleton route {c} (INF if infeasible). It depends on c only, so it is computed once instead of
 // building and simulating the route {c} in every reinsert (idea 042).
 static double singletonCost(int c) {
@@ -1660,15 +1694,21 @@ static double singletonCost(int c) {
 
 static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
-#ifndef OLD_FIRST
-#define OLD_FIRST 2
-#endif
-#ifndef HOMEADD
-#define HOMEADD 1
-#endif
 static bool homeOn = false;  // only in the recreate of the main loop
 static vector<int> oldRoute, oldPred;  // of the customers of the last ruin: the route and the last stop before it that stays
 
+// Before the marked customers are removed from the touched routes (idea 167).
+static void rememberOldPlaces(const vector<char> &isRem) {
+	for (int ri : touchedIdx) {
+		int kept = cur[ri].seq[0];  // not in the route any more if it is removed too: ignored by reinsert
+		for (int c : cur[ri].seq)
+			if (isRem[c]) oldRoute[c] = ri, oldPred[c] = kept;
+			else kept = c;
+	}
+}
+
+// Reinserts c into the cheapest place among the routes of its neighbours (all routes if none is feasible),
+// or a new route. Returns false if c fits nowhere.
 static bool reinsert(int c) {
 	static vector<int> cand;
 	candRoutes(c, cand);
@@ -1687,24 +1727,20 @@ static bool reinsert(int c) {
 			memcpy(bestSlot, insSlot, sizeof(int) * nd);
 		}
 	};
-#if HOMEADD
 	// idea 174: the old route, if it still has customers, is always a candidate (main loop only)
 	if (homeOn && oldRoute[c] >= 0 && oldRoute[c] < (int)cur.size() && !cur[oldRoute[c]].seq.empty() &&
 		find(cand.begin(), cand.end(), oldRoute[c]) == cand.end()) {
 		cand.push_back(oldRoute[c]);
 		candHint.push_back(routeOf[oldPred[c]] == oldRoute[c] ? oldPred[c] : 0);
 	}
-#endif
-#if OLD_FIRST
 	// idea 167: most removed customers return to their old route (78-94%), so it is scanned first: a tight bound early
 	for (size_t x = 0; x < cand.size(); x++)
 		if (cand[x] == oldRoute[c]) {
 			swap(cand[0], cand[x]);
 			swap(candHint[0], candHint[x]);
-			if (OLD_FIRST == 2 && routeOf[oldPred[c]] == cand[0]) candHint[0] = oldPred[c];
+			if (routeOf[oldPred[c]] == cand[0]) candHint[0] = oldPred[c];
 			break;
 		}
-#endif
 	for (size_t x = 0; x < cand.size(); x++) scan(cand[x], candHint[x]);
 	if (bestR < 0)
 		for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri, 0);
@@ -1722,11 +1758,6 @@ static bool reinsert(int c) {
 	return true;
 }
 
-// Idea 050, fleet minimisation (SISR style): empties the route with the fewest customers and inserts its customers
-// into the other routes without opening a route; customers that do not fit wait in a pool U. Each iteration
-// ruins near a pooled customer and reinserts the ruined and the pooled customers, those absent most often
-// first; it is accepted if the pool shrinks, or keeps its size with a smaller sum of absence counts. Returns
-// true with cur = a complete solution with one route fewer; otherwise cur is restored.
 // Pool repair of ideas 050/056: the customers of U are not in any route (routeOf = -1). Each iteration ruins near
 // a pooled customer and reinserts the ruined and the pooled customers, those absent most often first; it is
 // accepted if the pool shrinks, or keeps its size with a smaller sum of absence counts. Returns true when the
@@ -1739,9 +1770,7 @@ static bool repairPool(vector<int> U, double endTime, [[maybe_unused]] const cha
 	[[maybe_unused]] long long it = 0;  // for the debug output
 	while (!U.empty() && elapsed() < endTime) {
 		it++;
-		sizeBefore = cur.size();
-		isTouched.assign(sizeBefore, 0);
-		touchedIdx.clear();
+		beginMove();
 		removed.clear();
 		int k = 1 + irand(min(N, RUIN_MAX)), s = U[irand((int)U.size())];
 		for (int j : nbr[s]) {
@@ -1770,11 +1799,7 @@ static bool repairPool(vector<int> U, double endTime, [[maybe_unused]] const cha
 			U = nu;
 			compact();
 		} else {  // undo
-			cur.resize(sizeBefore);
-			restoreTouched();
-			for (int c : order) routeOf[c] = -1;
-			for (int ri : touchedIdx)
-				for (int c : cur[ri].seq) routeOf[c] = ri;
+			undoMove(order);
 		}
 		sumAbs = 0;
 		for (int c : U) sumAbs += ++absn[c];
@@ -1783,13 +1808,22 @@ static bool repairPool(vector<int> U, double endTime, [[maybe_unused]] const cha
 	return U.empty();
 }
 
+// Empties route ri of the R routes and repairs the solution with at most R - 1 routes until endTime.
+static bool removeRoute(int ri, int R, double endTime) {
+	vector<int> U = cur[ri].seq;
+	cur.erase(cur.begin() + ri);
+	reindex();
+	for (int c : U) routeOf[c] = -1;
+	int capSave = routeCap;
+	routeCap = R - 1;
+	bool ok = repairPool(U, endTime, "fleetMin");
+	routeCap = capSave;
+	return ok;
+}
 
-#ifndef FM_MARGIN
-#define FM_MARGIN 0.05  // idea 125: ... if that relative load is below the smallest route's by more than this
-#endif
-#ifndef FM_CHOICE
-#define FM_CHOICE 3  // idea 153: number of routes tried for the removal, the cheapest repair is kept (1 = only the chosen one)
-#endif
+// Idea 050, fleet minimisation (SISR style): empties a route (the one with the fewest customers, or by relative load,
+// ideas 125/153) and repairs the solution without opening a route (repairPool). Returns true with cur = a complete
+// solution with one route fewer; otherwise cur is restored.
 static bool fleetMin(double endTime) {
 	compact();
 	int R = (int)cur.size();
@@ -1822,58 +1856,41 @@ static bool fleetMin(double endTime) {
 		for (int i = 0; i < R; i++)
 			if (rel(i) < rel(rr)) rr = i;
 		if (rel(rr) < rel(r) - FM_MARGIN) r = rr;
-		// idea 153: FM_CHOICE > 1 also tries the next routes by relative load and keeps the cheapest repair
-		if (FM_CHOICE > 1) {
-			vector<int> ord;
-			for (int i = 0; i < R; i++)
-				if (i != r) ord.push_back(i);
-			sort(ord.begin(), ord.end(), [&](int x, int y) { return rel(x) < rel(y); });
-			vector<int> cands = {r};
-			for (int i : ord)
-				if ((int)cands.size() < FM_CHOICE) cands.push_back(i);
-			vector<GRoute> bestState;
-			double bestC = INF;
-			for (size_t t = 0; t < cands.size(); t++) {
-				cur = save;
-				reindex();
-				vector<int> U = cur[cands[t]].seq;
-				cur.erase(cur.begin() + cands[t]);
-				reindex();
-				for (int c : U) routeOf[c] = -1;
-				int capSave = routeCap;
-				routeCap = R - 1;
-				double now = elapsed();
-				bool ok = repairPool(U, now + (endTime - now) / (double)(cands.size() - t), "fleetMin");
-				routeCap = capSave;
-				if (ok) {
-					compact();
-					double c = totalCost(cur);
-					DBG("fleetMin choice %zu (route %d, rel %.2f): cost %.0f\n", t, cands[t], rel(cands[t]), c);
-					if (c < bestC) {
-						bestC = c;
-						bestState = cur;
-					}
+		// idea 153: also tries the next routes by relative load and keeps the cheapest repair
+		vector<int> ord;
+		for (int i = 0; i < R; i++)
+			if (i != r) ord.push_back(i);
+		sort(ord.begin(), ord.end(), [&](int x, int y) { return rel(x) < rel(y); });
+		vector<int> cands = {r};
+		for (int i : ord)
+			if ((int)cands.size() < FM_CHOICE) cands.push_back(i);
+		vector<GRoute> bestState;
+		double bestC = INF;
+		for (size_t t = 0; t < cands.size(); t++) {
+			cur = save;
+			reindex();
+			double now = elapsed();
+			if (removeRoute(cands[t], R, now + (endTime - now) / (double)(cands.size() - t))) {
+				compact();
+				double c = totalCost(cur);
+				DBG("fleetMin choice %zu (route %d, rel %.2f): cost %.0f\n", t, cands[t], rel(cands[t]), c);
+				if (c < bestC) {
+					bestC = c;
+					bestState = cur;
 				}
 			}
-			if (bestC < INF) {
-				cur = move(bestState);
-				reindex();
-				DBG("fleetMin: %d -> %d routes: done (choice)\n", R, R - 1);
-				return true;
-			}
-			cur = move(save);
-			reindex();
-			return false;
 		}
+		if (bestC < INF) {
+			cur = move(bestState);
+			reindex();
+			DBG("fleetMin: %d -> %d routes: done (choice)\n", R, R - 1);
+			return true;
+		}
+		cur = move(save);
+		reindex();
+		return false;
 	}
-	vector<int> U = cur[r].seq;
-	cur.erase(cur.begin() + r);
-	reindex();
-	for (int c : U) routeOf[c] = -1;
-	int capSave = routeCap;
-	routeCap = R - 1;
-	bool ok = repairPool(U, endTime, "fleetMin");
-	routeCap = capSave;
+	bool ok = removeRoute(r, R, endTime);
 	DBG("fleetMin: %d -> %d routes: %s\n", R, R - 1, ok ? "done" : "failed");
 	if (ok) return true;
 	cur = move(save);
@@ -1881,29 +1898,35 @@ static bool fleetMin(double endTime) {
 	return false;
 }
 
-#ifndef SQUEEZE
-#define SQUEEZE 1  // idea 156: K < N and no start fits K routes: an uncapped start squeezed during the search
-#endif
-#ifndef SQ_STEP
-#define SQ_STEP 0.02  // idea 156: one route removal attempt per this share of the search
-#endif
-#ifndef SQ_FM_T
-#define SQ_FM_T 0.1  // idea 156: repair budget of one removal attempt (s)
-#endif
 static vector<GRoute> sqFallback;  // idea 156: the best start with at most K routes, output until the squeeze ends
-#ifndef ACC
-#define ACC 1  // idea 139: 0 = SA, 1 = threshold accepting, 2 = record-to-record
-#endif
-#ifndef ACC_C
-#define ACC_C 2.0  // idea 139: threshold = ACC_C * temp above the current (ACC 1) or best (ACC 2) cost
-#endif
-#ifndef STALL_F
-#define STALL_F 0.2  // idea 132: reset to the best after this share of the search without a new best (0 = off)
-#endif
-#ifndef STALL_GAP
-#define STALL_GAP 0.01  // idea 132: ... if the current solution is more than this above the best
-#endif
 static vector<double> switchLB;  // idea 130: bound of the tariff-switch saving of an urban customer's insertion
+
+// Idea 130: lower bound (<= 0) of the total cost change of inserting the removed customers; sets switchLB of the
+// urban ones. An insertion never lowers the cost, except an urban customer joining a rural-only day (at most
+// S0 - S1 per day). Such a day can only be one that is rural-only now or one where a removed rural customer is
+// active (urban insertions never create one).
+static double switchBound(const vector<int> &removed) {
+	static vector<char> ruralDay;
+	ruralDay.assign(Q, 0);
+	for (auto &rt : cur)
+		for (int q = 0; q < Q; q++)
+			if (rt.lenV.size() && rt.lenV[q] > 0 && !rt.urban[q]) ruralDay[q] = 1;
+	for (int c : removed)
+		if (rcat[c] == 0)
+			for (int q : daysOf[c]) ruralDay[q] = 1;
+	double lb = 0;
+	for (int c : removed)
+		if (rcat[c] == 1) {
+			int n = 0;
+			for (int q : daysOf[c]) n += ruralDay[q];
+			switchLB[c] = (double)max(0LL, S[0] - S[1]) * n;
+			lb -= switchLB[c];
+		}
+	return lb;
+}
+
+// The main search: ruin and recreate with threshold accepting from `start` until endTime; the best solution is
+// written to bestOut.
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
 	switchLB.assign(N + 1, 0);
 	cur = start;
@@ -1938,7 +1961,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 	long long iter = 0;
 	[[maybe_unused]] long long accepted = 0, improved = 0;  // for the debug output
 	double temp = temp0;
-	bool fmDone = FM_AT <= 0, fmTrial = false;
+	bool fmDone = false, fmTrial = false;
 	double lastImpFrac = 0, lastFrac = 0;  // idea 132
 	double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
 	vector<GRoute> fmPre;
@@ -1977,7 +2000,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 			}
 			// idea 132: stall reset. No new best for STALL_F of the search and the current solution clearly
 			// above the best: the search drifted off into a worse region; continue from the best.
-			if (STALL_F > 0 && !fmTrial && !sqActive && frac - lastImpFrac > STALL_F && curCost > bestCost * (1 + STALL_GAP)) {
+			if (!fmTrial && !sqActive && frac - lastImpFrac > STALL_F && curCost > bestCost * (1 + STALL_GAP)) {
 				vector<GRoute> b(bestOut.size());
 				bool ok = true;
 				for (size_t i = 0; i < bestOut.size() && ok; i++) {
@@ -2015,7 +2038,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 			}
 			if (!fmDone && !sqActive && frac >= FM_AT) {
 				fmDone = true;
-				if (FM_TRIAL > 0) fmPre = cur;
+				fmPre = cur;
 				fmPreCost = curCost;
 				fmPreBest = bestCost;
 				double kend = min(endTime, now + FM_BUDGET);
@@ -2023,7 +2046,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 					// idea 093: the trial (and, if kept, the rest of the search) runs with the reduced fleet;
 					// otherwise the search reopens a route at once and the trial tests nothing
 					routeCap = liveRoutes();
-					fmTrial = FM_TRIAL > 0;
+					fmTrial = true;
 					fmTrialEnd = elapsed() + FM_TRIAL;
 					curCost = totalCost(cur);
 					DBG("fleetMin: cost %.0f (best %.0f) at %.2fs\n", curCost, bestCost, elapsed());
@@ -2036,21 +2059,12 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 		}
 #endif
 		iter++;
-		sizeBefore = cur.size();
-		isTouched.assign(sizeBefore, 0);
-		touchedIdx.clear();
+		beginMove();
 		removed.clear();
 		ruin(removed, isRem);
 		// remove them from their routes
 		for (int c : removed) touch(routeOf[c]);
-#if OLD_FIRST
-		for (int ri : touchedIdx) {
-			int kept = cur[ri].seq[0];	// not in the route any more if it is removed too: ignored by reinsert
-			for (int c : cur[ri].seq)
-				if (isRem[c]) oldRoute[c] = ri, oldPred[c] = kept;
-				else kept = c;
-		}
-#endif
+		rememberOldPlaces(isRem);
 		for (int ri : touchedIdx) removeMarked(cur[ri], isRem);
 		for (int c : removed) {
 			routeOf[c] = -1;
@@ -2063,34 +2077,10 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 			sort(removed.begin(), removed.end(), [](int x, int y) { return daysOf[x].size() > daysOf[y].size(); });
 		}
 		bool ok = true;
-		// idea 130: the acceptance threshold is drawn first; the recreate stops (and the move is rejected) as soon
-		// as the partial cost plus a lower bound of the remaining insertions reaches it. An insertion never lowers
-		// the cost, except an urban customer joining a rural-only day (at most S0 - S1 per day). Such a day can
-		// only be one that is rural-only now or one where a removed rural customer is active (urban insertions
-		// never create one).
-		// idea 139: ACC 0 = SA (random threshold, mean temp); 1 = threshold accepting (curCost + ACC_C * temp);
-		// 2 = record-to-record (bestCost + ACC_C * temp)
-		const double thr = ACC == 1 ? curCost + ACC_C * temp
-						 : ACC == 2 ? bestCost + ACC_C * temp
-									: curCost - temp * log(max(1e-300, urand()));
-		double lbRest = 0;
-		{
-			static vector<char> ruralDay;
-			ruralDay.assign(Q, 0);
-			for (auto &rt : cur)
-				for (int q = 0; q < Q; q++)
-					if (rt.lenV.size() && rt.lenV[q] > 0 && !rt.urban[q]) ruralDay[q] = 1;
-			for (int c : removed)
-				if (rcat[c] == 0)
-					for (int q : daysOf[c]) ruralDay[q] = 1;
-			for (int c : removed)
-				if (rcat[c] == 1) {
-					int n = 0;
-					for (int q : daysOf[c]) n += ruralDay[q];
-					switchLB[c] = (double)max(0LL, S[0] - S[1]) * n;
-					lbRest -= switchLB[c];
-				}
-		}
+		// idea 130: the acceptance threshold is known first; the recreate stops (and the move is rejected) as soon
+		// as the partial cost plus a lower bound of the remaining insertions reaches it.
+		const double thr = curCost + ACC_C * temp;  // idea 139: threshold accepting
+		double lbRest = switchBound(removed);
 		homeOn = true;
 		for (int c : removed) {
 			if (!(ok = reinsert(c))) break;
@@ -2113,11 +2103,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 				lastImpFrac = lastFrac;
 			}
 		} else {  // undo
-			cur.resize(sizeBefore);
-			restoreTouched();
-			for (int c : removed) routeOf[c] = -1;
-			for (int ri : touchedIdx)
-				for (int c : cur[ri].seq) routeOf[c] = ri;
+			undoMove(removed);
 		}
 	}
 	DBG("R&R: %lld iterations, %lld accepted, %lld improvements, best %.0f, routes %zu\n", iter, accepted,
@@ -2125,13 +2111,6 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 }
 
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)
-
-#ifndef SPLIT_MAXLEN
-#define SPLIT_MAXLEN 250  // the split considers routes of at most this many customers
-#endif
-#ifndef SPLIT_END
-#define SPLIT_END 0.5  // no giant tour is split after this many seconds; the insertion starts get the rest
-#endif
 
 // Nearest-neighbour tour from the depot (so it starts at the customer nearest to the depot), then 2-opt on the
 // asymmetric d with the depot at both ends. A move reverses p[i..j]; its gain is O(1) from prefix sums of the
@@ -2387,8 +2366,49 @@ static void splitStarts(vector<GRoute> &best, double &bestCost) {
 		bestCost, t2opt, elapsed() - t0, elapsed());
 }
 
-#ifndef CONSTRUCT_END
-#define CONSTRUCT_END 0.15  // multi-start construction stops after this many seconds (ideas 011, 044)
+#ifndef EVAL
+// Warm start (idea 025, non-EVAL builds only): the solution in the file INIT (output format, input ids).
+static vector<GRoute> readInitSolution() {
+	FILE *f = fopen(getenv("INIT"), "r");
+	int R = 0;
+	if (!f || fscanf(f, "%d", &R) != 1) {
+		fprintf(stderr, "INIT: cannot read %s\n", getenv("INIT"));
+		exit(1);
+	}
+	vector<GRoute> start(R);
+	vector<char> seen(N + 1, 0);
+	vector<int> inId(n1);  // input id -> internal id (idea 067 renumbers the customers)
+	for (int i = 0; i < n1; i++) inId[origId[i]] = i;
+	int count = 0;
+	for (auto &r : start) {
+		int m = 0;
+		if (fscanf(f, "%lld %d", &r.tau, &m) != 2) {
+			fprintf(stderr, "INIT: bad route line\n");
+			exit(1);
+		}
+		r.seq.resize(m);
+		for (int &c : r.seq) {
+			if (fscanf(f, "%d", &c) != 1 || c < 1 || c > N || seen[inId[c]]) {
+				fprintf(stderr, "INIT: bad or duplicated customer\n");
+				exit(1);
+			}
+			c = inId[c];
+			seen[c] = 1;
+			count++;
+		}
+		if (!rebuild(r)) {
+			fprintf(stderr, "INIT: infeasible route\n");
+			exit(1);
+		}
+	}
+	fclose(f);
+	if (count != N) {
+		fprintf(stderr, "INIT: %d of %d customers present\n", count, N);
+		exit(1);
+	}
+	DBG("INIT: %d routes, cost %.0f (%.2fs)\n", R, totalCost(start), elapsed());
+	return start;
+}
 #endif
 
 // Multi-start construction until CONSTRUCT_END, then ruin and recreate until the time limit.
@@ -2414,45 +2434,8 @@ static vector<Route> solve() {
 
 	const double constructEnd = CONSTRUCT_END, searchEnd = SEARCH_END;
 #ifndef EVAL
-	if (getenv("INIT")) {  // idea 025: warm start from a solution file, no construction
-		FILE *f = fopen(getenv("INIT"), "r");
-		int R = 0;
-		if (!f || fscanf(f, "%d", &R) != 1) {
-			fprintf(stderr, "INIT: cannot read %s\n", getenv("INIT"));
-			exit(1);
-		}
-		vector<GRoute> start(R);
-		vector<char> seen(N + 1, 0);
-		vector<int> inId(n1);  // input id -> internal id (idea 067 renumbers the customers)
-		for (int i = 0; i < n1; i++) inId[origId[i]] = i;
-		int count = 0;
-		for (auto &r : start) {
-			int m = 0;
-			if (fscanf(f, "%lld %d", &r.tau, &m) != 2) {
-				fprintf(stderr, "INIT: bad route line\n");
-				exit(1);
-			}
-			r.seq.resize(m);
-			for (int &c : r.seq) {
-				if (fscanf(f, "%d", &c) != 1 || c < 1 || c > N || seen[inId[c]]) {
-					fprintf(stderr, "INIT: bad or duplicated customer\n");
-					exit(1);
-				}
-				c = inId[c];
-				seen[c] = 1;
-				count++;
-			}
-			if (!rebuild(r)) {
-				fprintf(stderr, "INIT: infeasible route\n");
-				exit(1);
-			}
-		}
-		fclose(f);
-		if (count != N) {
-			fprintf(stderr, "INIT: %d of %d customers present\n", count, N);
-			exit(1);
-		}
-		DBG("INIT: %d routes, cost %.0f (%.2fs)\n", R, totalCost(start), elapsed());
+	if (getenv("INIT")) {
+		vector<GRoute> start = readInitSolution();
 		vector<Route> out;
 		ruinAndRecreate(start, searchEnd, out);
 		return out;
@@ -2467,9 +2450,7 @@ static vector<Route> solve() {
 	[[maybe_unused]] double splitBest = bestCost, insBest = INF;
 	for (int attempt = 0;; attempt++) {
 		double limit = bestCost < INF ? constructEnd : searchEnd;
-#if SQUEEZE
 		if (K < N) limit = min(limit, 1.0);  // idea 156: no endless capped attempts, the squeeze takes over
-#endif
 #ifdef FIXED_ITERS
 		if (attempt >= 5) break;  // the 3 fixed orders + 2 noisy ones, regardless of time
 #else
@@ -2504,7 +2485,6 @@ static vector<Route> solve() {
 		}
 	}
 	DBG("starts: split best %.0f, insertion best %.0f\n", splitBest, insBest);
-#if SQUEEZE
 	// idea 156: only when no start fits K routes (split and capped insertion failed); as a better start for
 	// a binding cap it was worse (+0.45%, stage 2)
 	if (K < N && bestCost >= INF && !orders.empty()) {
@@ -2526,7 +2506,6 @@ static vector<Route> solve() {
 			best = routes;
 		}
 	}
-#endif
 	if (bestCost >= INF) return {};
 	vector<Route> out;
 	ruinAndRecreate(best, searchEnd, out);
