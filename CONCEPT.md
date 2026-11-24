@@ -503,6 +503,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 183 | [Compute elasticity](ideas/183_iteration_of_144_compute_elasticity.md) | diagnostic | 0.77× +0.126% (se 0.098), 2× −0.395% (se 0.093), 4× −0.651%: compute still pays, a little less than in 144 (2× −0.47%); by the rule no conclusion about the speed ideas |
 | 184 | [Single-day ruin](ideas/184_iteration_of_018_single_day_ruin.md) | not run | Design error: gen2/gen7 contain no one-day customer; continued as 185 |
 | 185 | [Single-day ruin, rare set](ideas/185_iteration_of_184_single_day_ruin_rare_set.md) | failed | New set gen8/ (9 rare-visit instances): single-day ruin +0.130% (t +3.5) against normal continuation, 10% / 30% in the search +0.13 / −0.11% (n.s.); iterations only ×1.12 |
+| 186 | [Carry the day bounds](ideas/186_iteration_of_179_carry_day_bounds.md) | partial (not adopted) | Exact prototype: 8 of 8 instances × 3 seeds identical; local time ×0.971 (carry, `BOUND_STOP` 0.02), ×0.987 (only `BOUND_STOP` 0.05); worth about +0.02 points |
 
 Status values: proposed / in progress / worked / partial / failed.
 
