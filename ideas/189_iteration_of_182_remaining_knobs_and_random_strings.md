@@ -27,3 +27,11 @@ Rule, fixed before the first run: to stage 2 go at most the 3 best variants with
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (variants by `-D` macros on `4a079ad`; the plan is `9574876`). 15 variants in stage 1, 1 in stage 2, all runs feasible.
+- **Stage 1** (92 runs each, pooled % against the base, se about 0.09): `STR_ROUTES` 2 −0.146 (t −1.55), `R_STR` 0.85 −0.104 (t −1.0), `ROUTE_REMOVE_MAX` 55 −0.082 (t −0.9), `STR_SKIP` 0.3 −0.042,
+  `STR_RND` 4 −0.030, `FM_AT` 0.25 −0.012, `FM_AT` 0.5 −0.009, `R_REL` 0.30 −0.005, `REL_P` 0.5 +0.004, `REL_P` 0.85 +0.008, `STR_ROUTES` 4 +0.010, `R_REL` 0.10 +0.035, `R_STR` 0.65 +0.053, `RUIN_CW` 0.6 +0.055,
+  `RUIN_CW` 0.9 +0.124 (t +1.4). Only `STR_ROUTES` 2 met the rule.
+- **Stage 2** (seeds 631–640, 230 runs): `STR_ROUTES` 2 −0.068% (se 0.057, t −1.19); gen2 −0.117 (t −1.1), gen7 +0.014, gen8 −0.080 (t −0.9). Below the bar.
+- **Verdict:** failed. The knobs are a plateau, the randomised strings do nothing. The sign of `STR_ROUTES` 2 held, the test was weak for an effect of 0.07%: one larger replication is planned as 190.
+- **Lessons:** half of the best stage-1 value was the winner's curse again (−0.146 → −0.068).
