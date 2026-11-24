@@ -466,6 +466,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 177 | [Lazy rest, distance first](ideas/177_iteration_of_168_lazy_rest_distance_first.md) | partial (kept) | Exact: the loop over c's inactive days runs only in the calls that need it: local time ×0.974 (8 instances, all faster); distance before capacity in `fastSlot`: no gain. Judge: five draws, mean 94.94 (se 0.10), no speed probe |
 | 178 | [Code cleanup](ideas/178_code_cleanup.md) | worked | Dead code removed, parameters in one block, repeated parts extracted; 261 of 261 fixed-work runs byte-identical to `59c6ccb`, same speed. Phase shares measured: scan 66–75%, `insertCustomer` 9–18% |
 | 179 | [Bound of the whole insertion call](ideas/179_iteration_of_145_call_level_bound.md) | worked (exact) | Day minima of the insertion bound exclude a whole call before the scan: 114 of 114 runs byte-identical; local time ×0.844, judge ×0.774 (tests 6–25); one draw 94.31, local 10 s cost +0.04% (se 0.14) |
+| 180 | [Tight K diagnostic](ideas/180_iteration_of_157_tight_k_tightness.md) | diagnosis | Of 123 K-limited fuzz instances 4 are invalid, all with worst-day routes / K ≥ 0.80 (heuristic); below 0.8 none of 118. Official t12 0.36, t18 0.32: no change |
 
 Status values: proposed / in progress / worked / partial / failed.
 

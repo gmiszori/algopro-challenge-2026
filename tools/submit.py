@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "src", "utvonal.cpp")
 LOG = os.path.join(ROOT, "results", "log.csv")
 SUBLOG = os.path.join(ROOT, "results", "submissions.csv")
-MIN_GAP = 125  # seconds between submissions (judge: 120)
+MIN_GAP = 121  # seconds between submissions (judge: 120)
 
 
 def die(msg):
