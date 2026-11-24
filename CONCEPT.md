@@ -254,7 +254,7 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 **Last submission: `4a079ad`** = idea 179 (exact, judge time ×0.77 at fixed work). Judge A/B against `59c6ccb` (177), 2026-11-24: 5 interleaved
 pairs 94.956 against 94.890, extended by 3 pairs on the user's order; all 8 pairs 94.924 against 94.933, difference −0.009 (se 0.099): no
-difference. By the mean rule of the 8 pairs `59c6ccb` is ahead by 0.009; **which one stays last is the user's open decision.** All draws:
+difference. By the mean rule of the 8 pairs `59c6ccb` is ahead by 0.009; the user decided to keep `4a079ad` (same decisions, faster). All draws:
 `4a079ad` 94.84 (15, max 95.28), `59c6ccb` 94.94 (13, max 95.23). The expected gain of 179 (about +0.18 by the compute curve) is not visible.
 Local 10 s runs (8 instances × 6 seeds): +0.04%, se 0.14. Max judge time 9.906 s, all valid. Fuzz 39 of 40 (f1808 also fails with the old code, see 180). The release before, `59c6ccb` = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
 2026-11-24: 94.91, 94.80, 95.07, 94.69, 95.23 (mean 94.94, se 0.10), max time 9.906 s. The release before, `99fe782` = idea 174 (old route always a
