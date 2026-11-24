@@ -24,3 +24,9 @@ measured against 193 on the development set and confirmed on gen11 (small) with 
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototypes `build/x189/pool2.cpp`, `sp2.cpp`; plan `c94392b`).
+- **Pre-test** (seeds 2501–2502, 66 small and 44 large runs per variant). At 0.3 s: small p1 −0.050% (se 0.020), p2 −0.040%, p3 −0.039%; large p1 −0.004%, p2 0.000%, p3 0.000%. At 20 s: small −0.062 to −0.063%, large −0.008 to −0.012%.
+  Timeouts at 0.3 s: 52 to 63 of 66 (small), all 44 (large): the exact search does not finish on the denser pools (2166–6690 routes).
+- **Verdict:** failed by the rule (0.10% needed on either set); no solver version.
+- **Lessons:** the mean is carried by one instance (−1.2%); on large N recombining routes of one run gives nothing (032 again).

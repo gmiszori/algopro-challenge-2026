@@ -533,6 +533,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 197 | [Mixed settings in the three runs](ideas/197_iteration_of_193_mixed_settings_runs.md) | failed | Temperature / ruin size per run, N ≤ 700: +0.03 to +0.07% (t 0.6 to 1.5) on 198 pairs |
 | 198 | [Block move, measured again](ideas/198_iteration_of_162_block_move_remeasured.md) | failed | 5% / 2% cluster block moves on 55 instances, 330 pairs: −0.005% / +0.012%: 162 is neutral |
 | 199 | [Set partitioning over the three runs](ideas/199_iteration_of_032_set_partitioning_over_three_runs.md) | failed | Offline exact partition of new-best routes: −0.081% (t −5.7, every type gains) below the 0.10% rule; 200 tests a denser pool |
+| 200 | [Denser route pool, realistic time](ideas/200_iteration_of_199_denser_route_pool.md) | failed | 0.3 s exact search: −0.04 to −0.05% on N ≤ 700, 0.00% on larger N; timeouts on the denser pools |
 
 Status values: proposed / in progress / worked / partial / failed.
 
