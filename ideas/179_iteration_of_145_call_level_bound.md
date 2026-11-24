@@ -33,3 +33,22 @@ lateness; the existing pruning has the same property.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `80942e2` (kept); judge probes `d5c3d64` (old code) and `a4d24fc` (new code), submission `4a079ad` (same code as `80942e2`).
+- **Identity:** outputs (md5) equal to `7b30c97` at `FIXED_ITERS` 8000 on 114 of 114 runs (57 instances × seeds 1, 2);
+  `CHECK_PRUNE`, `CHECK_FAST` + `CHECK_REBUILD` and `_GLIBCXX_ASSERTIONS` builds clean on 10 instances each.
+- **Time, local** (user time at `FIXED_ITERS` 12000, real seeds, 6 instances × 2 seeds): 0.844. The first prototype gave 0.872 on 6
+  instances that were not used for the choice of the variant.
+- **Judge probes** (`FIXED_ITERS` 8000, 2026-11-24): the same cost on all 26 tests; time ratio 0.808 on tests 6–25, 0.774 after
+  subtracting 0.15 s start-up (0.65–0.96, faster on 20 of 20).
+- **Fuzz** (`tools/fuzz.sh 40 1790 4`): 39 of 40 feasible; f1808 (N 802, K 20) is infeasible with the code of `7b30c97` too (2 of 2 runs).
+- **Local 10 s runs** (wall clock, 8 instances × 6 paired seeds, against `7b30c97`): iterations ×1.16–1.32, cost +0.04% (se 0.14); per
+  instance −0.42% … +0.62% (u22a −0.38% t −3.8, r16 +0.62% t 2.4). Expected from the compute curve: about −0.15%; not resolved.
+- **Local run** (`4a079ad`, results/log.csv, one draw): sum 4.773 (t04 0.969, t06 0.941, t12 0.863, t18 1.000, t24 1.000), all feasible;
+  178 had 4.796.
+- **Judge submission:** 94.31 (one draw, max time 9.905 s, all tests feasible). Below the 94.94 mean of 177 (five draws): at sd ≈ 0.3 a
+  draw 0.6 low is unlikely but not impossible; with identical decisions per iteration there is no mechanism for a loss. Not resolved.
+- **Verdict:** worked as an exact speed-up (judge ×0.77 at fixed work); the gain in points is not measured yet.
+- **Lessons:** 145 counted single positions; excluding whole calls by independent day minima is the larger saving. An early stop must
+  keep the old lower bound. `EVAL` builds ignore `SEED`: use builds without it for seed comparisons (an earlier "4 seeds" timing in
+  this session was four repeats of one run).

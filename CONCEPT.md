@@ -117,7 +117,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start), `ROUTE_CAP` (route cap override). The parameters are in one block at the top.
 
-### The solver (`src/utvonal.cpp`, ~2550 lines, tab indented, `7b30c97`)
+### The solver (`src/utvonal.cpp`, ~2600 lines, tab indented, `80942e2`)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -248,9 +248,10 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate = last submission: `59c6ccb`** = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
-2026-11-24: 94.91, 94.80, 95.07, 94.69, 95.23 (mean 94.94, se 0.10), max time 9.906 s. `src/` is ahead of it: `7b30c97` (idea 178,
-cleanup, byte-identical decisions), not submitted, fuzz still to run. The release before, `99fe782` = idea 174 (old route always a
+**Last submission: `4a079ad`** = idea 179 (exact, judge ×0.77 time at fixed work) on top of 178: one draw 94.31, max time 9.905 s;
+fuzz 39 of 40 (f1808 also fails with the old code). Identical decisions per iteration, so the low draw is taken as noise but the gain
+in points is not measured (local 10 s runs: +0.04%, se 0.14). The release before, `59c6ccb` = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
+2026-11-24: 94.91, 94.80, 95.07, 94.69, 95.23 (mean 94.94, se 0.10), max time 9.906 s. The release before, `99fe782` = idea 174 (old route always a
 candidate) on top of 167, `SEARCH_END` 9.9 s: judge A/B on 2026-11-23, 5 pairs: 94.75 against 94.71 (se of the difference 0.25: no
 visible difference); after the decision 95.04. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
 and 154). Judge, two draws on 2026-11-23: 94.97, 94.71; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
@@ -260,7 +261,7 @@ old, tests 6–25): 165 ×0.87, 167 ×0.95.
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)**. Speed probes of fixed-work builds score ~91.7 (they stop
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)** → 94.31 (179, one draw). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -464,6 +465,7 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 176 | [Stale seeds](ideas/176_iteration_of_058_stale_seeds.md) | failed | Ruin seeds by fewest fruitless or oldest removals (5 variants): −0.05 to +0.20% in stage 1, all noise |
 | 177 | [Lazy rest, distance first](ideas/177_iteration_of_168_lazy_rest_distance_first.md) | partial (kept) | Exact: the loop over c's inactive days runs only in the calls that need it: local time ×0.974 (8 instances, all faster); distance before capacity in `fastSlot`: no gain. Judge: five draws, mean 94.94 (se 0.10), no speed probe |
 | 178 | [Code cleanup](ideas/178_code_cleanup.md) | worked | Dead code removed, parameters in one block, repeated parts extracted; 261 of 261 fixed-work runs byte-identical to `59c6ccb`, same speed. Phase shares measured: scan 66–75%, `insertCustomer` 9–18% |
+| 179 | [Bound of the whole insertion call](ideas/179_iteration_of_145_call_level_bound.md) | worked (exact) | Day minima of the insertion bound exclude a whole call before the scan: 114 of 114 runs byte-identical; local time ×0.844, judge ×0.774 (tests 6–25); one draw 94.31, local 10 s cost +0.04% (se 0.14) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -533,7 +535,7 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   (067); local timings do not predict the judge (068, 082, 095, 104, 155: locally faster, judge slower or
   neutral). Decide speed ideas by judge probes of fixed-work builds.
 - After 135 and 145 the exact-speedup stream looked exhausted (165 found a structural one): no hot spot (135: bestInsertImpl 36%, fastSlot 28%,
-  simulateDay 15%), a bound-before-propagation design gives only ~1.1× (145). Kept speedups: 004/005, 010, 014,
+  simulateDay 15%), a bound-before-propagation design gives only ~1.1× per position (145); per call it gives 1.29× on the judge (179). Kept speedups: 004/005, 010, 014,
   031, 042, 045, 046, 059, 087, 098, 099, 126, 129, 130, 154.
 - Iteration count alone is not the lever it seems: early aborts with a few wrong decisions cancel their gain
   (020); the equivalent early rejection (130) is exact.
