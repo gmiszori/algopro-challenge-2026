@@ -528,6 +528,8 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 194 | [Knobs of the small-N runs](ideas/194_iteration_of_193_knobs_small_n.md) | failed | `RESTARTS` 2–6, `TEMP_FACTOR`, `RUIN_MAX`, `FM_AT` on top of 193: `TEMP_FACTOR` 12 −0.155% (t −2.3) in stage 1, +0.037% (t +0.7) on 16 new instances |
 | 195 | [Capped second run](ideas/195_iteration_of_193_capped_second_run.md) | failed | Runs 2 (and 3) from the best with one route removed: +0.19 to +0.52% (t 3.7 to 8.8) on 198 pairs: the fleet size is a symptom |
 | 196 | [Short anneals, then the best continues](ideas/196_iteration_of_193_short_anneals_then_best.md) | failed | N ≤ 700: best variant −0.116% (t −1.6) below the rule; larger N +0.12 to +0.32%, urban many-window worst |
+| 197 | [Mixed settings in the three runs](ideas/197_iteration_of_193_mixed_settings_runs.md) | failed | Temperature / ruin size per run, N ≤ 700: +0.03 to +0.07% (t 0.6 to 1.5) on 198 pairs |
+| 198 | [Block move, measured again](ideas/198_iteration_of_162_block_move_remeasured.md) | failed | 5% / 2% cluster block moves on 55 instances, 330 pairs: −0.005% / +0.012%: 162 is neutral |
 
 Status values: proposed / in progress / worked / partial / failed.
 

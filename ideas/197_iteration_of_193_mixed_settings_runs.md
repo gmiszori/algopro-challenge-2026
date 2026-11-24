@@ -24,3 +24,8 @@ variant), fixed work, against 193. Rule, fixed before the run: the best variant 
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototype `build/x189/mx.cpp`, `-DMX=1…4`; `MX` 0 gives the cost and iteration count of 193 on the smoke run; plan `33c8ab7`).
+- **Development set** (33 instances, seeds 2301–2306, 198 pairs, against 193): m4 +0.026% (se 0.043, t +0.6), m3 +0.046% (t +1.2), m2 +0.055% (t +1.3), m1 +0.069% (t +1.5). No type gains significantly except z13 m3 −0.23 (t −2.1), not used.
+- **Verdict:** failed, no confirmation run.
+- **Lessons:** the three runs are already diverse; other settings per run cost a little, as 194 found for all runs at once.

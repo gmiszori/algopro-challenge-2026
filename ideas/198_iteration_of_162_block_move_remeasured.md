@@ -24,3 +24,8 @@ so code size is checked.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototype `build/x189/bl.cpp`; `BLOCK_P` 0 gives the cost and iteration count of 193 on the smoke run; plan `33c8ab7`).
+- **Development set** (55 instances, seeds 2301–2306, 330 pairs): b05 −0.005% (se 0.050, t −0.1), b02 +0.012% (se 0.047, t +0.2). Worse on u22 (+0.45, t +4.5; b02 +0.80, t +3.1); the gains (r16 −0.56, z13 −0.22, q23 −0.34) are within the noise.
+- **Verdict:** failed; no confirmation run. 162 is confirmed as neutral, the cap on the judge did not hide a gain.
+- **Lessons:** the old local signs (g19, g21, t12 −0.4 to −0.6%) were seed noise.
