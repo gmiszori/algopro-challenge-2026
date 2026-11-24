@@ -32,7 +32,7 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Confirmation** (gen10, new instances, seeds 1701–1716, 480 pairs, fixed work): 20 mid-size instances **−0.211%** (se 0.047, t −4.44, 320 pairs; instance level −0.211, se 0.067, t −3.13); type 11 −0.387 (t −3.0), 12 −0.207
   (t −2.1), 13 −0.179 (t −2.2), 14 −0.230 (t −2.0), 15 −0.051 (t −0.5); 10 small ones −0.042 (t −2.1, only y06 −0.29 and y08 −0.11 differ from 0). The rule is met.
 - **Checks:** ASan / UBSan / `_GLIBCXX_ASSERTIONS` clean on 10 instances; fuzz 40 of 40 (seeds 2200–2239), slowest rerun 9.90 s (the first launches of a fresh binary on macOS take up to 10.18 s); local `run_all` feasible on all
-  tests. Source 98,363 bytes or less (limit 100 KB).
+  tests. Source 98,365 bytes (limit 100 KB).
 - **Judge:** see CONCEPT (submissions after 22:00 on 2026-11-24 with the new target costs).
 - **Verdict:** worked.
 - **Lessons:** the restart ideas 037 and 127 were "failed" on the types they measured; a type-dependent effect needs the type split first. The group that gains is the small N, not the iteration count (the 24-like types lose: +0.3 to +0.7%).
