@@ -4,7 +4,6 @@
 // Without EVAL, debug information goes to stderr.
 #include <bits/stdc++.h>
 using namespace std;
-#define FIXED_ITERS 8000  // judge probe of idea 179 (probe_new), removed after the submission
 
 // ---------------------------------------------------------------- timer
 
