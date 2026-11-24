@@ -115,9 +115,9 @@ build/             binaries, scratch runs, fixed-work cache (git-ignored)
 Conventions in `src/utvonal.cpp`: `#ifdef EVAL` = judge build (no debug output); locally the solver's progress
 goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a `-DNAME=value` build; the comment
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
-(deterministic n iterations), `INIT=FILE` (warm start), `CAP_K` (route cap override).
+(deterministic n iterations), `INIT=FILE` (warm start), `ROUTE_CAP` (route cap override). The parameters are in one block at the top.
 
-### The solver (`src/utvonal.cpp`, ~2550 lines, tab indented, `73bfb41`)
+### The solver (`src/utvonal.cpp`, ~2550 lines, tab indented, `7b30c97`)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -248,9 +248,11 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate = last submission: `99fe782`** = idea 174 (old route always a candidate) on top of 167, `SEARCH_END`
-9.9 s. Judge A/B on 2026-11-23, 5 pairs: 94.75 against 94.71 (se of the difference 0.25: no visible difference); after
-the decision 95.04. `src/` is ahead of it: `59c6ccb` (idea 177, exact, locally −2.6% time), not submitted yet. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
+**Release candidate = last submission: `59c6ccb`** = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
+2026-11-24: 94.91, 94.80, 95.07, 94.69, 95.23 (mean 94.94, se 0.10), max time 9.906 s. `src/` is ahead of it: `7b30c97` (idea 178,
+cleanup, byte-identical decisions), not submitted, fuzz still to run. The release before, `99fe782` = idea 174 (old route always a
+candidate) on top of 167, `SEARCH_END` 9.9 s: judge A/B on 2026-11-23, 5 pairs: 94.75 against 94.71 (se of the difference 0.25: no
+visible difference); after the decision 95.04. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
 and 154). Judge, two draws on 2026-11-23: 94.97, 94.71; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
 94.99; `37b2ac3` drew 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.22). Judge probes (time new /
 old, tests 6–25): 165 ×0.87, 167 ×0.95.
@@ -258,7 +260,7 @@ old, tests 6–25): 165 ×0.87, 167 ×0.95.
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71). Speed probes of fixed-work builds score ~91.7 (they stop
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)**. Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -460,7 +462,8 @@ typical draw we are behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0
 | 174 | [Old route always a candidate](ideas/174_iteration_of_167_old_route_always_candidate.md) | adopted, unproven | The old route exists but is not offered in 0.8–7% of the reinsertions; always offering it: all fresh data −0.085% (se 0.060, t −1.4; both local rules failed); judge A/B of 5 pairs +0.04 (se 0.25), adopted by the mean rule; third local test, 35 instances × 22 fresh seeds: −0.073% (se 0.043, t −1.7), kept |
 | 175 | [Local-scale threshold](ideas/175_iteration_of_139_local_scale_threshold.md) | failed | Threshold scaled by the local cost level (4 variants) +0.01 to +0.19%; `RUIN_CW` schedule +0.26 / +0.35% (t up to 2.9): stage 1, nothing better than the base |
 | 176 | [Stale seeds](ideas/176_iteration_of_058_stale_seeds.md) | failed | Ruin seeds by fewest fruitless or oldest removals (5 variants): −0.05 to +0.20% in stage 1, all noise |
-| 177 | [Lazy rest, distance first](ideas/177_iteration_of_168_lazy_rest_distance_first.md) | partial (kept) | Exact: the loop over c's inactive days runs only in the calls that need it: local time ×0.974 (8 instances, all faster); distance before capacity in `fastSlot`: no gain. Judge not probed yet |
+| 177 | [Lazy rest, distance first](ideas/177_iteration_of_168_lazy_rest_distance_first.md) | partial (kept) | Exact: the loop over c's inactive days runs only in the calls that need it: local time ×0.974 (8 instances, all faster); distance before capacity in `fastSlot`: no gain. Judge: five draws, mean 94.94 (se 0.10), no speed probe |
+| 178 | [Code cleanup](ideas/178_code_cleanup.md) | worked | Dead code removed, parameters in one block, repeated parts extracted; 261 of 261 fixed-work runs byte-identical to `59c6ccb`, same speed. Phase shares measured: scan 66–75%, `insertCustomer` 9–18% |
 
 Status values: proposed / in progress / worked / partial / failed.
 

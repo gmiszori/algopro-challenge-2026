@@ -38,6 +38,8 @@ _Filled in after implementation. This is the only section that may be edited lat
   All relative to `99fe782`; the bit loop alone is 0.980.
 - **Time, fresh seeds 11–18** (8 instances, alternating, against `99fe782`): lazy rest 0.974 (per instance 0.968–0.986, all below 1), the
   bit loop alone 0.989. Distance first was not repeated: it is slower than the lazy rest alone.
-- **Judge:** not probed yet when this was written.
+- **Judge:** five submissions of `59c6ccb` on 2026-11-24: 94.91, 94.80, 95.07, 94.69, 95.23, mean 94.94 (sd 0.21, se 0.10), max time
+  9.906 s. The 14 draws since 167 before them had mean 94.79; the difference is within the noise and no fixed-work speed probe was run,
+  so the judge neither confirms nor refutes the local speed gain.
 - **Verdict:** partial, lazy rest kept (exact, locally −2.6%). Expected value from the notes (2× compute ≈ +0.5 points): about +0.02 points.
 - **Lessons:** a loop that runs on every call must be checked against the share of calls that use its result.
