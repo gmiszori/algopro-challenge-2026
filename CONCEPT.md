@@ -270,6 +270,10 @@ old, tests 6–25): 165 ×0.87, 167 ×0.95.
 94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)** → 94.84 (179, 15 draws; A/B against 177, 8 pairs: −0.01, se 0.10). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
+**Submissions after 22:00 on 2026-11-24** (`0e990ee` = 193, 10 draws, 22:05–22:29): 94.91, 95.16, 94.81, 94.99, 95.01, 95.02, 94.87, 95.22, 94.96, 94.52; mean 94.947 (sd 0.194, se 0.061), max judge time 9.906 s, all valid. The
+targets shown for every test were still the old ones (no announcement of the finished update at 22:32), so this is not yet the mean under the new targets; the judge is to re-evaluate them. Last submission: the tenth (94.52).
+Same targets, earlier code `4a079ad` / `49fcf55` (16 draws): 94.867 (sd 0.244); difference +0.080 (se 0.087): not significant, only descriptive.
+
 **Target costs lowered on 2026-11-24 22:00 (organisers' announcement).** Some tests (where several teams had the maximum) get a lower G (line 4 of the input); the formula
 is unchanged. Submissions sent before 22:00 do not count for the results and keep their old scores, so **a resubmission after 22:00 is required** and all scores above and
 below (and every A/B in points) belong to the old targets: never compare across the change. Our code reads G only for the debug output, so no decision depends on it. Tests at the cap in `49fcf55`:
