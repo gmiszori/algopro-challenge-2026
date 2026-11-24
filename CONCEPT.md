@@ -527,6 +527,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 193 | [Three runs for N ≤ 700](ideas/193_iteration_of_192_three_runs_small_n.md) | worked | `RESTARTS` 3 if N ≤ 700: new instances of types 11–15 −0.211% (t −4.4, 320 pairs; instance level t −3.1), all five types ≤ 0, small ones −0.04%; `0e990ee` |
 | 194 | [Knobs of the small-N runs](ideas/194_iteration_of_193_knobs_small_n.md) | failed | `RESTARTS` 2–6, `TEMP_FACTOR`, `RUIN_MAX`, `FM_AT` on top of 193: `TEMP_FACTOR` 12 −0.155% (t −2.3) in stage 1, +0.037% (t +0.7) on 16 new instances |
 | 195 | [Capped second run](ideas/195_iteration_of_193_capped_second_run.md) | failed | Runs 2 (and 3) from the best with one route removed: +0.19 to +0.52% (t 3.7 to 8.8) on 198 pairs: the fleet size is a symptom |
+| 196 | [Short anneals, then the best continues](ideas/196_iteration_of_193_short_anneals_then_best.md) | failed | N ≤ 700: best variant −0.116% (t −1.6) below the rule; larger N +0.12 to +0.32%, urban many-window worst |
 
 Status values: proposed / in progress / worked / partial / failed.
 

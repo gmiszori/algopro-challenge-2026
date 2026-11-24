@@ -26,3 +26,9 @@ its mean ≤ −0.10% and t ≤ −2. Confirmation on new instances (gen11 for s
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototype `build/x189/sh.cpp`, macros ZK / ZP / ZH = k / p / hot; plan `5d5ee82`).
+- **Stage 1** (seeds 2201–2204, fixed work, 1760 runs). Small set (33 instances, 132 pairs, against 193): s7 (k 4, p .12, hot .1) −0.116% (se 0.072, t −1.6), s2 −0.055, s6 −0.055, s3 −0.036, s5 −0.026, s1 +0.074, s4 +0.173.
+  Large set (22 instances, 88 pairs, against the single run): s4 +0.122% (t +1.2), s3 +0.243, s7 +0.259, s2 +0.278, s6 +0.288, s5 +0.293, s1 +0.322 (t +2.1 to +3.4 for all but s4). Smoke runs of one seed (s13b −2.3%) did not hold.
+- **Verdict:** failed: no variant meets the rule (≤ −0.10% and t ≤ −2) on either set; no confirmation run. The s7 mean is carried by z12 (−0.73%, t −1.6).
+- **Lessons:** on N ≤ 700 the continuation is about as good as 193's three full runs; on larger N the basin choice by a short annealing costs more than it returns, worst on the urban many-window types (u22 +1.1%).
