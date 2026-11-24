@@ -30,3 +30,11 @@ Rules fixed in advance:
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (build copy `build/x181/day.cpp`; identity at `DAY_P` 0 checked on r14).
+- **(a) Continuation** (9 instances × 2 seeds, 3× work): normal ruins −0.212% from the start (se 0.033), single-day ruins −0.082% (se 0.012); single-day against normal
+  +0.130% (se 0.037, t +3.5; types 12 / 18 / 23: +0.04 / +0.21 / +0.14%). Iterations only ×1.12.
+- **(b) In the main search** (36 runs per variant): `DAY_P` 0.1 +0.132% (se 0.116, t +1.13), 0.3 −0.105% (se 0.141, t −0.74).
+- **Verdict:** failed by both rules.
+- **Lessons:** an iteration on one-day customers is not much cheaper (×1.12), and the normal ruins find more. The one-day customers are not the free part of the assignment once the routes are
+  good. gen8/ stays as a rare-visit set for later screens.
