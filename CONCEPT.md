@@ -516,6 +516,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 191 | [Knobs on the uncovered types](ideas/191_iteration_of_189_knobs_on_uncovered_types.md) | failed | New suite gen9/ (types 13, 15, 24, 11; 12 instances): 11 knob variants, 72 runs each, −0.02 to +0.23%: plateau there too |
 | 192 | [Restarts by type](ideas/192_iteration_of_127_restarts_by_type.md) | partial | Best of R short runs: small N types gain (R 3: 12 −0.50%, 11 −0.30%, 13 −0.24%), the 24-like and urban ones lose; no rule by iteration count, so 193 |
 | 193 | [Three runs for N ≤ 700](ideas/193_iteration_of_192_three_runs_small_n.md) | worked | `RESTARTS` 3 if N ≤ 700: new instances of types 11–15 −0.211% (t −4.4, 320 pairs; instance level t −3.1), all five types ≤ 0, small ones −0.04%; `0e990ee` |
+| 194 | [Knobs of the small-N runs](ideas/194_iteration_of_193_knobs_small_n.md) | failed | `RESTARTS` 2–6, `TEMP_FACTOR`, `RUIN_MAX`, `FM_AT` on top of 193: `TEMP_FACTOR` 12 −0.155% (t −2.3) in stage 1, +0.037% (t +0.7) on 16 new instances |
 
 Status values: proposed / in progress / worked / partial / failed.
 

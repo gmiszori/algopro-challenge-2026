@@ -24,3 +24,10 @@ seeds different from gen8–gen10, 16 of types 11–15) and new run seeds with t
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (variants by `-D` macros on `0e990ee`; plan `95eb9b9`, suite gen11 `e1cc576`).
+- **Stage 1** (13 instances, seeds 1801–1810, 130 pairs each): TEMP_FACTOR 12 −0.155 (t −2.28), RESTARTS 5 −0.121 (t −1.8), RUIN_MAX 75 −0.121 (t −1.6), RESTARTS 4 −0.103 (t −1.5), RESTARTS 6 −0.059, FM_AT 0.3 −0.053, FM_AT 0.5 −0.028,
+  RESTARTS 2 +0.009, TEMP_FACTOR 26 +0.101, RUIN_MAX 40 +0.182 (t +2.1). Only TEMP_FACTOR 12 met the rule.
+- **Confirmation** (gen11, 16 new instances, seeds 1901–1920, 320 pairs): TEMP_FACTOR 12 **+0.037%** (se 0.053, t +0.70); no type with |t| above 0.9.
+- **Verdict:** failed. RESTARTS 3 to 5 is a plateau; the knobs of 193 stay.
+- **Lessons:** the best of 10 variants was the winner's curse once more (−0.155 → +0.037).
