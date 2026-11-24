@@ -136,7 +136,7 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #endif
 static const int NBR = 40;           // neighbour lists: the NBR nearest customers
 #ifndef BOUND_STOP
-#define BOUND_STOP 0.02  // idea 179: a slot this close to the day's lower bound (share of the missing sum) ends the day
+#define BOUND_STOP 0.1  // idea 179: a slot this close to the day's lower bound (share of the missing sum) ends the day
 #endif
 static const int HINT_MIN_DAYS = 3;  // idea 165: the scan starts at the neighbour for customers on at least this many days
 static const int FEW_DAYS = 3;       // idea 165: up to this many days the slots are advanced day by day, not by vectors
@@ -918,51 +918,35 @@ static void checkRebuild(const GRoute &r) {
 }
 #endif
 
-// The route's tau changes from r.tau to tauNew (ideas 158, 187). The days in `changed` (their stops changed) are simulated
-// again; on the others only the schedule moves: the delay is carried from stop to stop until a service start stays, the rest
-// of the day then only shifts its waiting (cw, key). The layout must be unchanged. Exact: the same arrays as simulateDays.
+// idea 158: the route's tau changes from r.tau to tauNew. The days in `changed` (their stops changed) are
+// simulated again; every other day whose first service start does not move (dl > 0: at least dl of waiting
+// before the first stop; dl < 0: the first stop starts at its window opening) keeps its schedule, distance,
+// lateness, return time and time maps: only its cumulative waiting (cw, key) moves by -dl. The other days are
+// simulated again. The layout must be unchanged (no rebuild). Exact: the same arrays as simulateDays.
 static void retimeDays(GRoute &r, long long tauNew, uint64_t changed) {
-	const int dl = (int)(tauNew - r.tau);
+	long long dl = tauNew - r.tau;
+	long long oldTau = r.tau;
 	r.tau = tauNew;
 	r.total = 0;  // summed in day order, exactly as in simulateDays
 	for (int q = 0; q < Q; q++) {
-		const int L = r.lenV[q];
-		if ((changed >> q & 1) || L == 0) {
-			simulateDay(r, q);
-			r.total += r.dcost[q];
-			continue;
-		}
-		WORK(W_COPY, L);
-		const int v = r.offV[q];
-		const int *ds = r.dseq.data() + v;
-		int *st = r.st.data() + v, *dep = r.dep.data() + v;
-		PS *p = r.ps.data() + v;
-		int delta = dl, cwOld = 0, cw = 0, j = 0;  // delta = shift of the departure before stop j
-		long long pen = r.dpen[q];
-		for (; j < L; j++) {
-			const Cust &cu = cust[ds[j]];
-			const int oldCw = p[j].cw, arr = st[j] - (oldCw - cwOld) + delta, tm = max(arr, (int)cu.a);
-			cw += tm - arr;
-			if (tm == st[j]) break;  // from here on nothing moves but the waiting before
-			pen += (long long)cu.w * (max(0, tm - (int)cu.b) - max(0, st[j] - (int)cu.b));
-			cwOld = oldCw;
-			p[j].cw = cw;
-			p[j].key = cw + max(0, (int)cu.b - tm);
-			delta = tm - st[j];
-			st[j] = tm;
-			dep[j] = tm + (int)V;
-		}
-		if (j < L) {
-			const int sh = cw - p[j].cw;
-			for (; j < L; j++) {
-				p[j].cw += sh;
-				p[j].key += sh;
+		int L = r.lenV[q];
+		if (!(changed >> q & 1) && L > 0) {
+			int v = r.offV[q], c0 = r.dseq[v];
+			long long st0 = r.st[v];
+			bool absorbed = dl > 0 ? dl <= st0 - (oldTau + TT(0, c0)) : st0 == A[c0];
+			if (absorbed) {
+				WORK(W_COPY, L);
+				PS *p = r.ps.data() + v;
+				int d = (int)dl;
+				for (int j = 0; j < L; j++) {
+					p[j].cw -= d;
+					p[j].key -= d;
+				}
+				r.total += r.dcost[q];
+				continue;
 			}
-		} else {
-			r.ret[q] += delta;
 		}
-		r.dpen[q] = pen;
-		setDayCost(r, q);
+		simulateDay(r, q);
 		r.total += r.dcost[q];
 	}
 }
@@ -1108,7 +1092,7 @@ static vector<long long> minIn;  // idea 126: minIn[c] = min over j != c of TT(j
 // idea 179: true if no position of route r can insert c below `bound`. lbAbs[x] = lower bound of the new cost of c's x-th
 // day, sumLB = the sum of (lbAbs - old cost). Day by day, lbAbs is replaced by the cheapest slot of the day without the delay
 // propagation (which only adds lateness), until the sum reaches the bound.
-static bool callExcluded(const GRoute &r, int c, double *lbAbs, double &sumLB, double bound) {
+static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sumLB, double bound) {
 	const double lim = bound + 1e-9 * max(1.0, fabs(bound));  // rounding safety
 	if (sumLB >= lim) return true;
 	const vector<int> &cd = daysOf[c];
@@ -1147,9 +1131,7 @@ static bool callExcluded(const GRoute &r, int c, double *lbAbs, double &sumLB, d
 		if (mn <= enough) continue;  // stopped early: mn is no lower bound, the day keeps lbAbs
 		run += mn - lbAbs[x];
 		if (run >= lim) return true;
-		lbAbs[x] = mn;
 	}
-	sumLB = run;
 	return false;
 }
 
@@ -1188,7 +1170,6 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 			lbAbs[k] = (double)S[1] + P[1] * (double)max(0LL, r.ddist[q] - Dfree[1]) + (double)r.dpen[q];
 		sumLB += lbAbs[k] - r.dcost[q];
 	}
-	const double sumLB0 = sumLB;
 	if (!REF && callExcluded(r, c, lbAbs.data(), sumLB, bound)) return INF;  // no position can win
 	off[0] = 0;
 	for (int k = 0; k < nd; k++) off[k + 1] = off[k] + dayLen(r, cd[k]) + 1;
@@ -1305,7 +1286,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 					const int tm = (j == 0 ? (int)(dayLen0[k] ? tau0 : 0) : depAt[k][off[k] + j - 1]) - lateFrom;
 					if (tm > 0 && dayLen0[k]) lateSum += tm;
 				}
-				if (lateSum > 0 && sumLB0 + (double)W[c] * (double)lateSum >= limP) break;
+				if (lateSum > 0 && sumLB + (double)W[c] * (double)lateSum >= limP) break;
 			}
 			// fast path: every day of c feasible at the current tau -> tau stays optimal
 			double runFast;

@@ -37,6 +37,7 @@ _Filled in after implementation. This is the only section that may be edited lat
   | carry, `BOUND_STOP` 0.02 | 0.971 | 0.95–1.00 |
 
   (3 runs at a time and 4 variants, so the smallest ratio is the best of 4; a shorter test at 8000 iterations gave 0.982 for carry with 0.05.)
+- **Judge:** probed together with 187: no gain (see 187).
 - **Verdict:** partial: exact, about −2 to −3% time, worth about +0.02 points by the scale of 183; not adopted (no measurable gain, a code change needs a fuzz run).
 - **Lessons:** the day bounds are not the lever: carrying all of them into the scan saves about 3%. The big part (40–52%) is the scans that find a better place, where
   the bound must be computed in full.
