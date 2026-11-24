@@ -252,7 +252,7 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Last submission: `49fcf55`** (source identical to `4a079ad` = idea 179, exact, judge time ×0.77 at fixed work; resubmitted on 2026-11-24 after the probes of 187, draw 95.25). Judge A/B against `59c6ccb` (177), 2026-11-24: 5 interleaved
+**Last submission: `0e990ee`** (source identical to `4a079ad` = idea 179, exact, judge time ×0.77 at fixed work; resubmitted on 2026-11-24 after the probes of 187, draw 95.25). Judge A/B against `59c6ccb` (177), 2026-11-24: 5 interleaved
 pairs 94.956 against 94.890, extended by 3 pairs on the user's order; all 8 pairs 94.924 against 94.933, difference −0.009 (se 0.099): no
 difference. By the mean rule of the 8 pairs `59c6ccb` is ahead by 0.009; the user decided to keep `4a079ad` (same decisions, faster). All draws:
 `4a079ad` 94.84 (15, max 95.28), `59c6ccb` 94.94 (13, max 95.23). The expected gain of 179 (about +0.18 by the compute curve) is not visible.
@@ -270,8 +270,12 @@ old, tests 6–25): 165 ×0.87, 167 ×0.95.
 94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)** → 94.84 (179, 15 draws; A/B against 177, 8 pairs: −0.01, se 0.10). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
+**New-target mean (official, re-evaluated 22:42–23:07 on 2026-11-24):** the ten submissions of `0e990ee` were run again by the judge with the new targets: 91.22, 90.94, 91.39, 90.80, 91.06, 91.07, 90.47, 91.50, 91.39, 91.34; **mean 91.118**
+(sd 0.318, se 0.101), all valid, max time 9.906 s. 14 of the 25 targets are lower (by 0.2–5.2%). The same re-run costs under the old targets give 94.900 (first evaluation 94.947): the drop of 3.8 points is the targets, not the code.
+Never compare totals across the change. Costs: `results/judge/0e990ee_rescored.txt`; `results/submissions.csv` keeps the first, old-target totals. Official score shown: 91.50.
+
 **Submissions after 22:00 on 2026-11-24** (`0e990ee` = 193, 10 draws, 22:05–22:29): 94.91, 95.16, 94.81, 94.99, 95.01, 95.02, 94.87, 95.22, 94.96, 94.52; mean 94.947 (sd 0.194, se 0.061), max judge time 9.906 s, all valid. The
-targets shown for every test were still the old ones (no announcement of the finished update at 22:32), so this is not yet the mean under the new targets; the judge is to re-evaluate them. Last submission: the tenth (94.52).
+targets shown for every test were still the old ones (no announcement of the finished update at 22:32), so this is not yet the mean under the new targets; the judge is to re-evaluate them. Last submission: the tenth (94.52 at first, 91.34 re-evaluated).
 Same targets, earlier code `4a079ad` / `49fcf55` (16 draws): 94.867 (sd 0.244); difference +0.080 (se 0.087): not significant, only descriptive.
 
 **Target costs lowered on 2026-11-24 22:00 (organisers' announcement).** Some tests (where several teams had the maximum) get a lower G (line 4 of the input); the formula
