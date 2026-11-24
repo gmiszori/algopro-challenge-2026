@@ -4,6 +4,7 @@
 // Without EVAL, debug information goes to stderr.
 #include <bits/stdc++.h>
 using namespace std;
+#define FIXED_ITERS 8000  // judge probe of idea 179 (probe_old), removed after the submission
 
 // ---------------------------------------------------------------- timer
 
@@ -135,9 +136,6 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #define SQ_FM_T 0.1  // idea 156: repair budget of one removal attempt (s)
 #endif
 static const int NBR = 40;           // neighbour lists: the NBR nearest customers
-#ifndef BOUND_STOP
-#define BOUND_STOP 0.1  // idea 179: a slot this close to the day's lower bound (share of the missing sum) ends the day
-#endif
 static const int HINT_MIN_DAYS = 3;  // idea 165: the scan starts at the neighbour for customers on at least this many days
 static const int FEW_DAYS = 3;       // idea 165: up to this many days the slots are advanced day by day, not by vectors
 
@@ -1089,52 +1087,6 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *knownSlot) {
 static int insSlot[64];
 static vector<long long> minIn;  // idea 126: minIn[c] = min over j != c of TT(j, c)
 
-// idea 179: true if no position of route r can insert c below `bound`. lbAbs[x] = lower bound of the new cost of c's x-th
-// day, sumLB = the sum of (lbAbs - old cost). Day by day, lbAbs is replaced by the cheapest slot of the day without the delay
-// propagation (which only adds lateness), until the sum reaches the bound.
-static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sumLB, double bound) {
-	const double lim = bound + 1e-9 * max(1.0, fabs(bound));  // rounding safety
-	if (sumLB >= lim) return true;
-	const vector<int> &cd = daysOf[c];
-	const DT *const rowC = mat.data() + (size_t)c * n1;
-	const int ac = cust[c].a, bc = cust[c].b;
-	const double wc = cust[c].w;
-	double run = sumLB;
-	for (size_t x = 0; x < cd.size(); x++) {
-		const int q = cd[x], L = r.lenV[q], v = r.offV[q], b = r.offS[q];
-		const int *ds = r.dseq.data() + v, *dep = r.dep.data() + v;
-		const EFp ef = efm[(size_t)q * n1 + c];
-		const int roomE = (int)C - ef.e, roomF = (int)C - ef.f, roomT = (int)M - r.dnw[q] - (int)V;
-		const int kk = r.urban[q] | cust[c].r, dFree = (int)Dfree[kk], dist = r.ddist[q];
-		const double base = (double)S[kk] + (double)r.dpen[q], pk = P[kk];
-		const double enough = lbAbs[x] + BOUND_STOP * (lim - run);
-		double mn = INF;  // no feasible slot: no position can win
-		int prev = 0, load = r.load0[q], depP = (int)r.tau;
-		for (int k = 0; k <= L; k++) {
-			WORK(W_POS, 1);
-			const int next = k == L ? 0 : ds[k];
-			const DT x1 = mat[(size_t)prev * n1 + c], x2 = rowC[next], x3 = mat[(size_t)prev * n1 + next];
-			const int addT = x1.t + x2.t - x3.t, d = dist + x1.d + x2.d - x3.d;
-			const bool infeasible = (r.preMax[b + k] > roomE) | (load > roomF) | (r.sufMax[b + k] > roomF) | (addT > roomT);
-			if (!infeasible) {
-				const double z = base + pk * (double)max(0, d - dFree) + wc * (double)max(0, max(depP + x1.t, ac) - bc) +
-								 (d <= dFree ? LAM_F * (double)(addT + (int)V) : 0.0);
-				mn = min(mn, z);
-				if (z <= enough) break;
-			}
-			if (k < L) {
-				prev = next;
-				load = r.loadAfter[v + k];
-				depP = dep[k];
-			}
-		}
-		if (mn <= enough) continue;  // stopped early: mn is no lower bound, the day keeps lbAbs
-		run += mn - lbAbs[x];
-		if (run >= lim) return true;
-	}
-	return false;
-}
-
 // Cheapest insertion of customer c into route r. Returns the cost increase (INF if no feasible position or
 // nothing below `bound`) and the position in bestP.
 // Inserting at position p of the full sequence means inserting at slot cnt[q] of each day q of c. Each
@@ -1155,22 +1107,6 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 	const vector<int> &cd = daysOf[c];
 	const int nd = (int)cd.size();
 	WORK(W_CALL, 1);
-	bestP = -1;
-	// lower bounds of the new cost of each day of c (lateness >= 0, distance and tau never decrease)
-	lbAbs.resize(nd);
-	double sumLB = 0;
-	for (int k = 0; k < nd; k++) {
-		int q = cd[k];
-		int t = rcat[c];
-		if (dayLen(r, q) == 0)  // c alone on that day
-			lbAbs[k] = (double)S[t] + P[t] * (double)max(0LL, (long long)D(0, c) + D(c, 0) - Dfree[t]);
-		else if (rcat[c] == 0 || r.urban[q])  // no tariff switch possible
-			lbAbs[k] = r.dcost[q];
-		else  // rural day, urban c: the urban tariff at the current distance and lateness
-			lbAbs[k] = (double)S[1] + P[1] * (double)max(0LL, r.ddist[q] - Dfree[1]) + (double)r.dpen[q];
-		sumLB += lbAbs[k] - r.dcost[q];
-	}
-	if (!REF && callExcluded(r, c, lbAbs.data(), sumLB, bound)) return INF;  // no position can win
 	off[0] = 0;
 	for (int k = 0; k < nd; k++) off[k + 1] = off[k] + dayLen(r, cd[k]) + 1;
 	static char dayLen0[64];  // c's k-th day has stops
@@ -1191,7 +1127,20 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 	double *const slotCost = slotCostV.data(), *const fastCost = fastCostV.data(), *const fastExtra = fastExtraV.data();
 	long long *const slotTau = slotTauV.data(), *const fastPen = fastPenV.data(), *const slotEqC = slotEqCV.data();
 	restMemo.clear();
-	memset(fastState, 0, off[nd]);
+	// lower bounds of the new cost of each day of c (lateness >= 0, distance and tau never decrease)
+	lbAbs.resize(nd);
+	double sumLB = 0;
+	for (int k = 0; k < nd; k++) {
+		int q = cd[k];
+		int t = rcat[c];
+		if (dayLen(r, q) == 0)  // c alone on that day
+			lbAbs[k] = (double)S[t] + P[t] * (double)max(0LL, (long long)D(0, c) + D(c, 0) - Dfree[t]);
+		else if (rcat[c] == 0 || r.urban[q])  // no tariff switch possible
+			lbAbs[k] = r.dcost[q];
+		else  // rural day, urban c: the urban tariff at the current distance and lateness
+			lbAbs[k] = (double)S[1] + P[1] * (double)max(0LL, r.ddist[q] - Dfree[1]) + (double)r.dpen[q];
+		sumLB += lbAbs[k] - r.dcost[q];
+	}
 #ifdef CHECK_FAST
 	// the day sequence of c's k-th day with c inserted at the given slot, for the slow reference evaluation
 	static vector<int> tmp;
@@ -1204,6 +1153,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 #endif
 	int m = (int)r.seq.size();
 	double best = INF;
+	bestP = -1;
 	// tau lower bound from the days on which c is inactive, and their cost at the current tau
 	// (idea 177: computed at the first position that survives the pruning, most calls never need them)
 	long long tauRest = T;
@@ -1218,6 +1168,8 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 			restCur += r.dcost[q];
 		}
 	};
+	if (!REF && sumLB >= bound + 1e-9 * max(1.0, fabs(bound))) return INF;  // no position can win
+	memset(fastState, 0, off[nd]);
 	const uint64_t maskC = activeMask[c];
 	static int ord[64];  // idea 129
 	for (int k = 0; k < nd; k++) ord[k] = k;
