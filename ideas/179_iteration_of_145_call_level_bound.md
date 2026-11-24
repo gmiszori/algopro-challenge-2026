@@ -48,6 +48,12 @@ _Filled in after implementation. This is the only section that may be edited lat
   178 had 4.796.
 - **Judge submission:** 94.31 (one draw, max time 9.905 s, all tests feasible). Below the 94.94 mean of 177 (five draws): at sd ≈ 0.3 a
   draw 0.6 low is unlikely but not impossible; with identical decisions per iteration there is no mechanism for a loss. Not resolved.
+- **Judge, more draws (2026-11-24):** five further submissions 94.77, 94.57, 94.65, 94.81, 95.09 (mean 94.78).
+- **Judge A/B against `59c6ccb`** (fresh interleaved draws; planned 7 pairs, cut to 5 by the user after about 4 pairs were visible; higher mean stays):
+  `4a079ad` 94.99, 95.28, 94.79, 94.94, 94.78 (mean 94.956), `59c6ccb` 94.44, 95.10, 95.15, 94.91, 94.85 (mean 94.890): difference
+  +0.07 (se 0.16). Over all draws up to the end of the A/B: `4a079ad` 94.82 (11 draws), `59c6ccb` 94.92 (10 draws). No significant difference either way.
+  `4a079ad` stays by the rule; last submission of it 95.04.
+- **Decision identity in the judge build** (`EVAL`, `FIXED_ITERS` 8000): `59c6ccb` and `4a079ad` equal on 10 of 10 instances.
 - **Verdict:** worked as an exact speed-up (judge ×0.77 at fixed work); the gain in points is not measured yet.
 - **Lessons:** 145 counted single positions; excluding whole calls by independent day minima is the larger saving. An early stop must
   keep the old lower bound. `EVAL` builds ignore `SEED`: use builds without it for seed comparisons (an earlier "4 seeds" timing in

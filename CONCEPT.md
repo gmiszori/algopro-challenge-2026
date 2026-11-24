@@ -252,11 +252,11 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Release candidate: `4a079ad` (idea 179, exact, judge time ×0.77 at fixed work) or `59c6ccb` (177): a judge A/B (7 interleaved pairs,
-2026-11-24, higher mean of the fresh draws stays, decided by the user) is running; its result will be added here.** Judge, `4a079ad`: first draw 94.31, then five draws 94.77, 94.57, 94.65, 94.81, 95.09 (mean 94.78,
-all six 94.70, se 0.10); `59c6ccb` before it 94.94 (five draws), the last four real versions together 94.82 (18 draws). Neither a loss nor
-the expected gain of 179 is visible within the noise. Local 10 s runs (8 instances × 6 seeds): +0.04%, se 0.14. Max judge time 9.905 s, all valid.
-Fuzz 39 of 40 (f1808 also fails with the old code, see 180). The release before, `59c6ccb` = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
+**Last submission: `4a079ad`** = idea 179 (exact, judge time ×0.77 at fixed work), kept over `59c6ccb` (177) by the user's rule after a
+judge A/B of 5 interleaved pairs (2026-11-24): 94.956 against 94.890, difference +0.07 (se 0.16), i.e. no visible difference.
+All draws up to the end of the A/B: `4a079ad` 94.82 (11, max 95.28), `59c6ccb` 94.92 (10, max 95.23); the draw submitted last 95.04. The
+expected gain of 179 (about +0.18 by the compute curve) is not visible. Local 10 s runs (8 instances × 6 seeds): +0.04%, se 0.14.
+Max judge time 9.906 s, all valid. Fuzz 39 of 40 (f1808 also fails with the old code, see 180). The release before, `59c6ccb` = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
 2026-11-24: 94.91, 94.80, 95.07, 94.69, 95.23 (mean 94.94, se 0.10), max time 9.906 s. The release before, `99fe782` = idea 174 (old route always a
 candidate) on top of 167, `SEARCH_END` 9.9 s: judge A/B on 2026-11-23, 5 pairs: 94.75 against 94.71 (se of the difference 0.25: no
 visible difference); after the decision 95.04. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
@@ -267,7 +267,7 @@ old, tests 6–25): 165 ×0.87, 167 ×0.95.
 **Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)** → 94.31 (179, one draw). Speed probes of fixed-work builds score ~91.7 (they stop
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)** → 94.82 (179, 11 draws; A/B against 177 +0.07, se 0.16). Speed probes of fixed-work builds score ~91.7 (they stop
 early): ignore them.
 
 **Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
@@ -495,7 +495,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 176 | [Stale seeds](ideas/176_iteration_of_058_stale_seeds.md) | failed | Ruin seeds by fewest fruitless or oldest removals (5 variants): −0.05 to +0.20% in stage 1, all noise |
 | 177 | [Lazy rest, distance first](ideas/177_iteration_of_168_lazy_rest_distance_first.md) | partial (kept) | Exact: the loop over c's inactive days runs only in the calls that need it: local time ×0.974 (8 instances, all faster); distance before capacity in `fastSlot`: no gain. Judge: five draws, mean 94.94 (se 0.10), no speed probe |
 | 178 | [Code cleanup](ideas/178_code_cleanup.md) | worked | Dead code removed, parameters in one block, repeated parts extracted; 261 of 261 fixed-work runs byte-identical to `59c6ccb`, same speed. Phase shares measured: scan 66–75%, `insertCustomer` 9–18% |
-| 179 | [Bound of the whole insertion call](ideas/179_iteration_of_145_call_level_bound.md) | worked (exact) | Day minima of the insertion bound exclude a whole call before the scan: 114 of 114 runs byte-identical; local time ×0.844, judge ×0.774 (tests 6–25); one draw 94.31, local 10 s cost +0.04% (se 0.14) |
+| 179 | [Bound of the whole insertion call](ideas/179_iteration_of_145_call_level_bound.md) | worked (exact) | Day minima of the insertion bound exclude a whole call before the scan: 114 of 114 runs byte-identical; local time ×0.844, judge ×0.774 (tests 6–25); judge A/B against 177 (5 pairs) +0.07 (se 0.16), local 10 s cost +0.04% (se 0.14) |
 | 180 | [Tight K diagnostic](ideas/180_iteration_of_157_tight_k_tightness.md) | diagnosis | Of 123 K-limited fuzz instances 4 are invalid, all with worst-day routes / K ≥ 0.80 (heuristic); below 0.8 none of 118. Official t12 0.36, t18 0.32: no change |
 
 Status values: proposed / in progress / worked / partial / failed.
