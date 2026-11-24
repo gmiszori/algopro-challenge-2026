@@ -26,7 +26,7 @@ Exact: identity at fixed iterations against `4a079ad`, `CHECK_REBUILD` and `CHEC
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:** `0853364` (ideas 186 and 187 together; reverted), judge probes `e4b24bc` (old) and `fbaf925` (new), one timed submission `9ca6d37` (94.81, max 9.906 s or less).
+- **Commit:** `0853364` (ideas 186 and 187 together; reverted), judge probes `e4b24bc` (old) and `fbaf925` (new), one timed submission `9ca6d37` (94.81, max judge time 9.906 s).
 - **Identity:** 134 of 134 runs (67 instances × 2 seeds, `FIXED_ITERS` 8000) equal to `4a079ad`; `CHECK_FAST` + `CHECK_REBUILD` and ASan / UBSan builds clean on 12 of 12 instances;
   `CHECK_PRUNE` clean on 11 of 12, on t24 it stops with bound −1.9e-9 against ref −3.7e-9, also with the old code (rounding, harmless). Fuzz 40 of 40 feasible.
 - **Local time** (`FIXED_ITERS` 25000, user time, 3 runs at a time): carry alone 0.976, carry + retime 0.971 (10 instances × 3 seeds). Re-timing alone gives about 0.6%: the days it saves are mostly
