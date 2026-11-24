@@ -105,6 +105,12 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef ACC_C
 #define ACC_C 2.0  // idea 139: threshold accepting: a move is accepted below current cost + ACC_C * temp
 #endif
+#ifndef RESTART_N
+#define RESTART_N 700  // idea 193: instances of at most this size run RESTARTS shorter searches, the best is kept
+#endif
+#ifndef RESTARTS
+#define RESTARTS 3
+#endif
 #ifndef STALL_F
 #define STALL_F 0.2  // idea 132: reset to the best after this share of the search without a new best
 #endif
@@ -1741,6 +1747,7 @@ static double singletonCost(int c) {
 	return memo[c];
 }
 
+static double segScale = 1;  // idea 193: share of one search in the total search time
 static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
 static bool homeOn = false;  // only in the recreate of the main loop
@@ -2090,13 +2097,13 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 				fmPre = cur;
 				fmPreCost = curCost;
 				fmPreBest = bestCost;
-				double kend = min(endTime, now + FM_BUDGET);
+				double kend = min(endTime, now + FM_BUDGET * segScale);
 				if (fleetMin(kend)) {
 					// idea 093: the trial (and, if kept, the rest of the search) runs with the reduced fleet;
 					// otherwise the search reopens a route at once and the trial tests nothing
 					routeCap = liveRoutes();
 					fmTrial = true;
-					fmTrialEnd = elapsed() + FM_TRIAL;
+					fmTrialEnd = elapsed() + FM_TRIAL * segScale;
 					curCost = totalCost(cur);
 					DBG("fleetMin: cost %.0f (best %.0f) at %.2fs\n", curCost, bestCost, elapsed());
 					if (curCost < bestCost - 1e-6) {
@@ -2556,8 +2563,14 @@ static vector<Route> solve() {
 		}
 	}
 	if (bestCost >= INF) return {};
-	vector<Route> out;
-	ruinAndRecreate(best, searchEnd, out);
+	vector<Route> out, seg;
+	const int R = N <= RESTART_N ? RESTARTS : 1;
+	const double t0 = elapsed();
+	segScale = 1.0 / R;
+	for (int r = 1; r <= R; r++) {  // idea 193
+		ruinAndRecreate(best, r < R ? t0 + (searchEnd - t0) * r / R : searchEnd, seg);
+		if (r == 1 || solutionCost(seg) < solutionCost(out)) out = seg;
+	}
 	return out;
 }
 
