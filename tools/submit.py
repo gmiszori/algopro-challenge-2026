@@ -288,6 +288,9 @@ def report(s, sid, save=None):
 
 def main():
     args = sys.argv[1:]
+    unknown = [a for a in args if a not in ("--status", "--dry-run")]
+    if unknown:  # an unknown option (e.g. --help) must never fall through to a submission
+        die(f"unknown option {' '.join(unknown)}; usage: see the top of tools/submit.py")
     s = Session()
     if "--status" in args:
         login(s)

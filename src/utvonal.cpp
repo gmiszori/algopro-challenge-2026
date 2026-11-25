@@ -135,6 +135,16 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef FM_CHOICE
 #define FM_CHOICE 3  // idea 153: number of routes tried for the removal, the cheapest repair is kept
 #endif
+// partition of the pooled routes (idea 210, N <= RESTART_N)
+#ifndef SP_T
+#define SP_T 0.12  // seconds kept for it at the end
+#endif
+#ifndef SP_OPS
+#define SP_OPS 40000000LL  // work limit of its search
+#endif
+#ifndef SP_FROM
+#define SP_FROM 0.3  // the routes of new bests are pooled after this share of a run
+#endif
 // squeeze (K < N and no start fits K routes)
 #ifndef SQ_STEP
 #define SQ_STEP 0.02  // idea 156: one route removal attempt per this share of the search
@@ -766,8 +776,9 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
 // the free allowance (where the distance cost is flat). The search objective and the reported cost stay exact;
 // only the choice of the insertion position (and of a new route) sees the time a customer uses up there.
 // LAM_F = SLACK_F * min(S0, S1) / M, set in main (0 = off).
+// Idea 219: tight days cost more, the price is times C0 + C1 * (no-wait duration of the day with c) / M.
 static double LAM_F = 0, LAM_F0 = 0, LAM_T = 0;  // LAM_F0 = LAM_F * SLACK_C0, LAM_T = LAM_F * SLACK_C1 / M
-// the price of addT more no-wait seconds on a day that gets the no-wait duration dnwNew (idea 219: tight days cost more)
+// the price of addT more no-wait seconds on a day that gets the no-wait duration dnwNew
 static inline double timePrice(int addT, int dnwNew) { return (double)addT * (LAM_F0 + LAM_T * (double)dnwNew); }
 
 // Idea 055: the insertion-key extra of the singleton route {c} (see fastSlot).
@@ -1948,12 +1959,9 @@ static double switchBound(const vector<int> &removed) {
 	return lb;
 }
 
-// The main search: ruin and recreate with threshold accepting from `start` until endTime; the best solution is
-// written to bestOut.
-#define SP_T 0.12  // idea 210: seconds kept for the partition of the pooled routes (N <= RESTART_N)
-#define SP_OPS 40000000LL
-#define SP_FROM 0.3
-// idea 210: the routes of the new bests of the runs, and an exact partition of them
+// ---------------------------------------------------------------- partition of the pooled routes (idea 210)
+
+// The routes of the new bests of the runs (spAdd), and an exact partition of the customers into them (spSolve).
 typedef bitset<RESTART_N + 1> SpSet;
 static vector<double> spCost, spShare;
 static vector<SpSet> spCov;
@@ -2048,6 +2056,9 @@ static void spSolve(vector<Route> &sol, double endTime) {
 	if (solutionCost(out) < solutionCost(sol)) sol = out;
 }
 
+// ---------------------------------------------------------------- main search
+
+// Ruin and recreate with threshold accepting from `start` until endTime; the best solution is written to bestOut.
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
 	switchLB.assign(N + 1, 0);
 	cur = start;
@@ -2058,10 +2069,10 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 	if ((int)nbr.size() != N + 1) buildNeighbors();  // the split starts may have built them (idea 021)
 	double curCost = totalCost(cur), bestCost = curCost;
 	bestOut = toRoutes(cur);
-	// idea 156: a start with more than K routes (SQUEEZE): the search runs with the fleet capped at its current
-	// size, one route is removed every SQ_STEP of the search, and the best is recorded only once K is reached
 	oldRoute.assign(N + 1, -1);
 	oldPred.assign(N + 1, 0);
+	// idea 156: a start with more than K routes (squeeze): the search runs with the fleet capped at its current
+	// size, one route is removed every SQ_STEP of the search, and the best is recorded only once K is reached
 	bool sqActive = (int)cur.size() > K;
 	double sqNext = 0;
 	if (sqActive) {
@@ -2086,7 +2097,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 		if (iter >= FIXED_ITERS) break;
 		if ((iter & 15) == 0) temp = temp0 * pow(tempEnd / temp0, (double)iter / FIXED_ITERS);
 #else
-		// the clock is read every iteration so that the search ends close to endTime (10.0 s leaves no room)
+		// the clock is read every iteration so that the search ends close to endTime
 		double now = elapsed();
 		if (now >= endTime) break;
 		if ((iter & 15) == 0) {
