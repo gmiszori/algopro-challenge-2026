@@ -12,12 +12,8 @@ static const auto START = chrono::steady_clock::now();
 #define WORK(i, n) ((void)0)
 static double elapsed() { return chrono::duration<double>(chrono::steady_clock::now() - START).count(); }
 #else
-// Fixed-work benchmark mode (idea 057, non-EVAL builds only): with the environment variable WORK_RATE set, the
-// clock is virtual: elapsed() = WORK_T0 + (weighted work done) / WORK_RATE, so a run with a given seed is
-// deterministic and independent of the machine's load. Work categories (counted in the hot paths):
-//   0 bestInsertImpl calls (setup), 1 (position, day) visits in bestInsertImpl, 2 fastSlot calls,
-//   3 delay-propagation steps, 4 simulated stops (pass 1, pass 2, simulateDay), 5 copied / moved stop
-//   entries (route backups, removal, insertion). WORK_W (6 comma-separated weights) overrides the weights.
+// Fixed-work benchmark mode (idea 057, non-EVAL builds only): with WORK_RATE set, elapsed() = WORK_T0 + (weighted
+// work done) / WORK_RATE, so a run is deterministic for a seed. WORK_W overrides the 6 weights.
 enum { W_CALL, W_POS, W_FAST, W_PROP, W_SIM, W_COPY, W_N };
 static long long workCnt[W_N];
 static double workW[W_N] = {1, 1, 1, 1, 1, 1};
@@ -221,10 +217,8 @@ static vector<vector<int>> daysOf;          // daysOf[i] = days where i is activ
 static inline int D(int i, int j) { return mat[(size_t)i * n1 + j].d; }
 static inline int TT(int i, int j) { return mat[(size_t)i * n1 + j].t; }
 
-// Idea 067: the customers are renumbered internally along a nearest-neighbour tour (from the depot, by d), so that
-// customers that are close in space get close indices. The matrix lookups of a route (prev, c, next are mostly
-// near each other) then fall near the diagonal and share cache lines: the judge is memory-bound on the big
-// tests (066). The output maps the ids back (origId).
+// Idea 067: the customers are renumbered along a nearest-neighbour tour, so that the matrix lookups of a route fall
+// near the diagonal and share cache lines. The output maps the ids back (origId).
 static vector<int> origId;  // origId[internal id] = input id
 
 static void renumber() {
@@ -845,9 +839,7 @@ static long long slotEq(const GRoute &r, int q, int k, int c) {
 
 // Cost of day q of route r after inserting c at slot k, at a departure time tau2 >= r.tau. fastCost/fastPen are
 // the cost and lateness of the same day at r.tau (from fastSlot). The delay is propagated through the stops
-// before the slot (compared with the schedule at r.tau, which they share with the day with c inserted); if a
-// service start there is unchanged, the rest equals the schedule with c at r.tau. Otherwise c and the stops after
-// it are compared with the schedule at r.tau without c, until a service start is unchanged (as in fastSlot).
+// until a service start is unchanged.
 static double laterSlotCost(const GRoute &r, int q, int k, int c, long long tau2, double fastCost, long long fastPen) {
 	const int *ds = day(r, q);
 	int L = dayLen(r, q), v = r.offV[q];
@@ -924,11 +916,9 @@ static void checkRebuild(const GRoute &r) {
 }
 #endif
 
-// idea 158: the route's tau changes from r.tau to tauNew. The days in `changed` (their stops changed) are
-// simulated again; every other day whose first service start does not move (dl > 0: at least dl of waiting
-// before the first stop; dl < 0: the first stop starts at its window opening) keeps its schedule, distance,
-// lateness, return time and time maps: only its cumulative waiting (cw, key) moves by -dl. The other days are
-// simulated again. The layout must be unchanged (no rebuild). Exact: the same arrays as simulateDays.
+// idea 158: the route's tau changes from r.tau to tauNew. The `changed` days and those whose first service start
+// moves are simulated again; on the others only the cumulative waiting (cw, key) moves by -dl. The layout must be
+// unchanged (no rebuild). Exact: the same arrays as simulateDays.
 static void retimeDays(GRoute &r, long long tauNew, uint64_t changed) {
 	long long dl = tauNew - r.tau;
 	long long oldTau = r.tau;
@@ -1142,13 +1132,9 @@ static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sum
 }
 
 // Cheapest insertion of customer c into route r. Returns the cost increase (INF if no feasible position or
-// nothing below `bound`) and the position in bestP.
-// Inserting at position p of the full sequence means inserting at slot cnt[q] of each day q of c. Each
-// (day, slot) is simulated at most once for pass 1 and once per tau for pass 2 (slot cache).
-// Pruning: lbAbs[k] is a lower bound of the new cost of c's k-th day (any position, any tau), and the running
-// sum `run` = sum over c's days of (new cost - old cost), with the days not yet evaluated taken at their lower
-// bound, is a lower bound of the final cost increase at every step (idea 010). REF = reference mode for
-// CHECK_PRUNE: no pruning at all, so that the exact minimum over all positions is returned.
+// nothing below `bound`) and the position in bestP. Position p means slot cnt[q] of each day q of c; each (day, slot)
+// is simulated at most once for pass 1 and once per tau for pass 2. Pruning (idea 010): `run` = sum over c's days of
+// (new cost - old cost), days not yet evaluated at their lower bound lbAbs. REF = reference mode for CHECK_PRUNE.
 template <bool REF>
 static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, int hint) {
 	static int off[65];  // slot-cache index of c's k-th day at a position: off[k] + slot
@@ -1280,10 +1266,8 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 			}
 			double lim = min(bound, best);
 			const double limP = lim + 1e-9 * max(1.0, fabs(lim));  // prune only above this (rounding safety)
-			// idea 126: on each day of c, c's service start at any later position is at least the departure of its
-			// predecessor at this slot (departures never decrease along a day, a later tau only delays them) plus
-			// the fastest arrival at c. Its lateness plus the day lower bounds is then a lower bound of the cost
-			// increase at this and every later position, and lim never grows: once it reaches lim, stop.
+			// idea 126: c's service start at a later position is at least the departure of its predecessor here plus the fastest
+			// arrival at c: its lateness plus the day lower bounds bounds this and every later position.
 			if (!REF && ownLate) {
 				ownLate = false;
 				long long lateSum = 0;
@@ -1607,9 +1591,7 @@ static int liveRoutes() {
 	return n;
 }
 
-// Idea 058: a ruin seed from a route chosen with probability proportional to its cost (then a uniform customer of
-// it), so that the search effort follows the cost: on mostly urban tests 9-14% rural customers carry 48-68% of
-// the cost, but uniform seeds spend ~90% of the ruins on the cheap urban part.
+// Idea 058: a ruin seed from a route chosen with probability proportional to its cost, then a uniform customer of it.
 static int costRoute() {
 	double sum = 0;
 	for (auto &r : cur) sum += r.total;
@@ -1983,6 +1965,104 @@ static double switchBound(const vector<int> &removed) {
 
 // The main search: ruin and recreate with threshold accepting from `start` until endTime; the best solution is
 // written to bestOut.
+#define SP_T 0.12  // idea 210: seconds kept for the partition of the pooled routes (N <= RESTART_N)
+#define SP_OPS 40000000LL
+#define SP_FROM 0.3
+// idea 210: the routes of the new bests of the runs, and an exact partition of them
+typedef bitset<RESTART_N + 1> SpSet;
+static vector<double> spCost, spShare;
+static vector<SpSet> spCov;
+static vector<Route> spRoute;
+static unordered_map<uint64_t, int> spIdx;
+static vector<int> spSel, spBestSel;
+static double spBest;
+static long long spOps;
+static double spEnd;
+
+static void spAdd(const vector<GRoute> &rs) {
+	for (auto &r : rs) {
+		if (r.seq.empty()) continue;
+		uint64_t h = 0;
+		for (int c : r.seq) {
+			uint64_t z = (c + 1) * 0x9E3779B97F4A7C15ULL;
+			z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+			h += z ^ (z >> 27);
+		}
+		auto it = spIdx.try_emplace(h, (int)spCost.size());
+		if (it.second) {
+			spCost.push_back(r.total);
+			spRoute.push_back({(int)r.tau, r.seq});
+		} else if (r.total < spCost[it.first->second]) {
+			spCost[it.first->second] = r.total;
+			spRoute[it.first->second] = {(int)r.tau, r.seq};
+		}
+	}
+}
+
+static void spDfs(const SpSet &un, double cost, double lb, const vector<int> &cand) {
+	if (un.none()) {
+		if (cost < spBest) spBest = cost, spBestSel = spSel;
+		return;
+	}
+	if (elapsed() >= spEnd) spOps = 0;
+	if ((int)spSel.size() >= K || spOps <= 0) return;
+	vector<int> cnt(N + 1, 0), br, sub;
+	for (int r : cand) {
+		spOps -= (long long)spRoute[r].seq.size();
+		for (int c : spRoute[r].seq) cnt[c]++;
+	}
+	int pick = 0;
+	for (int c = 1; c <= N; c++)
+		if (un[c] && (!pick || cnt[c] < cnt[pick])) pick = c;
+	for (int r : cand)
+		if (spCov[r][pick]) br.push_back(r);
+	sort(br.begin(), br.end(), [&](int a, int b) {
+		return spCost[a] * (double)spRoute[b].seq.size() < spCost[b] * (double)spRoute[a].seq.size();
+	});
+	for (int r : br) {
+		double l2 = lb;
+		for (int c : spRoute[r].seq) l2 -= spShare[c];
+		if (cost + spCost[r] + l2 >= spBest - 1e-6 * spBest) continue;
+		const SpSet u2 = un & ~spCov[r];
+		sub.clear();
+		for (int x : cand)
+			if ((spCov[x] & ~u2).none()) sub.push_back(x);
+		spOps -= 12 * (long long)cand.size();
+		spSel.push_back(r);
+		spDfs(u2, cost + spCost[r], l2, sub);
+		spSel.pop_back();
+		if (spOps <= 0) return;
+	}
+}
+
+// Replaces sol by the cheapest partition of the customers into pooled routes found, if it is cheaper.
+static void spSolve(vector<Route> &sol, double endTime) {
+	spCov.resize(spCost.size());
+	spShare.assign(N + 1, 1e300);
+	vector<int> cand;
+	for (int r = 0; r < (int)spCost.size(); r++) {
+		for (int c : spRoute[r].seq) {
+			spCov[r][c] = 1;
+			spShare[c] = min(spShare[c], spCost[r] / (double)spRoute[r].seq.size());
+		}
+		cand.push_back(r);
+	}
+	SpSet un;
+	double lb = 0;
+	for (int c = 1; c <= N; c++) {
+		un[c] = 1;
+		lb += spShare[c];
+	}
+	spBest = solutionCost(sol);
+	spOps = SP_OPS;
+	spEnd = endTime;
+	spDfs(un, 0, lb, cand);
+	if (spBestSel.empty()) return;
+	vector<Route> out;
+	for (int r : spBestSel) out.push_back(spRoute[r]);
+	if (solutionCost(out) < solutionCost(sol)) sol = out;
+}
+
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
 	switchLB.assign(N + 1, 0);
 	cur = start;
@@ -2157,6 +2237,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 				bestCost = curCost;
 				bestOut = toRoutes(cur);
 				lastImpFrac = lastFrac;
+				if (N <= RESTART_N && lastFrac > SP_FROM) spAdd(cur);
 			}
 		} else {  // undo
 			undoMove(removed);
@@ -2568,9 +2649,11 @@ static vector<Route> solve() {
 	const double t0 = elapsed();
 	segScale = 1.0 / R;
 	for (int r = 1; r <= R; r++) {  // idea 193
-		ruinAndRecreate(best, r < R ? t0 + (searchEnd - t0) * r / R : searchEnd, seg);
+		const double end = searchEnd - (R > 1 ? SP_T : 0);
+		ruinAndRecreate(best, r < R ? t0 + (end - t0) * r / R : end, seg);
 		if (r == 1 || solutionCost(seg) < solutionCost(out)) out = seg;
 	}
+	if (R > 1) spSolve(out, searchEnd);
 	return out;
 }
 
