@@ -28,4 +28,9 @@ release `504368b` solves. Submissions together with 214, on the user's word.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Status:** in progress
+- **Commit:** `33728ac`.
+- **Results:** time x0.990 against 214 (8 instances, 0.986 to 0.995, all outputs identical); `FIXED_ITERS` 500: 87 of 87 identical with
+  `504368b`; `CHECK_*` 20 of 20 clean. Fuzz (seeds 21500–21519): 19 of 20 valid, longest 9.95 s; the invalid one (f21502, N 416,
+  K 10) is also invalid with `504368b` (3 of 3 runs): rule passed. With 214: local time about x0.848 against the release.
+- **Verdict:** worked (exact), not submitted yet (with 214, the user's decision).
+- **Lessons:** none beyond 214.
