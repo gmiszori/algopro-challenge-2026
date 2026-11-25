@@ -731,14 +731,15 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
 // the free allowance (where the distance cost is flat). The search objective and the reported cost stay exact;
 // only the choice of the insertion position (and of a new route) sees the time a customer uses up there.
 // LAM_F = SLACK_F * min(S0, S1) / M, set in main (0 = off).
-static double LAM_F = 0;
-static inline double tightFactor(int dnwNew) { return SLACK_C0 + SLACK_C1 * (double)dnwNew / (double)M; }
+static double LAM_F = 0, LAM_F0 = 0, LAM_T = 0;  // LAM_F0 = LAM_F * SLACK_C0, LAM_T = LAM_F * SLACK_C1 / M
+// the price of addT more no-wait seconds on a day that gets the no-wait duration dnwNew (idea 219: tight days cost more)
+static inline double timePrice(int addT, int dnwNew) { return (double)addT * (LAM_F0 + LAM_T * (double)dnwNew); }
 
 // Idea 055: the insertion-key extra of the singleton route {c} (see fastSlot).
 static double singletonExtra(int c) {
 	int t = cust[c].r;
 	long long d = (long long)D(0, c) + D(c, 0);
-	return (double)daysOf[c].size() * ((d <= Dfree[t] ? LAM_F * tightFactor(TT(0, c) + V + TT(c, 0)) : 0.0) * (double)(TT(0, c) + V + TT(c, 0)));
+	return (double)daysOf[c].size() * (d <= Dfree[t] ? timePrice(TT(0, c) + V + TT(c, 0), TT(0, c) + V + TT(c, 0)) : 0.0);
 }
 
 // Result of fastSlot.
@@ -784,7 +785,7 @@ __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q
 	const int kk = (r.dy[q].urban | cu.r);
 	const double over = (double)max(0, d - (int)Dfree[kk]);
 	const double base = (double)S[kk] + P[kk] * over;
-	extra = d <= Dfree[kk] ? LAM_F * (double)addT * tightFactor(r.dy[q].dnw + addT) : 0.0;  // idea 055: time only where the distance cost is flat
+	extra = d <= Dfree[kk] ? timePrice(addT, r.dy[q].dnw + addT) : 0.0;  // idea 055: time only where the distance cost is flat
 	// the propagation only adds lateness: once dpen reaches room, cost + extra is at least limit (position pruned)
 	const long long room = (long long)min(limit - extra - base, 4e15) + 1;
 	if (dpen >= room) {
@@ -882,33 +883,51 @@ static void checkRebuild(const GRoute &r) {
 }
 #endif
 
-// idea 158: the route's tau changes from r.tau to tauNew. The `changed` days and those whose first service start
-// moves are simulated again; on the others only the cumulative waiting (cw, key) moves by -dl. The layout must be
-// unchanged (no rebuild). Exact: the same arrays as simulateDays.
-static void retimeDays(GRoute &r, long long tauNew, uint64_t changed) {
-	long long dl = tauNew - r.tau;
-	long long oldTau = r.tau;
+// Day q (not empty): tau changes by dl, the new values in closed form (idea 222). A later departure is absorbed by the waiting
+// (stops with cw >= dl keep their service start), an earlier one moves the stops as far as their windows allow.
+static void shiftDay(GRoute &r, int q, int dl) {
+	Day &d = r.dy[q];
+	PS *const ps = r.ps.data() + d.off;
+	const int L = d.len;
+	WORK(W_COPY, L);
+	if (dl > 0) {
+		int j = 0;
+		d.ret += max(0, dl - ps[L - 1].cw);
+		for (; j < L && ps[j].cw < dl; j++) {
+			PS &p = ps[j];
+			d.dpen += (long long)p.w * max(0, dl - p.key);
+			p.st += dl - p.cw;
+			p.cw = 0;
+			p.key = max(0, p.key - dl);
+		}
+		for (; j < L; j++) ps[j].cw -= dl, ps[j].key -= dl;
+	} else {
+		const int *const ds = r.dseq.data() + d.off;
+		int adv = -dl, j = 0;
+		for (; j < L && adv > 0; j++) {
+			PS &p = ps[j];
+			const Cust &cu = cust[ds[j]];
+			adv = min(adv, p.st - cu.a);
+			d.dpen -= (long long)p.w * min(adv, max(0, p.st - cu.b));
+			p.st -= adv;
+			p.cw += -dl - adv;
+			p.key = p.cw + max(0, cu.b - p.st);
+		}
+		for (; j < L; j++) ps[j].cw -= dl, ps[j].key -= dl;
+		d.ret -= adv;
+	}
+	setDayCost(r, q);
+}
+
+// The route's tau changes to tauNew (ideas 158, 222). The layout must be unchanged (no rebuild). Exact: the same arrays as
+// simulateDays.
+static void retimeDays(GRoute &r, long long tauNew) {
+	const int dl = (int)(tauNew - r.tau);
 	r.tau = tauNew;
 	r.total = 0;  // summed in day order, exactly as in simulateDays
 	for (int q = 0; q < Q; q++) {
-		int L = r.dy[q].len;
-		if (!(changed >> q & 1) && L > 0) {
-			int v = r.dy[q].off, c0 = r.dseq[v];
-			long long st0 = r.ps[v].st;
-			bool absorbed = dl > 0 ? dl <= st0 - (oldTau + TT(0, c0)) : st0 == cust[c0].a;
-			if (absorbed) {
-				WORK(W_COPY, L);
-				PS *p = r.ps.data() + v;
-				int d = (int)dl;
-				for (int j = 0; j < L; j++) {
-					p[j].cw -= d;
-					p[j].key -= d;
-				}
-				r.total += r.dcost[q];
-				continue;
-			}
-		}
-		simulateDay(r, q);
+		if (r.dy[q].len > 0) shiftDay(r, q, dl);
+		else simulateDay(r, q);
 		r.total += r.dcost[q];
 	}
 }
@@ -936,6 +955,7 @@ static void removeMarked(GRoute &r, const vector<char> &isRem) {
 		if (!forced) {
 			tau = T;
 			for (int q = 0; q < Q; q++) {
+				if (r.dy[q].ret <= tau + M) continue;  // the earliest return is not later: no larger tau
 				long long Eq;
 				dayPass1(day(r, q), dayLen(r, q), q, Eq);
 				tau = max(tau, tauLow(Eq));
@@ -943,7 +963,7 @@ static void removeMarked(GRoute &r, const vector<char> &isRem) {
 		}
 	}
 	if (tau != r.tau) {
-		retimeDays(r, tau, mask);  // idea 158
+		retimeDays(r, tau);
 	} else {
 		WORK(W_SIM, work);
 		r.total = 0;  // summed in day order, exactly as in simulateDays
@@ -969,25 +989,19 @@ static void insertCustomer(GRoute &r, int c, int pos, const int *slot, long long
 #endif
 			return;
 		}
+	for (size_t x = 0; x < cd.size(); x++) {
+		const int q = cd[x];
+		if (r.dy[q].len > 0) {
+			insertDay(r, q, slot[x], c);
+		} else {
+			r.dy[q].len = 1;
+			r.dseq[r.dy[q].off] = c;
+			simulateDay(r, q);
+		}
+	}
 	if (tau != r.tau) {
-		for (size_t x = 0; x < cd.size(); x++) {
-			const int q = cd[x], L = r.dy[q].len++;
-			int *ds = r.dseq.data() + r.dy[q].off;
-			memmove(ds + slot[x] + 1, ds + slot[x], sizeof(int) * (L - slot[x]));
-			ds[slot[x]] = c;
-		}
-		retimeDays(r, tau, activeMask[c]);  // idea 158
+		retimeDays(r, tau);
 	} else {
-		for (size_t x = 0; x < cd.size(); x++) {
-			const int q = cd[x];
-			if (r.dy[q].len > 0) {
-				insertDay(r, q, slot[x], c);
-			} else {
-				r.dy[q].len = 1;
-				r.dseq[r.dy[q].off] = c;
-				simulateDay(r, q);
-			}
-		}
 		r.total = 0;  // summed in day order, exactly as in simulateDays
 		for (int q = 0; q < Q; q++) r.total += r.dcost[q];
 	}
@@ -1017,6 +1031,7 @@ static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sum
 		const int q = cd[x], L = r.dy[q].len, v = r.dy[q].off;
 		const int *ds = r.dseq.data() + v;
 		const PS *ps = r.ps.data() + v;
+		const int dnwV = r.dy[q].dnw + (int)V;
 		const EFp ef = efm[(size_t)q * n1 + c];
 		const int roomE = (int)C - ef.e, roomF = (int)C - ef.f, roomT = (int)M - r.dy[q].dnw - (int)V;
 		const int kk = r.dy[q].urban | cust[c].r, dFree = (int)Dfree[kk], dist = r.dy[q].ddist;
@@ -1034,7 +1049,7 @@ static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sum
 				(addT > roomT) || (!room && ((r.preMax[v + k] > roomE) | (load > roomF) | (r.sufMax[v + k] > roomF)));
 			if (!infeasible) {
 				const double z = base + pk * (double)max(0, d - dFree) + wc * (double)max(0, max(depP + x1.t, ac) - bc) +
-								 (d <= dFree ? LAM_F * (double)(addT + (int)V) * tightFactor(r.dy[q].dnw + addT + (int)V) : 0.0);
+								 (d <= dFree ? timePrice(addT + (int)V, dnwV + addT) : 0.0);
 				mn = min(mn, z);
 				if (z <= enough) break;
 			}
@@ -1061,7 +1076,7 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 	static const PS *psAt[64];  // the stops of c's k-th day
 	static vector<long long> slotTauV, fastPenV;
 	static vector<int> retV;  // return time with c at the slot, at the current tau
-	static vector<double> fastExtraV, slotCostV, fastCostV;
+	static vector<double> fastExtraV, slotCostV, fastCostV, slotAddV;
 	static vector<char> fastStateV;  // 0 unknown, else the fastSlot result
 	static vector<pair<long long, double>> restMemo;  // (tau, cost of the days where c is inactive)
 	static vector<double> lbAbs;
@@ -1099,11 +1114,13 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 		fastCostV.resize(off[nd]);
 		fastPenV.resize(off[nd]);
 		fastExtraV.resize(off[nd]);
+		slotAddV.resize(off[nd]);
 		slotTauV.resize(off[nd]);
 		retV.resize(off[nd]);
 	}
 	char *const fastState = fastStateV.data();
 	double *const slotCost = slotCostV.data(), *const fastCost = fastCostV.data(), *const fastExtra = fastExtraV.data();
+	double *const slotAdd = slotAddV.data();  // what the slot adds to `run` (1e300: infeasible)
 	long long *const slotTau = slotTauV.data(), *const fastPen = fastPenV.data();
 	int *const slotRet = retV.data();
 	restMemo.clear();
@@ -1130,8 +1147,8 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 			restCur += r.dcost[__builtin_ctzll(rm)];
 	};
 	const uint64_t maskC = activeMask[c];
-	static int ord[64];  // idea 129
-	for (int k = 0; k < nd; k++) ord[k] = k;
+	static struct { int off, q, k; } ord[64];  // the days in evaluation order (idea 129)
+	for (int k = 0; k < nd; k++) ord[k] = {off[k], cd[k], k};
 	const long long minInC = minIn[c];
 	const int lateFrom = (int)(cust[c].b - minInC);
 	// The scan starts next to the route's neighbour of c (hint), where the best position usually is, so that the
@@ -1201,40 +1218,40 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 			double runFast;
 			{
 				double run = sumLB;
-				bool fastOk = true, pruned = false, infeasible = false;
+				bool fastOk = true, pruned = false;
 				for (int t = 0; t < nd; t++) {
-					const int k = ord[t];  // idea 129: the day that ruled out the last position first
-					int idx = off[k] + cnt.by[cd[k]];
+					const int q = ord[t].q, idx = ord[t].off + cnt.by[q];
 					WORK(W_POS, 1);
-					if (fastState[idx] == 0 ||
-						(fastState[idx] == FAST_LB && run + fastCost[idx] - lbAbs[k] + fastExtra[idx] < limP)) {
-						fastState[idx] = (char)fastSlot(r, cd[k], idx - off[k], c, fastCost[idx], fastPen[idx],
-														slotRet[idx], fastExtra[idx], REF ? INF : limP - run + lbAbs[k]);
+					char st = fastState[idx];
+					double next = run + slotAdd[idx];
+					if (st == 0 || (st == FAST_LB && next < limP)) {
+						const int k = ord[t].k;
+						fastState[idx] = st = (char)fastSlot(r, q, idx - off[k], c, fastCost[idx], fastPen[idx], slotRet[idx],
+															 fastExtra[idx], REF ? INF : limP - run + lbAbs[k]);
 						slotTau[idx] = -1;
-					}
-					if (fastState[idx] == FAST_INFEASIBLE) {
+						slotAdd[idx] = st == FAST_INFEASIBLE ? 1e300 : fastCost[idx] - lbAbs[k] + fastExtra[idx];
+						next = run + slotAdd[idx];
 #ifdef CHECK_FAST
-						build(k, (int)cnt.by[cd[k]]);
-						long long Eq;
-						if (dayPass1(tmp.data(), (int)tmp.size(), cd[k], Eq)) {
-							fprintf(stderr, "CHECK_FAST: infeasible claimed for a feasible slot\n");
-							abort();
+						if (st == FAST_INFEASIBLE) {
+							build(k, (int)cnt.by[q]);
+							long long Eq;
+							if (dayPass1(tmp.data(), (int)tmp.size(), q, Eq)) {
+								fprintf(stderr, "CHECK_FAST: infeasible claimed for a feasible slot\n");
+								abort();
+							}
 						}
 #endif
-						infeasible = true;
-						if (t > 0) swap(ord[0], ord[t]);
-						break;
 					}
-					if (fastState[idx] == FAST_LATER_TAU) fastOk = false;
 					// costs at the current tau are lower bounds of the costs at any later tau; the extra is >= 0
-					run += fastCost[idx] - lbAbs[k] + fastExtra[idx];
-					if (!REF && run >= limP) {
+					if (REF ? st == FAST_INFEASIBLE : next >= limP) {
 						pruned = true;
-						if (t > 0) swap(ord[0], ord[t]);
+						if (t > 0) swap(ord[0], ord[t]);  // idea 129: the day that ruled out the last position first
 						break;
 					}
+					if (st == FAST_LATER_TAU) fastOk = false;
+					run = next;
 				}
-				if (pruned || infeasible) continue;
+				if (pruned) continue;
 				needRest();
 				double total = restCur;
 				runFast = run;
@@ -1605,35 +1622,36 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
 // for c. Measured in idea 013: practically harmless (other customers overwrite the stamps in between); kept
 // because changing it would change every decision.
 static vector<int> candMark;
-static vector<int> candHint;  // the neighbour of c that gave each candidate route
+static int candR[NBR_C + 8], candHint[NBR_C + 8], nCand;  // candidate routes, the neighbour of c that gave each
 
-static void candRoutes(int c, vector<int> &cand) {
-	cand.clear();
-	candHint.clear();
+static void candRoutes(int c) {
 	if (candMark.size() != cur.size() + N + 1) candMark.assign(cur.size() + N + 1, -1);
+	int *const mark = candMark.data();
+	const int *const ro = routeOf.data();
+	int n = 0;
 	for (int j : nbr[c]) {
-		int ri = routeOf[j];
-		if (ri >= 0 && candMark[ri] != c) {
-			candMark[ri] = c;
-			cand.push_back(ri);
-			candHint.push_back(j);
-		}
-		if ((int)cand.size() >= CAND_ROUTES) break;
+		const int ri = ro[j];
+		if (ri < 0 || mark[ri] == c) continue;
+		mark[ri] = c;
+		candR[n] = ri;
+		candHint[n++] = j;
+		if (n >= CAND_ROUTES) break;
 	}
 	// idea 114: up to EXTRA_R more routes, from random farther neighbours (village customers see few routes)
 	if ((int)nbrC[c].size() > NBR) {
 		int span = (int)nbrC[c].size() - NBR, added = 0;
 		for (int t = 0; t < 2 * EXTRA_R && added < EXTRA_R; t++) {
 			int j = nbrC[c][NBR + irand(span)];
-			int ri = routeOf[j];
-			if (ri >= 0 && candMark[ri] != c) {
-				candMark[ri] = c;
-				cand.push_back(ri);
-				candHint.push_back(j);
+			int ri = ro[j];
+			if (ri >= 0 && mark[ri] != c) {
+				mark[ri] = c;
+				candR[n] = ri;
+				candHint[n++] = j;
 				added++;
 			}
 		}
 	}
+	nCand = n;
 }
 
 // Puts c into a new route nr (the singleton {c}, already rebuilt): an empty slot if there is one, else a new
@@ -1684,8 +1702,8 @@ static void rememberOldPlaces(const vector<char> &isRem) {
 // Reinserts c into the cheapest place among the routes of its neighbours (all routes if none is feasible),
 // or a new route. Returns false if c fits nowhere.
 static bool reinsert(int c) {
-	static vector<int> cand;
-	candRoutes(c, cand);
+	candRoutes(c);
+	int *const cand = candR;
 	double bestDelta = INF;
 	int bestR = -1, bestP = -1;
 	static int bestSlot[64];
@@ -1705,22 +1723,22 @@ static bool reinsert(int c) {
 	};
 	// idea 174: the old route, if it still has customers, is always a candidate (main loop only)
 	if (homeOn && oldRoute[c] >= 0 && oldRoute[c] < (int)cur.size() && !cur[oldRoute[c]].seq.empty() &&
-		find(cand.begin(), cand.end(), oldRoute[c]) == cand.end()) {
-		cand.push_back(oldRoute[c]);
-		candHint.push_back(routeOf[oldPred[c]] == oldRoute[c] ? oldPred[c] : 0);
+		find(cand, cand + nCand, oldRoute[c]) == cand + nCand) {
+		cand[nCand] = oldRoute[c];
+		candHint[nCand++] = routeOf[oldPred[c]] == oldRoute[c] ? oldPred[c] : 0;
 	}
 	// idea 167: most removed customers return to their old route (78-94%), so it is scanned first: a tight bound early
-	for (size_t x = 0; x < cand.size(); x++)
+	for (int x = 0; x < nCand; x++)
 		if (cand[x] == oldRoute[c]) {
 			swap(cand[0], cand[x]);
 			swap(candHint[0], candHint[x]);
 			if (routeOf[oldPred[c]] == cand[0]) candHint[0] = oldPred[c];
 			break;
 		}
-	for (size_t x = 0; x < cand.size(); x++) scan(cand[x], candHint[x]);
+	for (int x = 0; x < nCand; x++) scan(cand[x], candHint[x]);
 	if (bestR < 0)
 		for (int ri = 0; ri < (int)cur.size(); ri++) scan(ri, 0);
-	if (liveRoutes() < routeCap && singletonCost(c) < bestDelta) {
+	if (singletonCost(c) < bestDelta && liveRoutes() < routeCap) {
 		GRoute nr;
 		nr.seq = {c};
 		rebuild(nr);
@@ -2578,6 +2596,8 @@ int main() {
 #endif
 	readInput();
 	LAM_F = SLACK_F * (double)min(S[0], S[1]) / M;
+	LAM_F0 = LAM_F * SLACK_C0;
+	LAM_T = LAM_F * SLACK_C1 / (double)M;
 	DBG("N=%d Q=%d K=%d C=%d M=%d V=%d T=%d G=%lld (read %.2fs)\n", N, Q, K, C, M, V, T, G, elapsed());
 	vector<Route> routes = solve();
 	if (singletonsFeasible()) {
