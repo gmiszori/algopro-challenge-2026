@@ -252,7 +252,7 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Last submission: `0e990ee`** (idea 193, 2026-11-24 23:58, 91.51; `results/judge/0e990ee.txt`; see the new-target mean).
+**Last submission: `504368b`** (idea 210, 2026-11-25 20:31, 90.88; five draws mean 91.024; the best official score shown stays 91.52 of `0e990ee`). Previous: `0e990ee` (idea 193, 2026-11-24 23:58, 91.51; `results/judge/0e990ee.txt`; see the new-target mean).
 Before it: `49fcf55` (source identical to `4a079ad` = idea 179, exact, judge time ×0.77 at fixed work; resubmitted on 2026-11-24 after the probes of 187, draw 95.25). Judge A/B against `59c6ccb` (177), 2026-11-24: 5 interleaved
 pairs 94.956 against 94.890, extended by 3 pairs on the user's order; all 8 pairs 94.924 against 94.933, difference −0.009 (se 0.099): no
 difference. By the mean rule of the 8 pairs `59c6ccb` is ahead by 0.009; the user decided to keep `4a079ad` (same decisions, faster). All draws:
@@ -543,6 +543,8 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 207 | [Noisy insertion](ideas/207_iteration_of_061_noisy_insertion.md) | failed | Route blinks, cost noise: N ≤ 700 −0.03 to +0.12%; larger N best −0.233% (t −1.95), carried by m21a and s24 (−0.036% without them) |
 | 208 | [Restarts for 700 < N ≤ 1000](ideas/208_iteration_of_193_restarts_n_700_1000.md) | failed | 168 pairs: R 2 −0.097% (t −1.2), R 3 +0.092% (types 17, 20 worse); no group meets the rule |
 | 209 | [Restarts 2 for 700 < N ≤ 1000, large sample](ideas/209_iteration_of_208_two_runs_large_sample.md) | failed | 1312 pairs −0.062% (t −2.41, needed −2.5); instance t −1.47 (needed −2); dropped |
+| 210 | [Partition inside the solver](ideas/210_iteration_of_203_partition_in_the_solver.md) | worked (local) | N ≤ 700, gain inside the run −0.039% (t −11.3), gen11 −0.040%; `504368b`; judge 5 draws mean 91.024 (se 0.076) vs 91.151: not visible |
+| 211 | [Partition with a Lagrangian bound](ideas/211_iteration_of_206_strong_partition.md) | failed (near miss) | N ≤ 700 inside the run −0.067% (t −13), but y01–y10 +0.0136% (bar +0.01%); exact optimum of the pools −0.083% (small), −0.032% (large) |
 
 Status values: proposed / in progress / worked / partial / failed.
 

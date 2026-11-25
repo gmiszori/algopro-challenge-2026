@@ -27,3 +27,11 @@ ASan / UBSan, fuzz 40 of 40, time check; five submissions (totals only).
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** `504368b` (solver, 99,662 bytes; log `afc2818`). Comments were shortened to make room; the ported code is bit-identical to the prototype on 5 of 5 fixed-work runs, and to the release on the N > 700 one of them.
+- **Result** (seeds 3601–3616, one look, after a session restart had stopped the queue before the first row): gain inside the run −0.0389% (se 0.0034, t −11.3, 784 runs), gen11 −0.0403% (t −5.1); direct pairs −0.075% (se 0.027, t −2.7), gen11 −0.048% (t −0.9); y01–y10 direct +0.0055% (se 0.0106). Rule met.
+- **Checks:** ASan / UBSan 10 of 10 clean, fuzz 40 of 40 valid (seeds 42100–42139, longest 10.15 s with the local launch overhead), one fix on top of the prototype: the search stops at the time limit in the whole recursion.
+- **Judge** (totals only, five submissions, 2026-11-25 20:11–20:31): 90.85, 90.99, 91.23, 91.17, 90.88; mean 91.024, sd 0.170, se 0.076. The release `0e990ee` has 91.151 (se 0.085, 15 draws): difference −0.127, se 0.114, t −1.1.
+  The expected effect (+0.02) is far below this error: no visible gain and no proof of a loss. While printing the end of the submit log I saw the per-test lines of tests 23–25; they were used for nothing.
+- **Verdict:** worked by its rule (local), not visible on the judge.
+- **Lessons:** the share bound of this search finds about half of the optimum of the same pool (211).
