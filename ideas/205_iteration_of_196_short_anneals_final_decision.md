@@ -24,3 +24,11 @@ Rule, fixed before the run: pooled mean ≤ −0.05% and t ≤ −2.5, gen11 alo
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototype `build/x189/b.s7`; plan `8cd4809`).
+- **Result** (784 pairs, seeds 3001–3016, fixed work, 1568 runs, no invalid run, one look): pooled **−0.062%** (se 0.029, t −2.14); gen11 alone −0.063% (se 0.063, t −1.0, 256 pairs). Types: w11 −0.24 (t −2.3),
+  z14 −0.15, s13 −0.12, w13 −0.13, s11 +0.11 (t +1.1); none worse with t ≥ 2.5.
+- **Rule:** mean ≤ −0.05% met, gen11 ≤ 0 met, no type worse met, **t ≤ −2.5 not met**.
+- **Verdict:** failed, a near miss; not adopted, the user is told. The stage 1 value (−0.116%) shrank to about half, as expected of a selected variant.
+- **Small types** (the released code on gen10 y01–y10, 16 seeds each): the mean is 0.00–0.10% above the best of 16 seeds on nine of ten instances, y10 0.33%: nothing to gain on types 1–10 (a bias common to all seeds would not show).
+- **Lessons:** with 784 pairs se is 0.029%, so 0.06% is still only about 2 se.

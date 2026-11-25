@@ -538,6 +538,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 202 | [EXTRA_R 2 and BOUND_STOP 0.2 on new large instances](ideas/202_iteration_of_201_extra_routes_bound_stop.md) | failed | gen12 (20 new, 240 pairs): +0.024% (t +0.3): the near miss of 201 was noise |
 | 203 | [Set partitioning, realistic time](ideas/203_iteration_of_199_partition_realistic_time.md) | failed (evidence) | 0.1 s −0.043%, 0.3 s −0.046% (t −4.6) on N ≤ 700: about 0.02–0.03 points; for the user's decision, not adopted |
 | 204 | [Day order of the call bound](ideas/204_iteration_of_179_day_order_of_the_call_bound.md) | failed (diagnosis) | at most 0.22% fewer slot evaluations on 7 instances, identical outputs |
+| 205 | [Short anneals then the best, large sample](ideas/205_iteration_of_196_short_anneals_final_decision.md) | failed (near miss) | N ≤ 700, 784 fresh pairs: −0.062% (t −2.14), the rule asked t ≤ −2.5; types 1–10 have no room left (≤ 0.10% on 9 of 10) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
