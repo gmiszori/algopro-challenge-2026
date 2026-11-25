@@ -64,6 +64,7 @@ _Filled in after implementation. This is the only section that may be edited lat
 - Found in the measurement: per reinsertion 3–4 candidate routes; first route 26–102 slot evaluations, other routes 9–32; 4 positions
   of the first route are evaluated in full. The number of evaluations is near its floor; the gain came from the
   state, not from the search.
+- **Judge:** five submissions of `33728ac` (214 + 215): 91.45, 91.09, 91.52, 90.67, 91.28: mean 91.202, sd 0.341, se 0.152. Against 210 (91.024, se 0.076, the same search without the speed-up): +0.178 (t 1.0); against 193 (91.151, se 0.085): +0.051 (t 0.3). The sign is right, not distinguishable.
 - **Verdict:** worked (exact, −14% time); expected about −0.09% cost on the compute-bound tests, 0.05 to 0.1 points, below what
   five submissions can show (se 0.08).
 - **Lessons:** the set of stored arrays had never been questioned: the time maps were only needed for a number (the return

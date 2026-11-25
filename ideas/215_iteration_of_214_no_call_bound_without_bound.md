@@ -32,5 +32,6 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Results:** time x0.990 against 214 (8 instances, 0.986 to 0.995, all outputs identical); `FIXED_ITERS` 500: 87 of 87 identical with
   `504368b`; `CHECK_*` 20 of 20 clean. Fuzz (seeds 21500–21519): 19 of 20 valid, longest 9.95 s; the invalid one (f21502, N 416,
   K 10) is also invalid with `504368b` (3 of 3 runs): rule passed. With 214: local time about x0.848 against the release.
-- **Verdict:** worked (exact), not submitted yet (with 214, the user's decision).
+- **Judge:** five submissions of `33728ac` (214 + 215): 91.45, 91.09, 91.52, 90.67, 91.28: mean 91.202, sd 0.341, se 0.152. Against 210 (91.024, se 0.076, the same search without the speed-up): +0.178 (t 1.0); against 193 (91.151, se 0.085): +0.051 (t 0.3). The sign is right, not distinguishable.
+- **Verdict:** worked (exact), submitted with 214 (user, 2026-11-25).
 - **Lessons:** none beyond 214.

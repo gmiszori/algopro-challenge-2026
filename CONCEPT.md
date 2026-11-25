@@ -252,7 +252,7 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Last submission: `504368b`** (idea 210, 2026-11-25 20:31, 90.88; five draws mean 91.024; the best official score shown stays 91.52 of `0e990ee`). Previous: `0e990ee` (idea 193, 2026-11-24 23:58, 91.51; `results/judge/0e990ee.txt`; see the new-target mean).
+**Last submission: `33728ac`** (ideas 214 + 215, 2026-11-25 21:42, 91.28; five draws mean 91.202, sd 0.341; best 91.52, equal to the best of `0e990ee`). Previous: `504368b` (idea 210, five draws mean 91.024), `0e990ee` (idea 193, 2026-11-24 23:58, 91.51; `results/judge/0e990ee.txt`; see the new-target mean).
 Before it: `49fcf55` (source identical to `4a079ad` = idea 179, exact, judge time ×0.77 at fixed work; resubmitted on 2026-11-24 after the probes of 187, draw 95.25). Judge A/B against `59c6ccb` (177), 2026-11-24: 5 interleaved
 pairs 94.956 against 94.890, extended by 3 pairs on the user's order; all 8 pairs 94.924 against 94.933, difference −0.009 (se 0.099): no
 difference. By the mean rule of the 8 pairs `59c6ccb` is ahead by 0.009; the user decided to keep `4a079ad` (same decisions, faster). All draws:
@@ -547,8 +547,9 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 211 | [Partition with a Lagrangian bound](ideas/211_iteration_of_206_strong_partition.md) | failed (near miss) | N ≤ 700 inside the run −0.067% (t −13), but y01–y10 +0.0136% (bar +0.01%); exact optimum of the pools −0.083% (small), −0.032% (large) |
 | 212 | [Profile-guided code layout](ideas/212_profile_guided_layout.md) | failed | `-fprofile-use` locally 1–4% slower on three instances, outputs identical |
 | 213 | [Half of the days in the hot phase](ideas/213_iteration_of_035_half_days_hot_phase.md) | failed (design check) | 1.4–1.8× speed, but 1 of 17 to 5 of 14 routes of a half-day solution are infeasible on all days, 5–37% of the customers have no sampled day |
-| 214 | [Lean route state, dead code](ideas/214_iteration_of_178_lean_route_state.md) | worked (exact) | Time maps, `Eq`, `dep` and negative-delay branches removed, closed-form day updates: local time x0.857 (8 instances), 172 of 172 fixed-work runs byte-identical, 95,075 bytes; fuzz 39 of 40 (the invalid tight-K instance fails in the release too), `04d232f`; not submitted |
-| 215 | [No call bound without a bound](ideas/215_iteration_of_214_no_call_bound_without_bound.md) | worked (exact) | `callExcluded` skipped for the first route: x0.990, 87 of 87 identical; with 214 about x0.848; `33728ac`; not submitted |
+| 214 | [Lean route state, dead code](ideas/214_iteration_of_178_lean_route_state.md) | worked (exact) | Time maps, `Eq`, `dep` and negative-delay branches removed, closed-form day updates: local time x0.857 (8 instances), 172 of 172 fixed-work runs byte-identical, 95,075 bytes; fuzz 39 of 40 (the invalid tight-K instance fails in the release too), `04d232f`; judge with 215: mean 91.202 (se 0.152) vs 91.024 |
+| 215 | [No call bound without a bound](ideas/215_iteration_of_214_no_call_bound_without_bound.md) | worked (exact) | `callExcluded` skipped for the first route: x0.990, 87 of 87 identical; with 214 about x0.848; `33728ac`; judge five draws mean 91.202 (se 0.152) |
+| 216 | [Margin, sharper call bound](ideas/216_iteration_of_215_sharper_call_bound.md) | failed (diagnosis) | A 10% margin saves about 1% time and loses 1–3% of the wins; an exact sharper bound is x1.011 to x1.022 slower |
 
 Status values: proposed / in progress / worked / partial / failed.
 
