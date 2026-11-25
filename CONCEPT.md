@@ -542,6 +542,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 206 | [More runs with a partition](ideas/206_iteration_of_203_more_runs_with_partition.md) | failed | N ≤ 700: R 6 with partition −0.081% (t −2.0) below the t bar; R 3 with partition −0.038% (t −7) below the mean bar, about 0.02 points |
 | 207 | [Noisy insertion](ideas/207_iteration_of_061_noisy_insertion.md) | failed | Route blinks, cost noise: N ≤ 700 −0.03 to +0.12%; larger N best −0.233% (t −1.95), carried by m21a and s24 (−0.036% without them) |
 | 208 | [Restarts for 700 < N ≤ 1000](ideas/208_iteration_of_193_restarts_n_700_1000.md) | failed | 168 pairs: R 2 −0.097% (t −1.2), R 3 +0.092% (types 17, 20 worse); no group meets the rule |
+| 209 | [Restarts 2 for 700 < N ≤ 1000, large sample](ideas/209_iteration_of_208_two_runs_large_sample.md) | failed | 1312 pairs −0.062% (t −2.41, needed −2.5); instance t −1.47 (needed −2); dropped |
 
 Status values: proposed / in progress / worked / partial / failed.
 
