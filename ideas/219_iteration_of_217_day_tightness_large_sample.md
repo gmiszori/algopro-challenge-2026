@@ -31,4 +31,19 @@ output. If both pass, the lower mean is taken. Then code, checks, ASan, fuzz 40,
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Status:** in progress
+- **Commit:** none (prototype `build/x189/v217.py` on `33728ac`; analysis `an219.py`, written before the runs).
+- **Results:** 1998 runs, 666 pairs per variant, no invalid output, one look, means charged with +0.010%:
+
+  | Condition | `t02` (0, 2) | `t51` (0.5, 1) |
+  |---|---|---|
+  | (1) all pairs, at most −0.08%, t <= −2.5 | −0.060%, se 0.038, t −1.57: no | −0.087%, se 0.036, t −2.38: **no (t)** |
+  | (2) instance means, t <= −2.0 | t −1.78: no | −0.087%, t −2.87: yes |
+  | (3) gen11–gen13, at most −0.04% | −0.142% (t −2.4): yes | −0.098% (t −1.7): yes |
+  | (4) no type worse with t >= 2.5 | worst type 22 t +1.5: yes | worst type 25 t +0.5: yes |
+  | (5) no new invalid output | yes | yes |
+
+  `t51` on the development instances −0.075% (t −1.7), `t02` +0.024% (t +0.5). Without the time charge the mean of `t51` would be −0.097%
+  (about t −2.7); the rule and the script used the charged one, so this does not count.
+- **Verdict:** failed (near miss): `t51` misses condition (1) by its t. By the rule dropped and not measured again.
+- **Lessons:** the size shrank from −0.15% (best of seven) to −0.09% on fresh seeds. Sign negative in both halves and on the instance
+  level; adopting it without proof would be the user's decision, as for 174.
