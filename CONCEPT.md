@@ -546,6 +546,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 210 | [Partition inside the solver](ideas/210_iteration_of_203_partition_in_the_solver.md) | worked (local) | N ≤ 700, gain inside the run −0.039% (t −11.3), gen11 −0.040%; `504368b`; judge 5 draws mean 91.024 (se 0.076) vs 91.151: not visible |
 | 211 | [Partition with a Lagrangian bound](ideas/211_iteration_of_206_strong_partition.md) | failed (near miss) | N ≤ 700 inside the run −0.067% (t −13), but y01–y10 +0.0136% (bar +0.01%); exact optimum of the pools −0.083% (small), −0.032% (large) |
 | 212 | [Profile-guided code layout](ideas/212_profile_guided_layout.md) | failed | `-fprofile-use` locally 1–4% slower on three instances, outputs identical |
+| 213 | [Half of the days in the hot phase](ideas/213_iteration_of_035_half_days_hot_phase.md) | failed (design check) | 1.4–1.8× speed, but 1 of 17 to 5 of 14 routes of a half-day solution are infeasible on all days, 5–37% of the customers have no sampled day |
 
 Status values: proposed / in progress / worked / partial / failed.
 
