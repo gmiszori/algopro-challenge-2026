@@ -207,6 +207,7 @@ static vector<DT> mat;
 static int n1;                              // N + 1
 struct EFp { short e, f; };                 // one day's demand of a customer (both <= C <= 10000)
 static vector<EFp> efm;                     // efm[q * n1 + i], after the renumbering
+static vector<int> maxX;                    // maxX[q] = the largest max(e, f) of a customer on day q
 // The active days of a customer as 0/1 bytes: the day slots of a position are running sums of these (3 vector
 // additions per customer, no loop over the shared days). Needs at most 250 stops per route-day (see fastSlot).
 typedef unsigned char VB __attribute__((vector_size(16)));
@@ -284,6 +285,7 @@ static void readInput() {
 	for (auto &x : mat) x.d = (int)readInt();  // the d matrix, then the t matrix
 	for (auto &x : mat) x.t = (int)readInt();
 	efm.assign((size_t)Q * n1, EFp{0, 0});
+	maxX.assign(Q, 0);
 	activeMask.assign(N + 1, 0);
 	daysOf.assign(N + 1, {});
 	for (int q = 0; q < Q; q++) {
@@ -293,6 +295,7 @@ static void readInput() {
 			EFp &x = efm[(size_t)q * n1 + i];
 			x.e = (short)readInt();
 			x.f = (short)readInt();
+			maxX[q] = max(maxX[q], (int)max(x.e, x.f));
 			if (x.e + x.f > 0) activeMask[i] |= 1ULL << q;
 		}
 	}
@@ -430,8 +433,9 @@ static vector<Route> singletons() {
 // of the per-stop and per-slot arrays and uses the first len (slots: len + 1), see Day, day() and dayLen(). The
 // spare capacity lets an insertion change only the inserted customer's days (idea 045).
 // Every day is simulated at tau: per stop ps and the load after it; per slot (insertion before stop j, j = 0..len)
-// the max load before the slot (preMax, departure load included) and from the slot on (sufMax). Per day: departure
-// load, distance, lateness, urban flag, return time and the duration without any waiting (dnw; the duration at any
+// the max load before the slot (preMax, departure load included) and from the slot on (sufMax); these and the load after
+// the stop are kept only if the capacity can bind on the day (capFree, idea 223). Per day: departure load, the sum of the
+// stops' max(e, f) (mx, a bound on the load), distance, lateness, urban flag, return time and the duration without any waiting (dnw; the duration at any
 // tau is >= dnw).
 // An insertion never lowers tau (triangle inequality), and from a departure x >= tau a day returns at
 // max(x + dnw, return time at tau): so the smallest feasible tau with c inserted is max(tau, ret' - M), with ret'
@@ -443,7 +447,7 @@ struct PS {  // idea 098, per stop: the waiting time summed over the day up to a
 };
 
 struct Day {  // of a route: place in the flat arrays (off, cap entries), stops, see above
-	int off, cap, len, load0, ddist, ret, dnw, urban;
+	int off, cap, len, load0, ddist, ret, dnw, urban, mx;
 	long long dpen;
 };
 
@@ -474,6 +478,30 @@ static inline void setDayCost(GRoute &r, int q) {
 	r.dcost[q] = d.len == 0 ? 0.0 : (double)S[k] + P[k] * (double)max(0LL, d.ddist - Dfree[k]) + (double)d.dpen;
 }
 
+// No customer can exceed the capacity on day q, wherever it is inserted.
+static inline bool capFree(const Day &d, int q) { return d.mx + maxX[q] <= C; }
+
+// Fills the load arrays of day q.
+static void capArrays(GRoute &r, int q) {
+	const int *ds = day(r, q);
+	const int L = dayLen(r, q), v = r.dy[q].off;
+	const EFp *ef = efm.data() + (size_t)q * n1;
+	int *la = r.loadAfter.data() + v, *pM = r.preMax.data() + v, *sM = r.sufMax.data() + v;
+	int load = r.dy[q].load0, pm = load, sm = NEG32;
+	for (int j = 0; j < L; j++) {
+		pM[j] = pm;
+		load += ef[ds[j]].f - ef[ds[j]].e;
+		la[j] = load;
+		pm = max(pm, load);
+	}
+	pM[L] = pm;
+	sM[L] = sm;
+	for (int j = L - 1; j >= 0; j--) {
+		sm = max(sm, la[j]);
+		sM[j] = sm;
+	}
+}
+
 // Simulates day q at r.tau: fills the day's values and arrays and dcost[q] (not total).
 static void simulateDay(GRoute &r, int q) {
 	const int *ds = day(r, q);
@@ -481,16 +509,18 @@ static void simulateDay(GRoute &r, int q) {
 	WORK(W_SIM, 2 * L + 1);
 	const EFp *ef = efm.data() + (size_t)q * n1;
 	PS *ps = r.ps.data() + v;
-	int *la = r.loadAfter.data() + v, *pM = r.preMax.data() + v, *sM = r.sufMax.data() + v;
-	int load = 0;
+	int load = 0, mx = 0;
 	bool urban = false;
 	for (int j = 0; j < L; j++) {
-		load += ef[ds[j]].e;
+		const EFp x = ef[ds[j]];
+		load += x.e;
+		mx += max(x.e, x.f);
 		urban |= cust[ds[j]].r == 1;
 	}
 	r.dy[q].load0 = load;
+	r.dy[q].mx = mx;
 	long long pen = 0;
-	int pm = load, tm = (int)r.tau, d = 0, nw = 0, prev = 0, cw = 0;
+	int tm = (int)r.tau, d = 0, nw = 0, prev = 0, cw = 0;
 	for (int j = 0; j < L; j++) {
 		const int c = ds[j];
 		const Cust &cu = cust[c];
@@ -505,19 +535,9 @@ static void simulateDay(GRoute &r, int q) {
 		if (tm > cu.b) pen += (long long)cu.w * (tm - cu.b);
 		ps[j] = PS{cw, cw + max(0, cu.b - tm), cu.w, tm};
 		tm += V;
-		pM[j] = pm;
-		load += ef[c].f - ef[c].e;
-		la[j] = load;
-		pm = max(pm, load);
 		prev = c;
 	}
-	pM[L] = pm;
-	int sm = NEG32;
-	sM[L] = sm;
-	for (int j = L - 1; j >= 0; j--) {
-		sm = max(sm, la[j]);
-		sM[j] = sm;
-	}
+	if (!capFree(r.dy[q], q)) capArrays(r, q);
 	r.dy[q].dnw = L == 0 ? 0 : nw + TT(prev, 0);
 	r.dy[q].ddist = d + D(prev, 0);
 	r.dy[q].dpen = pen;
@@ -535,7 +555,6 @@ static void insertDay(GRoute &r, int q, int k, int c) {
 	const DT x1 = mat[(size_t)prev * n1 + c], x2 = mat[(size_t)c * n1 + next], x3 = mat[(size_t)prev * n1 + next];
 	const int addT = x1.t + V + x2.t - x3.t;
 	PS *ps = r.ps.data() + v;
-	int *la = r.loadAfter.data() + v, *pM = r.preMax.data() + v, *sM = r.sufMax.data() + v;
 	const EFp ef = efm[(size_t)q * n1 + c];
 	const Cust &cu = cust[c];
 	WORK(W_SIM, L + 3);
@@ -554,21 +573,32 @@ static void insertDay(GRoute &r, int q, int k, int c) {
 		if (x > o.key) pen += (long long)o.w * (x - o.key);
 		ps[i + 1] = PS{n, n + max(0, o.key - o.cw - dl), o.w, o.st + dl};
 		ds[i + 1] = ds[i];
-		la[i + 1] = la[i] + ef.f;
-		sM[i + 2] = sM[i + 1] + ef.f;
 	}
-	sM[k + 1] = sM[k] + ef.f;
-	sM[L + 1] = NEG32;
 	r.dy[q].ret = k == L ? tm + V + x2.t : r.dy[q].ret + max(0, x - cwLast);
 	ps[k] = PS{cw, cw + max(0, cu.b - tm), cu.w, tm};
 	ds[k] = c;
+	const bool wasFree = capFree(r.dy[q], q);
 	r.dy[q].load0 += ef.e;
-	for (int j = 0; j < k; j++) la[j] += ef.e;
-	la[k] = (k == 0 ? r.dy[q].load0 : la[k - 1]) - ef.e + ef.f;
-	for (int j = 0; j <= k; j++) pM[j] += ef.e;
-	for (int j = k; j <= L; j++) pM[j + 1] = max(pM[j], la[j]);
-	for (int j = k; j >= 0; j--) sM[j] = max(sM[j + 1], la[j]);
+	r.dy[q].mx += max(ef.e, ef.f);
 	r.dy[q].len = L + 1;
+	if (!capFree(r.dy[q], q)) {
+		if (wasFree) {
+			capArrays(r, q);
+		} else {
+			int *la = r.loadAfter.data() + v, *pM = r.preMax.data() + v, *sM = r.sufMax.data() + v;
+			for (int i = L - 1; i >= k; i--) {
+				la[i + 1] = la[i] + ef.f;
+				sM[i + 2] = sM[i + 1] + ef.f;
+			}
+			sM[k + 1] = sM[k] + ef.f;
+			sM[L + 1] = NEG32;
+			for (int j = 0; j < k; j++) la[j] += ef.e;
+			la[k] = (k == 0 ? r.dy[q].load0 : la[k - 1]) - ef.e + ef.f;
+			for (int j = 0; j <= k; j++) pM[j] += ef.e;
+			for (int j = k; j <= L; j++) pM[j + 1] = max(pM[j], la[j]);
+			for (int j = k; j >= 0; j--) sM[j] = max(sM[j + 1], la[j]);
+		}
+	}
 	r.dy[q].ddist += x1.d + x2.d - x3.d;
 	r.dy[q].dnw += addT;
 	r.dy[q].dpen = pen;
@@ -582,7 +612,8 @@ static int removeDay(GRoute &r, int q, const vector<char> &isRem) {
 	const int L = r.dy[q].len, v = r.dy[q].off;
 	int *ds = r.dseq.data() + v;
 	PS *ps = r.ps.data() + v;
-	int *la = r.loadAfter.data() + v, *pM = r.preMax.data() + v, *sM = r.sufMax.data() + v;
+	int *la = r.loadAfter.data() + v;
+	const bool loads = !capFree(r.dy[q], q);  // the load arrays are kept
 	const EFp *ef = efm.data() + (size_t)q * n1;
 	int j = 0;
 	while (!isRem[ds[j]]) j++;
@@ -591,7 +622,7 @@ static int removeDay(GRoute &r, int q, const vector<char> &isRem) {
 	int prev = k == 0 ? 0 : ds[k - 1], last = prev;  // last kept stop, last old stop
 	int dep = k == 0 ? (int)r.tau : ps[k - 1].st + V, cw = k == 0 ? 0 : ps[k - 1].cw;
 	int oldDep = dep, oldCw = cw;                  // at the last old stop
-	int dE = 0, dF = 0, dd = 0, dt = 0;            // removed deliveries / pickups so far, distance and time removed
+	int dE = 0, dF = 0, dX = 0, dd = 0, dt = 0;    // removed deliveries / pickups so far, distance and time removed
 	bool gap = false, urbanGone = false;
 	long long pen = r.dy[q].dpen;
 	for (; j < L; j++) {
@@ -604,6 +635,7 @@ static int removeDay(GRoute &r, int q, const vector<char> &isRem) {
 			dt += leg.t + V;
 			dE += ef[c].e;
 			dF += ef[c].f;
+			dX += max(ef[c].e, ef[c].f);
 			if (o.st > cu.b) pen -= (long long)o.w * (o.st - cu.b);
 			urbanGone |= cu.r == 1;
 			gap = true;
@@ -627,7 +659,7 @@ static int removeDay(GRoute &r, int q, const vector<char> &isRem) {
 			if (o.st > cu.b) pen -= (long long)o.w * (o.st - max(arr, cu.b));
 			ps[k] = PS{cw, cw + max(0, cu.b - arr), o.w, arr};
 			ds[k] = c;
-			la[k] = la[j] + dE - dF;
+			if (loads) la[k] = la[j] + dE - dF;
 			dep = arr + V;
 			prev = c;
 			k++;
@@ -645,16 +677,19 @@ static int removeDay(GRoute &r, int q, const vector<char> &isRem) {
 	r.dy[q].len = k;
 	WORK(W_SIM, k);
 	r.dy[q].load0 -= dE;
-	pM[0] = r.dy[q].load0;
-	for (int i = 0; i < k; i++) {
-		la[i] -= dE;
-		pM[i + 1] = max(pM[i], la[i]);
-	}
-	int sm = NEG32;
-	sM[k] = sm;
-	for (int i = k - 1; i >= 0; i--) {
-		sm = max(sm, la[i]);
-		sM[i] = sm;
+	r.dy[q].mx -= dX;
+	if (!capFree(r.dy[q], q)) {
+		int *pM = r.preMax.data() + v, *sM = r.sufMax.data() + v, sm = NEG32;
+		pM[0] = r.dy[q].load0;
+		for (int i = 0; i < k; i++) {
+			la[i] -= dE;
+			pM[i + 1] = max(pM[i], la[i]);
+		}
+		sM[k] = sm;
+		for (int i = k - 1; i >= 0; i--) {
+			sm = max(sm, la[i]);
+			sM[i] = sm;
+		}
 	}
 	r.dy[q].ddist -= dd;
 	r.dy[q].dnw -= dt;
@@ -759,7 +794,7 @@ __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q
 	const EFp ef = efm[(size_t)q * n1 + c];
 	WORK(W_FAST, 1);
 	if (L >= 250) return FAST_INFEASIBLE;  // the slot counters are bytes
-	if (r.preMax[v + L] + max(ef.e, ef.f) > C) {  // the capacity can bind on this day
+	if (r.dy[q].mx + max(ef.e, ef.f) > C) {  // the capacity can bind on this day
 		if (r.preMax[v + k] + ef.e > C) return FAST_INFEASIBLE;
 		if ((k == 0 ? r.dy[q].load0 : r.loadAfter[v + k - 1]) + ef.f > C) return FAST_INFEASIBLE;
 		if (r.sufMax[v + k] + ef.f > C) return FAST_INFEASIBLE;
@@ -865,14 +900,14 @@ static void checkRebuild(const GRoute &r) {
 				r.dcost.size() == ref.dcost.size();
 	for (int q = 0; same && q < Q; q++) {
 		const Day &a = r.dy[q], &b = ref.dy[q];
-		same = rel(r.dcost[q], ref.dcost[q]) && a.len == b.len && a.load0 == b.load0 && a.ddist == b.ddist &&
+		same = rel(r.dcost[q], ref.dcost[q]) && a.len == b.len && a.load0 == b.load0 && a.mx == b.mx && a.ddist == b.ddist &&
 			   a.ret == b.ret && a.dnw == b.dnw && a.urban == b.urban && a.dpen == b.dpen;
 		const int v = a.off, w = b.off;
 		for (int j = 0; same && j < a.len; j++)
 			same = r.dseq[v + j] == ref.dseq[w + j] && r.ps[v + j].st == ref.ps[w + j].st &&
 				   r.ps[v + j].cw == ref.ps[w + j].cw && r.ps[v + j].key == ref.ps[w + j].key &&
-				   r.ps[v + j].w == ref.ps[w + j].w && r.loadAfter[v + j] == ref.loadAfter[w + j];
-		for (int j = 0; same && j <= a.len; j++)
+				   r.ps[v + j].w == ref.ps[w + j].w && (capFree(a, q) || r.loadAfter[v + j] == ref.loadAfter[w + j]);
+		for (int j = 0; same && !capFree(a, q) && j <= a.len; j++)
 			same = r.preMax[v + j] == ref.preMax[w + j] && r.sufMax[v + j] == ref.sufMax[w + j];
 	}
 	if (!same) {
@@ -1037,16 +1072,18 @@ static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sum
 		const int kk = r.dy[q].urban | cust[c].r, dFree = (int)Dfree[kk], dist = r.dy[q].ddist;
 		const double base = (double)S[kk] + (double)r.dy[q].dpen, pk = P[kk];
 		const double enough = lbAbs[x] + BOUND_STOP * (lim - run);
-		const bool room = r.preMax[v + L] + max(ef.e, ef.f) <= C;  // the capacity cannot bind on this day
+		// the capacity cannot bind on this day
+		const bool room = r.dy[q].mx + max(ef.e, ef.f) <= C || r.preMax[v + L] + max(ef.e, ef.f) <= C;
 		double mn = INF;  // no feasible slot: no position can win
-		int prev = 0, load = r.dy[q].load0, depP = (int)r.tau;
+		int prev = 0, depP = (int)r.tau;
 		for (int k = 0; k <= L; k++) {
 			WORK(W_POS, 1);
 			const int next = k == L ? 0 : ds[k];
 			const DT x1 = mat[(size_t)prev * n1 + c], x2 = rowC[next], x3 = mat[(size_t)prev * n1 + next];
 			const int addT = x1.t + x2.t - x3.t, d = dist + x1.d + x2.d - x3.d;
 			const bool infeasible =
-				(addT > roomT) || (!room && ((r.preMax[v + k] > roomE) | (load > roomF) | (r.sufMax[v + k] > roomF)));
+				(addT > roomT) || (!room && ((r.preMax[v + k] > roomE) | ((k == 0 ? r.dy[q].load0 : r.loadAfter[v + k - 1]) > roomF) |
+											(r.sufMax[v + k] > roomF)));
 			if (!infeasible) {
 				const double z = base + pk * (double)max(0, d - dFree) + wc * (double)max(0, max(depP + x1.t, ac) - bc) +
 								 (d <= dFree ? timePrice(addT + (int)V, dnwV + addT) : 0.0);
@@ -1055,7 +1092,6 @@ static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sum
 			}
 			if (k < L) {
 				prev = next;
-				load = r.loadAfter[v + k];
 				depP = ps[k].st + V;
 			}
 		}
