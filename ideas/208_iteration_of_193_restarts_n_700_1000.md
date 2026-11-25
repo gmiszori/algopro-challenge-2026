@@ -31,4 +31,4 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Rule:** no group has mean ≤ −0.10% and t ≤ −2.5: failed. (R 2 on all misses the mean bar by 0.003% and the t bar by far.)
 - **Verdict:** failed, nothing adopted; three runs hurt types 17 and 20, two runs are not distinguishable from one.
 - **Lessons:** the sign of R 2 differs between the sets (gen12 mostly below zero, gen2 / gen7 mostly above): too noisy at 168 pairs for effects of 0.1%.
-- **Propagation loop** (side measurement, `FIXED_ITERS` 6000): mean length 5–9 steps, 60–90% of the steps add no lateness, 63–90% of the propagations reach the end of the day on most instances (36% on r22); the O(1) shortcut was measured in 047 and 135 (0 to 1–2% time), not repeated.
+- **Propagation loop** (side measurement, `FIXED_ITERS` 6000): mean length 5–9 steps, 60–90% of the steps add no lateness, 68–89% of the propagations reach the end of the day on most instances (36% on r22); the O(1) shortcut was measured in 047 and 135 (0 to 1–2% time), not repeated.
