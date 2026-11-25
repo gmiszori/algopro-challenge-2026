@@ -116,7 +116,7 @@ build/             binaries, scratch runs, fixed-work cache (git-ignored)
 Conventions in `src/utvonal.cpp`: `#ifdef EVAL` = judge build (no debug output); locally the solver's progress
 goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a `-DNAME=value` build; the comment
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
-(deterministic n iterations), `INIT=FILE` (warm start), `ROUTE_CAP` (route cap override). The parameters are in one block at the top.
+(deterministic n iterations), `INIT=FILE` (warm start). The parameters are in one block at the top.
 
 ### The solver (`src/utvonal.cpp`, ~2600 lines, tab indented, `80942e2`; last submission code `4a079ad`)
 
