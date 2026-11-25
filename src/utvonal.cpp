@@ -1077,7 +1077,8 @@ static double bestInsertImpl(const GRoute &r, int c, double bound, int &bestP, i
 			lbAbs[k] = (double)S[1] + P[1] * (double)max(0LL, r.dy[q].ddist - Dfree[1]) + (double)r.dy[q].dpen;
 		sumLB += lbAbs[k] - r.dcost[q];
 	}
-	if (!REF && callExcluded(r, c, lbAbs.data(), sumLB, bound)) return INF;  // no position can win
+	// idea 215: not for the first candidate route (no bound yet)
+	if (!REF && (bound < INF || hint == 0) && callExcluded(r, c, lbAbs.data(), sumLB, bound)) return INF;  // no position can win
 	off[0] = 0;
 	for (int k = 0; k < nd; k++) off[k + 1] = off[k] + dayLen(r, cd[k]) + 1;
 	static char dayLen0[64];  // c's k-th day has stops
