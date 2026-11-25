@@ -91,6 +91,12 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef SLACK_F
 #define SLACK_F 1.0  // idea 055: weight of the added no-wait duration in the insertion key, see LAM_F
 #endif
+#ifndef SLACK_C0
+#define SLACK_C0 0.5  // idea 219: that price times C0 + C1 * (no-wait duration of the day with c) / M
+#endif
+#ifndef SLACK_C1
+#define SLACK_C1 1.0
+#endif
 // acceptance
 #ifndef TEMP_FACTOR
 #define TEMP_FACTOR 18.0  // start temperature = TEMP_FACTOR * cost / N (idea 065: judge-level screen; was 6, idea 006)
@@ -726,12 +732,13 @@ static long long lateIncrease(const GRoute &r, int q, long long delta) {
 // only the choice of the insertion position (and of a new route) sees the time a customer uses up there.
 // LAM_F = SLACK_F * min(S0, S1) / M, set in main (0 = off).
 static double LAM_F = 0;
+static inline double tightFactor(int dnwNew) { return SLACK_C0 + SLACK_C1 * (double)dnwNew / (double)M; }
 
 // Idea 055: the insertion-key extra of the singleton route {c} (see fastSlot).
 static double singletonExtra(int c) {
 	int t = cust[c].r;
 	long long d = (long long)D(0, c) + D(c, 0);
-	return (double)daysOf[c].size() * ((d <= Dfree[t] ? LAM_F : 0.0) * (double)(TT(0, c) + V + TT(c, 0)));
+	return (double)daysOf[c].size() * ((d <= Dfree[t] ? LAM_F * tightFactor(TT(0, c) + V + TT(c, 0)) : 0.0) * (double)(TT(0, c) + V + TT(c, 0)));
 }
 
 // Result of fastSlot.
@@ -777,7 +784,7 @@ __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q
 	const int kk = (r.dy[q].urban | cu.r);
 	const double over = (double)max(0, d - (int)Dfree[kk]);
 	const double base = (double)S[kk] + P[kk] * over;
-	extra = d <= Dfree[kk] ? LAM_F * (double)addT : 0.0;  // idea 055: time only where the distance cost is flat
+	extra = d <= Dfree[kk] ? LAM_F * (double)addT * tightFactor(r.dy[q].dnw + addT) : 0.0;  // idea 055: time only where the distance cost is flat
 	// the propagation only adds lateness: once dpen reaches room, cost + extra is at least limit (position pruned)
 	const long long room = (long long)min(limit - extra - base, 4e15) + 1;
 	if (dpen >= room) {
@@ -1027,7 +1034,7 @@ static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sum
 				(addT > roomT) || (!room && ((r.preMax[v + k] > roomE) | (load > roomF) | (r.sufMax[v + k] > roomF)));
 			if (!infeasible) {
 				const double z = base + pk * (double)max(0, d - dFree) + wc * (double)max(0, max(depP + x1.t, ac) - bc) +
-								 (d <= dFree ? LAM_F * (double)(addT + (int)V) : 0.0);
+								 (d <= dFree ? LAM_F * (double)(addT + (int)V) * tightFactor(r.dy[q].dnw + addT + (int)V) : 0.0);
 				mn = min(mn, z);
 				if (z <= enough) break;
 			}
