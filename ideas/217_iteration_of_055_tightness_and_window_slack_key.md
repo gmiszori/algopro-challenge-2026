@@ -38,4 +38,24 @@ measured extra time (1% time = 0.006%). At most two go on. Stage 2: gen11, gen12
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Status:** in progress
+- **Commit:** none, prototype `build/x189/v217.py` on `33728ac` (knobs off: identical output on q23b).
+- **Stage 1** (55 instances, seeds 61 and 62, 110 pairs per variant, 880 runs, no invalid output; `an217.py`), mean against the base:
+
+  | Variant | All | Small (66) | Large (44) |
+  |---|---|---|---|
+  | V1 (0, 2) | −0.152% (t −2.0) | −0.155% | −0.148% (t −0.9) |
+  | V1 (0.5, 1) | −0.156% (t −1.6) | −0.142% | −0.179% (t −1.0) |
+  | V2 0.5 | −0.083% (t −1.1) | −0.110% | −0.041% |
+  | V3 (0.05, 1800) | −0.096% (t −1.1) | −0.108% | −0.078% |
+  | V3 (0.2, 1800) | +0.012% (t +0.1) | −0.024% | +0.066% |
+  | V3 (0.1, 3600) | +0.152% (t +1.6) | −0.035% | +0.432% (t +2.6) |
+  | V3 (0.3, 900) | −0.128% (t −1.6) | −0.145% | −0.101% |
+
+- **Time** (`FIXED_ITERS` 8000, 8 instances, one measurement, machine under load): V1 x1.010 and x1.015, the copy with the knobs off x1.017.
+  Charged: −0.146% and −0.147%; the rule asked −0.15%. Not measured again, stage 2 not run.
+- **Caveats:** an interim table was looked at after 571 runs (nothing was changed by it). Not planned: against the mean of the other
+  seven builds the base is +0.064% (t +1.0), V1 −0.109% (t −2.1) and −0.114% (t −1.6): part of the gain is the base draw, and the best
+  of seven variants is selected.
+- **Verdict:** failed (near miss, by 0.004%).
+- **Lessons:** a soft deadline (V3) does not help; V1 is the only shape with a sign on both sets. A larger sample of V1 would only
+  resolve a near miss: the user's decision.

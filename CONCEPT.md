@@ -550,6 +550,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 214 | [Lean route state, dead code](ideas/214_iteration_of_178_lean_route_state.md) | worked (exact) | Time maps, `Eq`, `dep` and negative-delay branches removed, closed-form day updates: local time x0.857 (8 instances), 172 of 172 fixed-work runs byte-identical, 95,075 bytes; fuzz 39 of 40 (the invalid tight-K instance fails in the release too), `04d232f`; judge with 215: mean 91.202 (se 0.152) vs 91.024 |
 | 215 | [No call bound without a bound](ideas/215_iteration_of_214_no_call_bound_without_bound.md) | worked (exact) | `callExcluded` skipped for the first route: x0.990, 87 of 87 identical; with 214 about x0.848; `33728ac`; judge five draws mean 91.202 (se 0.152) |
 | 216 | [Margin, sharper call bound](ideas/216_iteration_of_215_sharper_call_bound.md) | failed (diagnosis) | A 10% margin saves about 1% time and loses 1–3% of the wins; an exact sharper bound is x1.011 to x1.022 slower |
+| 217 | [Tight days, window slack in the key](ideas/217_iteration_of_055_tightness_and_window_slack_key.md) | failed (near miss) | 110 pairs: time price scaled by day tightness −0.152% (t −2.0), −0.146% after its extra time (rule −0.15%); soft deadlines −0.13 to +0.15% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
