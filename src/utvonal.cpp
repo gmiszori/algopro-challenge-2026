@@ -433,10 +433,10 @@ static vector<Route> singletons() {
 // of the per-stop and per-slot arrays and uses the first len (slots: len + 1), see Day, day() and dayLen(). The
 // spare capacity lets an insertion change only the inserted customer's days (idea 045).
 // Every day is simulated at tau: per stop ps and the load after it; per slot (insertion before stop j, j = 0..len)
-// the max load before the slot (preMax, departure load included) and from the slot on (sufMax); these and the load after
-// the stop are kept only if the capacity can bind on the day (capFree, idea 223). Per day: departure load, the sum of the
-// stops' max(e, f) (mx, a bound on the load), distance, lateness, urban flag, return time and the duration without any waiting (dnw; the duration at any
-// tau is >= dnw).
+// the max load before the slot (preMax, departure load included) and from the slot on (sufMax). These three load
+// arrays are kept only if the capacity can bind on the day (capFree, idea 223). Per day: departure load, the sum of
+// the stops' max(e, f) (mx, a bound on the load), distance, lateness, urban flag, return time and the duration
+// without any waiting (dnw; the duration at any tau is >= dnw).
 // An insertion never lowers tau (triangle inequality), and from a departure x >= tau a day returns at
 // max(x + dnw, return time at tau): so the smallest feasible tau with c inserted is max(tau, ret' - M), with ret'
 // the return time at tau with c (idea 214).
@@ -787,23 +787,25 @@ static bool ownLate;  // set by fastSlot if c itself is late at the slot
 // or FAST_LATER_TAU (the duration limit is violated at the current tau, a later tau might work; cost is then
 // set to the cost at the current tau, a lower bound of the cost at any later tau). pen = the day's lateness
 // cost at the current tau (with c), set together with cost.
-__attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q, int k, int c, double &cost, long long &pen, int &retNew, double &extra, double limit) {
-	const int v = r.dy[q].off, L = r.dy[q].len;
+__attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q, int k, int c, double &cost,
+														  long long &pen, int &retNew, double &extra, double limit) {
+	const Day &dq = r.dy[q];
+	const int v = dq.off, L = dq.len;
 	const int *ds = r.dseq.data() + v;
 	const PS *ps = r.ps.data() + v;
 	const EFp ef = efm[(size_t)q * n1 + c];
 	WORK(W_FAST, 1);
 	if (L >= 250) return FAST_INFEASIBLE;  // the slot counters are bytes
-	if (r.dy[q].mx + max(ef.e, ef.f) > C) {  // the capacity can bind on this day
+	if (dq.mx + max(ef.e, ef.f) > C) {  // the capacity can bind on this day: the load arrays are up to date
 		if (r.preMax[v + k] + ef.e > C) return FAST_INFEASIBLE;
-		if ((k == 0 ? r.dy[q].load0 : r.loadAfter[v + k - 1]) + ef.f > C) return FAST_INFEASIBLE;
+		if ((k == 0 ? dq.load0 : r.loadAfter[v + k - 1]) + ef.f > C) return FAST_INFEASIBLE;
 		if (r.sufMax[v + k] + ef.f > C) return FAST_INFEASIBLE;
 	}
 	const int prev = k == 0 ? 0 : ds[k - 1];
 	const int next = k == L ? 0 : ds[k];
 	const DT x1 = mat[(size_t)prev * n1 + c], x2 = mat[(size_t)c * n1 + next], x3 = mat[(size_t)prev * n1 + next];
 	const int addT = x1.t + V + x2.t - x3.t;  // added no-wait duration (the diagonal is 0: an empty day adds all)
-	if (r.dy[q].dnw + addT > M) return FAST_INFEASIBLE;
+	if (dq.dnw + addT > M) return FAST_INFEASIBLE;
 	const Cust &cu = cust[c];
 	const int cwBefore = k == 0 ? 0 : ps[k - 1].cw;
 	int x = cwBefore, tm = (k == 0 ? (int)r.tau : ps[k - 1].st + V) + x1.t;
@@ -811,30 +813,31 @@ __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q
 		x += cu.a - tm;
 		tm = cu.a;
 	}
-	long long dpen = r.dy[q].dpen;
+	long long dpen = dq.dpen;
 	if (tm > cu.b) {
 		dpen += (long long)cu.w * (tm - cu.b);
 		ownLate = true;
 	}
-	const int d = r.dy[q].ddist + x1.d + x2.d - x3.d;
-	const int kk = (r.dy[q].urban | cu.r);
+	const int d = dq.ddist + x1.d + x2.d - x3.d;
+	const int kk = (dq.urban | cu.r);
 	const double over = (double)max(0, d - (int)Dfree[kk]);
 	const double base = (double)S[kk] + P[kk] * over;
-	extra = d <= Dfree[kk] ? timePrice(addT, r.dy[q].dnw + addT) : 0.0;  // idea 055: time only where the distance cost is flat
-	// the propagation only adds lateness: once dpen reaches room, cost + extra is at least limit (position pruned)
+	extra = d <= Dfree[kk] ? timePrice(addT, dq.dnw + addT) : 0.0;  // idea 055: time only where the distance cost is flat
+	// the propagation only adds lateness: if dpen reaches room, cost + extra is at least limit (position pruned)
 	const long long room = (long long)min(limit - extra - base, 4e15) + 1;
 	if (dpen >= room) {
 		cost = base + (double)dpen;
 		return FAST_LB;
 	}
-	// propagate the delay (>= 0: triangle inequality) until waiting absorbs it (closed form, idea 098)
+	// propagate the delay (>= 0: triangle inequality) until waiting absorbs it (closed form, idea 098; no other branch,
+	// idea 224)
 	x += addT;
 	int j = k;
 	for (; j < L && x > ps[j].cw; j++) {
 		WORK(W_PROP, 1);
 		dpen += (long long)ps[j].w * max(0, x - ps[j].key);
 	}
-	int ret = r.dy[q].ret;
+	int ret = dq.ret;
 	if (k == L) ret = tm + V + x2.t;
 	else if (j == L) ret += x - ps[L - 1].cw;
 	retNew = ret;
@@ -911,8 +914,8 @@ static void checkRebuild(const GRoute &r) {
 }
 #endif
 
-// Day q (not empty): tau changes by dl, the new values in closed form (idea 222). A later departure is absorbed by the waiting
-// (stops with cw >= dl keep their service start), an earlier one moves the stops as far as their windows allow.
+// Day q (not empty): tau changes by dl, the new values in closed form (idea 222). A later departure is absorbed by the
+// waiting (stops with cw >= dl keep their service start), an earlier one moves the stops as far as their windows allow.
 static void shiftDay(GRoute &r, int q, int dl) {
 	Day &d = r.dy[q];
 	PS *const ps = r.ps.data() + d.off;
@@ -947,8 +950,8 @@ static void shiftDay(GRoute &r, int q, int dl) {
 	setDayCost(r, q);
 }
 
-// The route's tau changes to tauNew (ideas 158, 222). The layout must be unchanged (no rebuild). Exact: the same arrays as
-// simulateDays.
+// The route's tau changes to tauNew (ideas 158, 222). The layout must be unchanged (no rebuild). Exact: the same arrays
+// as simulateDays.
 static void retimeDays(GRoute &r, long long tauNew) {
 	const int dl = (int)(tauNew - r.tau);
 	r.tau = tauNew;
@@ -979,7 +982,8 @@ static void removeMarked(GRoute &r, const vector<char> &isRem) {
 	if (tau > T) {
 		bool forced = false;
 		for (int q = 0; q < Q && !forced; q++)
-			forced = !(mask >> q & 1) && r.dy[q].len > 0 && r.dy[q].ret == tau + M && r.ps[r.dy[q].off + r.dy[q].len - 1].cw > 0;
+			forced = !(mask >> q & 1) && r.dy[q].len > 0 && r.dy[q].ret == tau + M &&
+					 r.ps[r.dy[q].off + r.dy[q].len - 1].cw > 0;
 		if (!forced) {
 			tau = T;
 			for (int q = 0; q < Q; q++) {
@@ -1075,8 +1079,8 @@ static bool callExcluded(const GRoute &r, int c, const double *lbAbs, double sum
 			const DT x1 = mat[(size_t)prev * n1 + c], x2 = rowC[next], x3 = mat[(size_t)prev * n1 + next];
 			const int addT = x1.t + x2.t - x3.t, d = dist + x1.d + x2.d - x3.d;
 			const bool infeasible =
-				(addT > roomT) || (!room && ((r.preMax[v + k] > roomE) | ((k == 0 ? r.dy[q].load0 : r.loadAfter[v + k - 1]) > roomF) |
-											(r.sufMax[v + k] > roomF)));
+				(addT > roomT) || (!room && ((r.preMax[v + k] > roomE) | (r.sufMax[v + k] > roomF) |
+											 ((k == 0 ? r.dy[q].load0 : r.loadAfter[v + k - 1]) > roomF)));
 			if (!infeasible) {
 				const double z = base + pk * (double)max(0, d - dFree) + wc * (double)max(0, max(depP + x1.t, ac) - bc) +
 								 (d <= dFree ? timePrice(addT + (int)V, dnwV + addT) : 0.0);
@@ -1716,7 +1720,8 @@ static double segScale = 1;  // idea 193: share of one search in the total searc
 static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
 static bool homeOn = false;  // only in the recreate of the main loop
-static vector<int> oldRoute, oldPred;  // of the customers of the last ruin: the route and the last stop before it that stays
+// of the customers of the last ruin: the route and the last stop before it that stays
+static vector<int> oldRoute, oldPred;
 
 // Before the marked customers are removed from the touched routes (idea 167).
 static void rememberOldPlaces(const vector<char> &isRem) {
