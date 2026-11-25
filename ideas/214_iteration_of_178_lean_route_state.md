@@ -48,4 +48,23 @@ submissions (mean, sd). Cost: about 15 minutes of machine time.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Status:** in progress
+- **Commit:** `04d232f` (code, 95,075 bytes; before 99,662).
+- **Time at `FIXED_ITERS` 8000** (user time, 8 instances, best of 3 alternating runs, one process, against `504368b`): geometric mean
+  **x0.857**, per instance 0.831 (r22) to 0.884 (q23b), all outputs byte-identical. By step: steps 1–4 x0.876; day-level capacity
+  test, `compact` only if a route is empty, `switchBound` with bit masks x0.991; the day data in one record (`Day`) with the route
+  masks `run` / `urb` x0.989; the rest (doubled data) neutral. Integer arithmetic in `callExcluded` x1.013 (slower, dropped).
+- **Identity:** fixed work (a quarter of the work, whole pipeline), all calibrated dev instances and the official samples, seeds 5
+  and 6: 172 of 172 outputs identical. `CHECK_REBUILD` + `CHECK_FAST` (with the new tau check) and `CHECK_PRUNE`: 20 of 20
+  clean. ASan + UBSan: 10 of 10 clean.
+- **Fuzz** (seeds 21400–21439): 39 of 40 valid, longest 9.95 s. The invalid one (f21418, N 871, K 21, afternoon windows) is
+  also invalid with the release `504368b` (3 of 3 runs each): the tight-K class of 157 / 180, not a change of this idea. The rule said
+  40 of 40, so **by the letter it is missed**: the submissions are the user's decision.
+- Process note: the code was committed and pushed in the same command that counted the fuzz results, so the commit came before
+  the failing instance was examined.
+- Found in the measurement: per reinsertion 3–4 candidate routes; first route 26–102 slot evaluations, other routes 9–32; 4 positions
+  of the first route are evaluated in full. The number of evaluations is near its floor; the gain came from the
+  state, not from the search.
+- **Verdict:** worked (exact, −14% time); expected about −0.09% cost on the compute-bound tests, 0.05 to 0.1 points, below what
+  five submissions can show (se 0.08).
+- **Lessons:** the set of stored arrays had never been questioned: the time maps were only needed for a number (the return
+  time) that the evaluation computes anyway. A closed-form update replaces a re-simulation.

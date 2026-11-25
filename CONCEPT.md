@@ -547,6 +547,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 211 | [Partition with a Lagrangian bound](ideas/211_iteration_of_206_strong_partition.md) | failed (near miss) | N ≤ 700 inside the run −0.067% (t −13), but y01–y10 +0.0136% (bar +0.01%); exact optimum of the pools −0.083% (small), −0.032% (large) |
 | 212 | [Profile-guided code layout](ideas/212_profile_guided_layout.md) | failed | `-fprofile-use` locally 1–4% slower on three instances, outputs identical |
 | 213 | [Half of the days in the hot phase](ideas/213_iteration_of_035_half_days_hot_phase.md) | failed (design check) | 1.4–1.8× speed, but 1 of 17 to 5 of 14 routes of a half-day solution are infeasible on all days, 5–37% of the customers have no sampled day |
+| 214 | [Lean route state, dead code](ideas/214_iteration_of_178_lean_route_state.md) | worked (exact) | Time maps, `Eq`, `dep` and negative-delay branches removed, closed-form day updates: local time x0.857 (8 instances), 172 of 172 fixed-work runs byte-identical, 95,075 bytes; fuzz 39 of 40 (the invalid tight-K instance fails in the release too), `04d232f`; not submitted |
 
 Status values: proposed / in progress / worked / partial / failed.
 
