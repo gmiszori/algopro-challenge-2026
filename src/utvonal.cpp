@@ -830,16 +830,9 @@ __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q
 	// propagate the delay (>= 0: triangle inequality) until waiting absorbs it (closed form, idea 098)
 	x += addT;
 	int j = k;
-	for (; j < L; j++) {
-		if (x <= ps[j].cw) break;
+	for (; j < L && x > ps[j].cw; j++) {
 		WORK(W_PROP, 1);
-		if (x > ps[j].key) {
-			dpen += (long long)ps[j].w * (x - ps[j].key);
-			if (dpen >= room) {
-				cost = base + (double)dpen;
-				return FAST_LB;
-			}
-		}
+		dpen += (long long)ps[j].w * max(0, x - ps[j].key);
 	}
 	int ret = r.dy[q].ret;
 	if (k == L) ret = tm + V + x2.t;
