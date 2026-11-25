@@ -50,3 +50,5 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Adopted without proof** (user, 2026-11-25, "Építsd be, teszteld le"): `1400807`, `SLACK_C0` 0.5, `SLACK_C1` 1. `FIXED_ITERS` 3000: 28 of 28
   instances identical with the measured prototype, with (1, 0) 28 of 28 identical with `33728ac`. `CHECK_REBUILD` / `CHECK_FAST` / `CHECK_PRUNE`
   20 of 20 clean, ASan + UBSan 10 of 10 clean, fuzz (seeds 21900–21939) 40 of 40 valid, 95,562 bytes. Judge: see below.
+- **Judge** (five submissions of `1400807`, 2026-11-25 23:13–23:29, `results/judge/1400807.txt`): 91.16, 91.51, 91.43, 91.35, 90.88: mean
+  91.266, sd 0.252, se 0.113 (`33728ac` before it: mean 91.202, se 0.152). Difference +0.06, not distinguishable from 0; no loss.

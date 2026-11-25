@@ -34,4 +34,16 @@ the mean is at most +0.03%, mean − credit at most −0.03%, no type is worse w
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Status:** in progress
+- **Commit:** none (prototype `build/x189/sb.py` on `1400807`).
+- **Stage 1** (440 runs, 110 pairs per variant, seeds 71 and 72, no invalid output), cost against SB 0 at fixed work:
+
+  | SB | mean | small | large | credit | mean − credit |
+  |---|---|---|---|---|---|
+  | 128 | +0.216% (se 0.111, t +1.9) | +0.237% | +0.184% | 0.025% | +0.191% |
+  | 512 | +0.169% (se 0.098, t +1.7) | +0.026% | +0.384% | 0.044% | +0.125% |
+  | 2048 | +0.312% (se 0.089, t +3.5) | +0.224% | +0.444% | not timed | – |
+
+  The variant with the lowest (mean − credit) is 512; its mean is above +0.10%.
+- **Verdict:** failed at stage 1; dropped, not in code.
+- **Lessons:** the order of the seeds matters although their distribution is the same: consecutive ruins in neighbouring places cost about
+  0.2–0.3% at fixed work, more than the 3–10% speed brings (0.02–0.04%). The seeds stay independent.
