@@ -41,4 +41,14 @@ on the 10 instances, no instance slower than x1.01. Then five submissions.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Status:** in progress
+- **Commit:** `3eb3d7a` (code), `267e3e2` (local run in `results/log.csv`, sum of the five local scores 4.8168, all feasible).
+- **Identity:** steps 1–4 against `1400807`: 121 of 121 instances byte-identical; steps 1–5 against `1400807` with only the new price formula: 121 of 121
+  (seed 5), the final source 121 of 121 (seed 6). 121 instances = gen2, gen8–gen13 and the official samples, `FIXED_ITERS` 8000.
+- **Checks:** `CHECK_REBUILD` / `CHECK_FAST` / `CHECK_PRUNE` 20 of 20 clean, ASan + UBSan 10 of 10 clean, fuzz (seeds 22200–22239) 39 of 40 valid, longest 9.98 s.
+  The invalid one (f22232: N 418, K 10, afternoon windows, tight K as in 157 / 180) is also invalid with `1400807`, in 3 of 3 runs each. 96,361 bytes.
+- **Time:** x0.937 of `1400807` (10 instances, 0.928–0.948). The rule is met.
+- **Judge** (five submissions, 2026-11-25 23:46 – 2026-11-26 00:03, `results/judge/3eb3d7a.txt`): 91.15, 90.76, 91.44, 91.55, 91.71: mean 91.322, sd 0.375,
+  se 0.168 (`1400807`: 91.266, se 0.113). Difference +0.06, not distinguishable from 0; 91.71 is the best draw so far.
+- **Verdict:** worked (exact, −6% time).
+- **Lessons:** what is stored decides the speed: one value per slot instead of three, and a closed form instead of a new simulation of the day. Values that
+  are only looked up again later (slot bounds of `callExcluded`) cost more than they save.

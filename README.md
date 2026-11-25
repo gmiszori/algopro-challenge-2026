@@ -18,11 +18,14 @@ direct the work. The code was written with AI under my direction.
 - **Ruin-and-recreate solver in one file.** `src/utvonal.cpp` builds routes
   by cheapest insertion (and, when the route count is limited, by splitting
   a giant tour), then improves them with ruin and recreate under threshold
-  accepting until the judge's 10 s limit.
+  accepting until just before the judge's 10 s limit. Instances of up to 700
+  customers get three shorter searches, and an exact set partition then
+  combines the best routes they found.
 - **Exact cost, every day.** Routes are fixed across days but only run when
   one of their customers has demand, so every move is priced on every day,
   with the optimal departure time. Exact lower bounds skip most of the
-  insertions without changing a decision.
+  insertions without changing a decision, and the route state is updated in
+  closed form instead of being simulated again.
 - **Logged evaluation.** One script builds the solver with the judge's flags,
   runs all local tests, checks each output and appends the cost and score to
   `results/log.csv`.

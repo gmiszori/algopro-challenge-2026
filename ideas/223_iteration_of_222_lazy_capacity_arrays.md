@@ -31,4 +31,11 @@ well); (c) time at most x0.985 on the 10 instances of 222 (best of 3), no instan
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Status:** in progress
+- **Commit:** `7d2c4cb` (code); with 224 and the tidy-up in `f5b0bbb` (local run logged in `2776960`).
+- **Identity:** 242 of 242 byte-identical to `3eb3d7a` (121 instances: gen2, gen8–gen13, the official samples; `FIXED_ITERS` 8000, seeds 5 and 6).
+- **Checks** (on `f5b0bbb`, with 224): `CHECK_*` 20 of 20 clean, ASan + UBSan 10 of 10 clean, fuzz (seeds 22400–22439) 40 of 40 valid; the longest
+  10.01 s with 4 runs at once is a small instance whose search ends at 9.78 s alone (three runs). 97,647 bytes.
+- **Time:** x0.966 of 222 (10 instances, best of 3, 0.955–0.975); with 8 copies at once x0.951. The rule (x0.985, none above x1.01) is met.
+- **Judge:** submitted together with 224, see there.
+- **Verdict:** worked (exact).
+- **Lessons:** a bound that is cheap to keep (the sum of max(e, f) of a day) can make whole arrays unnecessary: 75–97% of the car-days never need them.

@@ -34,4 +34,14 @@ release has as well); (c) time at most x0.985 of 223 on the 10 instances (best o
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Status:** in progress
+- **Commit:** `0d25122` (code), tidy-up `f5b0bbb` (same outputs, 121 of 121); its local run is logged in `2776960`: all feasible, sum of the five
+  local scores 4.8128 (222: 4.8168; one run each, noise).
+- **Identity:** variant c, 242 of 242 byte-identical to `3eb3d7a` (seeds 5 and 6, as in 223); the final source 121 of 121 (seed 7).
+- **Checks:** as in 223 (20 of 20, 10 of 10, fuzz 40 of 40).
+- **Time:** x0.957 of 223 (10 instances, best of 3, 0.943–0.971); 222 to 224 together x0.924 (0.910–0.945). The rule is met.
+- **Judge** (223 + 224, five submissions of `f5b0bbb`, 2026-11-26 00:10–00:28, `results/judge/f5b0bbb.txt`): 91.27, 91.23, 91.35, 91.14, 90.99: mean 91.196,
+  sd 0.138, se 0.062 (`3eb3d7a`: 91.322, se 0.168). Difference −0.13 (se 0.18): noise; the expected gain of about +0.1 points is below what five draws
+  can show. The result of the fourth draw was fetched afterwards (the first fetch timed out).
+- **Verdict:** worked (exact).
+- **Lessons:** returning the exact cost instead of a bound costs nothing and saves the second evaluation of the same slot; the unpredictable branches,
+  not the arithmetic, were the price of this loop.

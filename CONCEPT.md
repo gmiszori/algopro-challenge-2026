@@ -1,7 +1,8 @@
 # AlgoPro Challenge 2026 – `utvonal` (route planning)
 
 Solo entry for the AlgoPro Challenge 2026 (https://challenge.algopro.hu). Live preliminary leaderboard:
-https://ranking.cms.algopro.hu/. Questions to the organisers: "Kommunikáció" menu in the judge system.
+https://ranking.cms.algopro.hu/. Announcements: "Kommunikáció" menu in the judge system; reading only, **we never write to the
+organisers** (user's rule, no exception).
 Online round: 2026-11-20 12:00 – 2026-11-29 24:00. Final (top 10): 2026-12-05, Budapest, **offline, no AI, no
 internet** – only our earlier solutions and own knowledge. Keep the code and these notes understandable without AI.
 
@@ -58,7 +59,7 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 
 ## 2. Judge / limits
 
-- Single source file, ≤ 100 KB (97.8 KB now: little room left, trim comments before adding code), standard library only. Language: **C++20**.
+- Single source file, ≤ 100 KB (98.1 KB now: little room left, trim comments before adding code), standard library only. Language: **C++20**.
 - Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
 - **Time limit 10 s per test, memory 1 GiB.** The search stops at **9.9 s** (`SEARCH_END`, user's decision
   2026-11-23, `37b2ac3`; judge times 9.901–9.905 s, a margin of ~95 ms). History: 10.0 s from 2026-11-21
@@ -109,7 +110,7 @@ tools/             checker, run_all, seed/fixed-work comparison, generators, ana
 results/log.csv    one line per logged local run (commit, test, cost, G/X, score, time)
 results/judge/     the judge's per-test result of every submission, results/submissions.csv the list
 task/              original materials (statement, local tests, official visualiser), never modified
-gen/ … gen7/       generated screening instances (git-ignored, reproducible with tools/gen_suite*.sh)
+gen/ … gen13/      generated screening instances (git-ignored, reproducible with tools/gen_suite*.sh)
 build/             binaries, scratch runs, fixed-work cache (git-ignored)
 ```
 
@@ -118,7 +119,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start). The parameters are in one block at the top.
 
-### The solver (`src/utvonal.cpp`, ~2600 lines, tab indented, `80942e2`; last submission code `4a079ad`)
+### The solver (`src/utvonal.cpp`, ~2670 lines, tab indented; last submission code: see 6)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -133,8 +134,9 @@ Pipeline of `solve()`:
      d[j][i], each taken with p 0.7), strings 55% (up to 3 routes), whole route 25% (routes ≤ 40 customers)
      (072); the seed or route is chosen by route cost with p `RUIN_CW` 0.8 (058);
    - recreate: random order or most active days first (50/50); cheapest slot over the routes of the
-     neighbours (≤ `CAND_ROUTES` 20) plus one random route of neighbours 40–100 (114), or a new route while
-     fewer than K run; the insertion key prices time on days within the free allowance (`SLACK_F`, 055);
+     neighbours (≤ `CAND_ROUTES` 20) plus one random route of neighbours 40–100 (114) and the customer's old route,
+     which is scanned first, from its old position (167, 174), or a new route while fewer than K run; the insertion key
+     prices time on days within the free allowance (`SLACK_F`, 055), more on tight days: times 0.5 + (no-wait duration) / M (219);
    - acceptance: **threshold accepting** (139): accept if new < current + 2·T; T starts at `TEMP_FACTOR` 18 ·
      cost / N (065) and falls geometrically to `TEMP_END` 10⁻³ of it; the threshold is drawn first and the
      recreate stops once the move cannot be accepted (130);
@@ -145,18 +147,21 @@ Pipeline of `solve()`:
 4. Output of the best solution found.
 
 Route evaluation (the hot part, ~80% of the run in the insertion search):
-- `GRoute` keeps the sequence and, per day, the sub-sequence of that day's active customers in a gapped
-  per-day layout (045), with the simulated times of every day; 32-bit arrays (154).
+- `GRoute` keeps the sequence and, per day (`Day`), the sub-sequence of that day's active customers in a gapped per-day layout
+  (045) with the schedule at the route's τ: per stop (`PS`) the waiting so far `cw`, `key` = `cw` + lateness slack, priority,
+  service start; 32-bit arrays (154). The load arrays are kept only on days where the capacity can bind (`capFree`, 223).
 - **Exact τ** for a fixed sequence: τ = max(T, max_q(E_q − M)), E_q = earliest return on day q; feasible iff
-  every day's no-wait duration fits M (001).
+  every day's no-wait duration fits M (001). With c inserted: max(τ, ret' − M), ret' = return time at τ with c (214).
 - **Insertion** (`bestInsertImpl`, `fastSlot`, `laterSlotCost`): per slot and active day the cost change at the
-  current τ in O(1), an O(1) infeasibility test, lower-bound pruning against the best delta so far (005, 010),
-  incremental lateness when τ must move (014), closed-form delay propagation (098), slot-index arrays and lazy
-  caches (099), monotone lateness break (126), move-to-front day order (129); singleton costs cached (042). **Before
-  the scan, `callExcluded` (179)** sums per active day the cheapest slot without the delay propagation; if the sum reaches the bound,
-  the whole call returns. Excludes 42–63% of the calls (6 instances, 6000 iterations).
-- **Removal** (`removeMarked`): only the removed customers' days are re-simulated (046); `touch()` keeps a
-  sequence-only backup of every changed route for the rollback of a rejected move (059).
+  current τ, an O(1) infeasibility test, lower-bound pruning against the best delta so far (005, 010),
+  incremental lateness when τ must move (014), closed-form delay propagation with one branch per stop (098, 224), slot-index arrays and
+  lazy caches with one value per slot (099, 222), monotone lateness break (126), move-to-front day order (129), scan from the
+  neighbour's position (165); singleton costs cached (042). **Before the scan, `callExcluded` (179)** sums per active day the
+  cheapest slot without the delay propagation; if the sum reaches the bound, the whole call returns. Excludes 42–63% of the calls
+  (6 instances, 6000 iterations).
+- **Updates** in closed form, without a new simulation: `insertDay`, `removeDay` (only the days of the moved customers, 046, 214),
+  `shiftDay` / `retimeDays` when τ changes (158, 222). `touch()` keeps a sequence-only backup of every changed route;
+  a rejected move rebuilds these routes (059).
 - Cost of a day = S_k + P_k · max(0, D − Dfree_k) + Σ w · lateness; k = urban if any urban customer runs that
   day. `CHECK_*` builds compare the fast paths against the slow exact evaluation.
 
@@ -183,8 +188,8 @@ Tools (all in `tools/`):
 | `compare.sh "BINS" "TESTS" "SEEDS" [PAR]` | Seed comparison of non-EVAL binaries (alternating); `-` / `-2` = `screen_tests.txt` / `screen_tests2.txt`; `FW=tools/fw_calib_*.txt` = fixed-work mode with a cache in `build/fw_cache`. |
 | `score.py FILE [--ref BIN]`, `paired.py` | Mean cost, seed sd, paired per-test and pooled change vs the reference (mean ± se, t), worst seed. |
 | `fw_run.sh BIN INSTANCE SEED [CALIB]` | One judge-level fixed-work run → `BIN INSTANCE SEED COST ROUTES`; for edited instances (e.g. a K-capped copy) name the base type's calibration line. Feed lines to `xargs -P 4 -L 1`. |
-| `fw_calib*.txt`, `fw_fit.py` | Work rates per instance (`fw_calib.txt` full M5 speed, the others judge level = × 0.4), and the weight fit. |
-| `gen.py`, `gen_suite*.sh` | Instance generator (`--model real`, `--urban-r real`, `--villages`, …) and the suites gen/ (017), gen2/ (089), gen3–6/ (grouped / village), gen7/ (real urban radius, 132). G = 1 there: compare costs. |
+| `fw_calib*.txt`, `fw_fit.py` | Work rates per instance (`fw_calib.txt` full M5 speed, the others judge level = × 0.4; `fw_calib_179.txt` = the present one, after 179), and the weight fit. |
+| `gen.py`, `gen_suite*.sh` | Instance generator (`--model real`, `--urban-r real`, `--villages`, …) and the suites gen/ (017), gen2/ (089), gen3–6/ (grouped / village), gen7/ (real urban radius, 132), gen8/ (rare visits, 185), gen9/ (types 11, 13, 15, 24; 191), gen10/ and gen11/ (types 1–15; 193, 194), gen12/ (types 16–25, 201), gen13/ (types 16–20, 209). G = 1 there: compare costs. |
 | `analyze.py`, `breakdown.py`, `route_costs.py` | Solution structure: car-days, fees / km / lateness, stops, D/Dfree, duration/load-bound car-days, waiting, cost by route type. |
 | `split_days.py`, `assemble_days.py`, `subinst.py`, `sp_pool.py` | Diagnostics: per-day instances (039), assembly from day solutions (041), rural/urban sub-instances (146), set partitioning over a route pool (032, needs HiGHS in a scratch venv). |
 | `fuzz.sh COUNT [SEED0] [PAR]` | Robustness check (157): random instances over the hidden set's groups, judge build, reports invalid outputs, crashes, overruns. Run before the final submission. |
@@ -208,10 +213,11 @@ estimated before it starts.
 
 1. **Smoke test first** (~10 s: one instance, one seed): sane, feasible numbers before any run of minutes. A
    dead idea is recorded and dropped at once, no rescue iterations.
-2. **Exact speedups** (same decisions): a `FIXED_ITERS` or fixed-work identity check (md5 of the stdout on
-   several tests and seeds) and the time ratio; the value follows from the compute curve (2× compute ≈ −0.5%
-   cost ≈ +0.5 points; a 2% speedup is noise-level). Local timings mislead (the judge is memory-bound, 066):
-   decide speed ideas with judge probes of a fixed-work build (read the time column).
+2. **Exact speedups** (same decisions): a `FIXED_ITERS` identity check (byte-identical stdout on the 121 instances of gen2,
+   gen8–gen13 and the official samples), the `CHECK_REBUILD` / `CHECK_FAST` / `CHECK_PRUNE` builds, ASan + UBSan, 40 fuzz cases, and the
+   time ratio on 10 instances (one process, and 8 copies at once for the memory pressure, 223). The value follows from the
+   compute curve (2× compute ≈ −0.4% cost ≈ +0.5 points, 183; a 2% speedup is noise-level). Local timings can
+   mislead (the judge is memory-bound, 066): a judge probe of a fixed-work build decides in doubt (read the time column).
 3. **Search changes: fixed work at judge level** (057, 065): deterministic virtual clock, all cores, one value
    per seed. Two stages: stage 1 = 5–8 seeds on the targets; stage 2 = **fresh seeds** on the targets plus
    guards (t18, t24, the suite). Adopt only if stage 2 agrees (pooled t ≤ −2, no instance worse with t ≥ 2).
@@ -238,6 +244,9 @@ pushed and `results/log.csv` has a fully feasible run of the same code.
 - Our policy (user's decisions): submitting without asking is allowed, also speed probes of fixed-work builds
   that reveal nothing about the tests' content. **Never** choose parameters or variants by judge results, never
   resubmit the same code to fish for a draw, no per-test logic. After a probe, resubmit the validated version.
+- An idea that passes its whole rule (fixed before the runs), or an exact speed-up (byte-identical outputs, no failure the release
+  does not have), is submitted **five times** without asking; only totals are read; mean, sd and se are recorded. The mean counts more than
+  the best draw. Near misses, other series and `SEARCH_END` above 9.9 s are the user's decision.
 - Judge A/B (two versions, totals only, interleaved pairs, ≤ 30 minutes, rule fixed before the first draw) only on the user's order.
 - One judge draw varies by ±1 point in total and ±3–6% on single big tests: decide by local seed means.
 - **The user makes the final submission** before 2026-11-29 24:00: the most robust validated version (among
@@ -252,42 +261,38 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Last submission: `33728ac`** (ideas 214 + 215, 2026-11-25 21:42, 91.28; five draws mean 91.202, sd 0.341; best 91.52, equal to the best of `0e990ee`). Previous: `504368b` (idea 210, five draws mean 91.024), `0e990ee` (idea 193, 2026-11-24 23:58, 91.51; `results/judge/0e990ee.txt`; see the new-target mean).
-Before it: `49fcf55` (source identical to `4a079ad` = idea 179, exact, judge time ×0.77 at fixed work; resubmitted on 2026-11-24 after the probes of 187, draw 95.25). Judge A/B against `59c6ccb` (177), 2026-11-24: 5 interleaved
-pairs 94.956 against 94.890, extended by 3 pairs on the user's order; all 8 pairs 94.924 against 94.933, difference −0.009 (se 0.099): no
-difference. By the mean rule of the 8 pairs `59c6ccb` is ahead by 0.009; the user decided to keep `4a079ad` (same decisions, faster). All draws:
-`4a079ad` 94.84 (15, max 95.28), `59c6ccb` 94.94 (13, max 95.23). The expected gain of 179 (about +0.18 by the compute curve) is not visible.
-Local 10 s runs (8 instances × 6 seeds): +0.04%, se 0.14. Max judge time 9.906 s, all valid. Fuzz 39 of 40 (f1808 also fails with the old code, see 180). The release before, `59c6ccb` = idea 177 (exact, locally −2.6% time) on top of 174. Judge, five draws on
-2026-11-24: 94.91, 94.80, 95.07, 94.69, 95.23 (mean 94.94, se 0.10), max time 9.906 s. The release before, `99fe782` = idea 174 (old route always a
-candidate) on top of 167, `SEARCH_END` 9.9 s: judge A/B on 2026-11-23, 5 pairs: 94.75 against 94.71 (se of the difference 0.25: no
-visible difference); after the decision 95.04. The release before, `73bfb41` = the code of `c25005e` (idea 167 old route first on top of 165, 158
-and 154). Judge, two draws on 2026-11-23: 94.97, 94.71; its prefetch variant `8736c07` (169, same decisions, same judge speed) drew 95.04. The release before, `2830fbf` (165), drew 94.55 and
-94.99; `37b2ac3` drew 94.77, 94.32, 94.45, 94.38, 94.12, 94.32, 94.68 (mean 94.43, sd 0.22). Judge probes (time new /
-old, tests 6–25): 165 ×0.87, 167 ×0.95.
+**Last submission: `f5b0bbb`** (2026-11-26 00:28, ideas 223 + 224 on top of 222, 219, 214 / 215 and 210). Code at HEAD: the same program, only comments and
+the place of a few definitions differ (the generated assembly is identical).
 
-**Judge history** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
+**Judge means under the new targets** (totals only, submissions after 2026-11-24 22:00; all valid, judge times at most 9.906 s):
+
+| Code | Ideas added | Draws | Mean | sd | se | Best |
+|---|---|--:|--:|--:|--:|--:|
+| `0e990ee` | 193 (three runs for N ≤ 700) | 15 | 91.151 | 0.329 | 0.085 | 91.52 |
+| `504368b` | 210 (partition of the pooled routes) | 5 | 91.024 | 0.170 | 0.076 | 91.23 |
+| `33728ac` | 214 + 215 (exact, time ×0.85) | 5 | 91.202 | 0.341 | 0.152 | 91.52 |
+| `1400807` | 219 (tight days cost more) | 5 | 91.266 | 0.252 | 0.113 | 91.51 |
+| `3eb3d7a` | 222 (exact, time ×0.94) | 5 | 91.322 | 0.375 | 0.168 | 91.71 |
+| `f5b0bbb` | 223 + 224 (exact, time ×0.92) | 5 | 91.196 | 0.138 | 0.062 | 91.35 |
+
+No difference between neighbouring rows is larger than its error (se of a difference 0.11–0.20); the order of the last rows is the one the
+local measurements predict, it is no proof. The public leaderboard shows the best draw, not the mean.
+
+**Target costs lowered on 2026-11-24 22:00 (organisers' announcement).** Some tests (where several teams had the maximum) got a lower G (line 4 of the input); the
+formula is unchanged. Submissions sent before 22:00 do not count. The ten submissions of `0e990ee` sent at 22:05–22:29 were scored with the old targets at first (mean
+94.947) and evaluated again with the new ones at 22:42–23:07 (91.118; costs in `results/judge/0e990ee_rescored.txt`; `results/submissions.csv` keeps the first
+totals): 14 of the 25 targets are lower by 0.2–5.2%, the re-run under the old targets gives 94.900. **Never compare totals across the change**, and every A/B in points before
+it belongs to the old targets. Our code reads G only for the debug output. `task/t*.in` carry the old G.
+
+**Judge history, old targets** (one draw each; per test in `results/judge/<commit>.txt`): 3.91 (001) → 41.23 (002) →
 80.40 (003) → 88–91 (005–022) → 92.15 (022) → 93.52 (067) → 93.88 (114) → 94.31 (130) → **94.85 (133)** →
 94.53 (139) → 94.43 / 94.88 / 94.71 / 94.60 (153–156) → 94.66 (158) → judge timing change, 0.0 at 10.0 s →
-94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 162 A/B neutral → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean; 167 in the same A/B 94.71) → **94.94 (177, 5-draw mean)** → 94.84 (179, 15 draws; A/B against 177, 8 pairs: −0.01, se 0.10). Speed probes of fixed-work builds score ~91.7 (they stop
-early): ignore them.
+94.70 (9.5 s) → 94.77 (9.9 s; 7-draw mean 94.43) → 94.55 / 94.99 (165) → 94.97 / 94.71 (167) → 94.75 (174, 5-draw mean) →
+**94.94 (177, 13 draws, max 95.23)** → 94.84 (179, 15 draws, max 95.28) → 94.95 (193, 10 draws). A/B results: 162 neutral; 174 − 167 +0.04 (se 0.25, 5 pairs); 179 − 177
+−0.01 (se 0.10, 8 pairs). Speed probes of fixed-work builds (about 91.7, they stop early) are no scores; time ratios on the judge: 165 ×0.87, 167 ×0.95, 179 ×0.77.
 
-**Five more draws of `0e990ee`** (user's order, 23:46–23:59 on 2026-11-24): 91.26, 91.52, 90.59, 91.21, 91.51 (mean 91.218); all 15 draws under the new targets: **mean 91.151, sd 0.329, se 0.085**, best 91.52 (leaderboard 2nd, first 91.59), max time 9.906 s.
-
-**New-target mean (official, re-evaluated 22:42–23:07 on 2026-11-24):** the ten submissions of `0e990ee` were run again by the judge with the new targets: 91.22, 90.94, 91.39, 90.80, 91.06, 91.07, 90.47, 91.50, 91.39, 91.34; **mean 91.118**
-(sd 0.318, se 0.101), all valid, max time 9.906 s. 14 of the 25 targets are lower (by 0.2–5.2%). The same re-run costs under the old targets give 94.900 (first evaluation 94.947): the drop of 3.8 points is the targets, not the code.
-Never compare totals across the change. Costs: `results/judge/0e990ee_rescored.txt`; `results/submissions.csv` keeps the first, old-target totals. Official score shown: 91.50.
-
-**Submissions after 22:00 on 2026-11-24** (`0e990ee` = 193, 10 draws, 22:05–22:29): 94.91, 95.16, 94.81, 94.99, 95.01, 95.02, 94.87, 95.22, 94.96, 94.52; mean 94.947 (sd 0.194, se 0.061), max judge time 9.906 s, all valid. The
-targets shown for every test were still the old ones (no announcement of the finished update at 22:32), so this is not yet the mean under the new targets; the judge is to re-evaluate them. Last submission: the tenth (94.52 at first, 91.34 re-evaluated).
-Same targets, earlier code `4a079ad` / `49fcf55` (16 draws): 94.867 (sd 0.244); difference +0.080 (se 0.087): not significant, only descriptive.
-
-**Target costs lowered on 2026-11-24 22:00 (organisers' announcement).** Some tests (where several teams had the maximum) get a lower G (line 4 of the input); the formula
-is unchanged. Submissions sent before 22:00 do not count for the results and keep their old scores, so **a resubmission after 22:00 is required** and all scores above and
-below (and every A/B in points) belong to the old targets: never compare across the change. Our code reads G only for the debug output, so no decision depends on it. Tests at the cap in `49fcf55`:
-13, 14, 15, 17, 24 (G/X 1.007, 1.024, 1.023, 1.005, 1.004), almost 18 (0.997). `task/t*.in` carry the old G.
-
-**Where our points go** (mean over the 6 real draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
-`247f100`, `75bc418`; 94.66 mean, 5.34 points lost):
+**Where our points went under the old targets** (mean over 6 draws since 133: `4927b64`, `642145f`, `2776b6e`, `05a94c5`,
+`247f100`, `75bc418`; 94.66 mean, 5.34 points lost; descriptive, nothing was or is chosen by it):
 
 | Test | Type | Lost | G/X mean (range) | Reading |
 |---|---|--:|---|---|
@@ -300,35 +305,26 @@ below (and every A/B in points) belong to the old targets: never compare across 
 | 1–10 | small / medium | 0.12–0.29 each, 2.0 in total | identical every draw | converged; t04 ~1% above G at its likely optimum; test 7 (K-limited) 13.85M |
 | 13–15, 18, 24 | | 0–0.07 | ≈ 1.00 | at or above G; spread costs a little on 18/24 |
 
-**Other teams** (public submission lists, totals only, 2026-11-24 10:30; last submissions' mean): marci 95.01 (9, max 95.56; then three
-draws at 37.9), quant 95.00 (12, max 95.53), brand 95.09 (20, max 95.46), ortru 94.45 (20, max 95.25), us 94.94 (five draws of
-`59c6ccb`, max 95.23 then). The leaderboard shows the best of 40–650 draws, so it overstates every gap; the
-four leading teams are within about 0.15 of each other. Older per-test comparison (2026-11-22): against marci's typical draw we were
-behind by 0.28 (21 +0.13, 19 +0.12, 12 +0.05, 7 +0.04, 16 +0.03, 24 +0.03) and ahead on 17 (−0.16); quant was ahead on 20 (+0.13) and
-22 (+0.05). Tests 1–6 and 8–10 are identical for the whole field.
+**Other teams** (public leaderboard = best draw, new targets, 2026-11-26 00:15): brand5049 91.92, marci5335 91.81, **we 91.71**, quant7853 91.53, ortru3189
+91.29, bambi3232 90.89. The best of many draws overstates every gap; by the last submissions' means of 2026-11-24 (old targets) the four leading teams
+were within about 0.15 of each other. Tests 1–6 and 8–10 were identical for the whole field under the old targets.
 
-### Next ideas (noted on 2026-11-24, none started; wait for the user)
+### Open points (2026-11-26)
 
-1. **Re-measure the main search parameters after 179** (asked by the user, "later"): `RUIN_MAX`, `NBR`, `RUIN_CW`, `CAND_ROUTES`,
-   `TEMP_FACTOR`, `FM_AT`, the mix of the ruins. The iteration count rose ×1.16–1.32 locally, and 133 gained −0.44% after several
-   speed-ups. Expected +0.05–0.15 points, about 35%; 1–2 h of machine time, local evidence only, fresh seeds in stage 2; the fixed-work
-   calibration predates 179 (recalibrate or use timed runs).
-   **Partly done (181):** `CAND_ROUTES`, `EXTRA_R`, `RUIN_MAX`, `TEMP_FACTOR`: nothing passed; the rest is not measured. Rates after 179: `tools/fw_calib_179.txt`.
-2. **A second exact speed-up of the insertion scan.** Measured on `4a079ad` (6 instances, share of the search time): bound 9–16%,
-   scans that find a better place 40–52%, scans that find nothing 10–29%, the rest insertion, removal and acceptance. Levers: a cheaper
-   bound (fewer days and slots per call, memory of the day that excluded the last call), a sharper one (more of the delay) for the losing
-   scans. Expected +0.05–0.1, about 50%; perfect exclusion of the losing scans would be the ceiling.
-3. **Lazy day calculation** (days whose data do not change are not simulated again; includes skipping `compact` where nothing moved):
-   exact, +0.02–0.05, about 60%, 1–1.5 h.
-4. **Use the 10-s budget at the start better** (construction ends at 0.15 s, start 0 is usually best; later starts 0.09 s): +0.01, small.
-5. **A different method for the urban many-window type** (20, 22; method gap: 10× compute −1.6%, 100× −2.1%): the largest gap
-   (about 0.5 points each) but 159 and many attempts failed; 5–10%. Open question to the user: how would you replace a bad car
-   assignment by hand when small swaps no longer help (which customers on one car, which car to drop, where do the rare customers go)?
-6. **Tight K** (180): not worth work now (failures start at a tightness of 0.8, the visible official K-limited tests are at 0.3–0.4).
+1. **The user makes the final submission** before 2026-11-29 24:00; the last submission counts. If the code changes again: `tools/fuzz.sh 40 <fresh seed> 4`
+   and the checks of the benchmark protocol first.
+2. **Decisions that only the user can take:** the partition with the Lagrangian bound, gated by N (211, a near miss: about +0.015 points); a higher `SEARCH_END`
+   (9.9 s now, judge times 9.905 s; not recommended, 10.0 s timed out).
+3. **Exact speed-ups:** 222–224 took out about 13% of the time (×0.937 and ×0.924 locally). Profile before them (t24 / r20 / s13a): `fastSlot` 25 / 22 / 26%,
+   the scan itself 21 / 27 / 29%, `callExcluded` 13 / 19 / 8%, updates of the route state 16 / 13 / 18%. A sharper call bound (216), stored matrix entries, day contexts and
+   kept slot bounds (222, 224) are slower; no larger lever is known.
+4. **The urban many-window type** (20, 22) is the largest method gap (10× compute −1.6%, 100× −2.1%); 159, 188 and many others failed. Open question to the user: how would
+   you replace a bad car assignment by hand when small swaps no longer help (which customers on one car, which car to drop, where do the rare customers go)?
+5. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again.
+6. **Tight K** (180): failures start at a tightness of 0.8, the official K-limited tests are at 0.3–0.4: not worth work.
 
 Rejected while thinking, not tested: merging identical days (none), early abandonment by estimate (at most +0.05, 020/171 lessons),
-start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeated 4 times: `EVAL` builds ignore `SEED`), SIMD of the propagation
-(2–5 steps per call).
+start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 224 made it branch-free instead).
 
 ## 7. Ideas index
 
@@ -555,6 +551,9 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 219 | [Day tightness, large sample](ideas/219_iteration_of_217_day_tightness_large_sample.md) | adopted, unproven | 666 fresh pairs: (0.5, 1) −0.087% charged (t −2.38, the rule asked −2.5; instance t −2.87, gen11–13 −0.098%), (0, 2) −0.060% (t −1.6); built in on the user's word: `1400807`, judge mean 91.266 (se 0.113) against 91.202 (se 0.152) |
 | 220 | [Walking ruin seed](ideas/220_iteration_of_067_walking_ruin_seed.md) | partial | Seeds walk through neighbours: x0.969 time per work unit (t24 x0.937), but the seed distribution changes; continued as 221 |
 | 221 | [Sorted seed batches](ideas/221_iteration_of_220_sorted_seed_batches.md) | failed | Same seed distribution, sorted in batches of 128 / 512 / 2048: +0.22 / +0.17 / +0.31% at fixed work (110 pairs each), more than the 3–10% speed is worth |
+| 222 | [Closed-form retime, one value per slot](ideas/222_iteration_of_214_closed_form_retime.md) | worked (exact) | Five steps, 121 of 121 identical, local time ×0.937; `3eb3d7a`; judge five draws mean 91.322 (se 0.168, best 91.71) against 91.266 |
+| 223 | [Lazy capacity arrays](ideas/223_iteration_of_222_lazy_capacity_arrays.md) | worked (exact) | Load arrays only on days where the capacity can bind: 242 of 242 identical, local time ×0.966 (8 copies ×0.951); `7d2c4cb` |
+| 224 | [Branch-free delay propagation](ideas/224_iteration_of_098_branch_free_propagation.md) | worked (exact) | One branch per stop, exact cost instead of a bound: 242 of 242 identical, ×0.957 of 223; `f5b0bbb`; judge five draws mean 91.196 (se 0.062) against 91.322 (se 0.168): −0.13, se 0.18, noise |
 
 Status values: proposed / in progress / worked / partial / failed.
 
@@ -614,6 +613,12 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   routes (131).
 - t12 is converged (25.2–25.7M from every start, any route count, 10× compute, 025/033/146); small instances
   (≤ ~150 customers) are converged too, more compute does not help (149).
+- **Effects depend on the type** (192/193): three shorter runs gain −0.21% on N ≤ 700 although every restart idea before was "failed" on the larger types (037, 127);
+  for 700 < N ≤ 1000 two runs are 0 to −0.1% and too uneven to confirm (208, 209); first a short annealing and then the best (196, 205) misses its bar.
+- **Exact partition of the new bests** of the three runs (199–211): −0.04% inside 0.1 s (210), the optimum of the pools is −0.08%: 0.02–0.03 points in all.
+- **The insertion key** still has some room (055, 219): a price of time that grows with the tightness of the day −0.09% (666 pairs, t −2.4).
+- **Structured ruins and moves on top** (cluster blocks 162/198, single days 185, dispatcher moves 188, stale seeds 176, seed order 221, noisy insertion 207,
+  local thresholds 175, mixed settings 197) are all neutral or worse than the plain mix.
 
 ### Speed
 
@@ -628,7 +633,6 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   031, 042, 045, 046, 059, 087, 098, 099, 126, 129, 130, 154.
 - Iteration count alone is not the lever it seems: early aborts with a few wrong decisions cancel their gain
   (020); the equivalent early rejection (130) is exact.
-
 - 158 (2026-11-23): re-simulation on a τ change looked large in day counts but small in time.
 - 165 (2026-11-23): the claims of 135/145/158 that no exact speed-up is left were wrong: an oracle that knows the best
   cost of a route in advance saved 30% of the slot evaluations, and starting the scan at the neighbour recovers most
@@ -644,6 +648,11 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   exclusions in 2 million calls). More speed at fixed work did not show as points in 11 judge draws: the gain is below their noise.
 - 171 (2026-11-23): remembering which (customer, route) pairs keep losing predicts the loser very well, but skipping
   them loses quality at equal work: rare wins carry the search.
+- 214, 215, 222–224 (2026-11-25/26): the next quarter of the time (×0.74 in all) came from the stored state, not from the search: values that can be derived are
+  not stored (time maps, load arrays where the capacity cannot bind), updates are closed forms instead of new simulations, the hot loops have one
+  branch. Stored helper values that must be kept up to date or looked up again (matrix entries, day contexts, slot bounds) lose, more so with 8 copies at once.
+- 183: 2× compute is worth −0.395% cost (se 0.093) on the dev suites, 4× −0.651%: a 13% speed-up is about +0.1 points, below what five judge draws
+  can show (se 0.11–0.17).
 
 ### Evaluation and process
 
@@ -657,13 +666,17 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   script files (zsh pitfalls, 156); check that variant binaries really differ.
 - macOS launch overhead of a fresh binary (+0.2–1.5 s, 007) is not the solver: rerun before suspecting code.
 - `EVAL` builds ignore `SEED`: build without `EVAL` for seed comparisons, otherwise the "seeds" are repeats of one run.
+- The knobs are on a plateau (181, 182, 189–191, 194, 201, 202): the best of 10–22 variants shrinks to half or to zero on fresh instances, every time.
+- Effects of 0.05% need about 1000 pairs (se 0.026–0.029%) and are worth 0.02–0.1 points: weigh CPU time × chance × points before a long run.
 - A probe must fail visibly (026); probe submissions are followed by a resubmission of the validated version.
 
 ### Dead directions (do not retry without new evidence)
 
 Parallel threads (030), soft constraints (027/029), crossover (028), set partitioning over the pool (032),
 route-count starts (033), merging identical days (none exist), regret and granular insertion (012/013/103),
-adaptive ruin weights (024), relatedness by day or window (018/019/116/137), ruin size schedules (134),
+adaptive ruin weights (024), relatedness by day or window (018/019/116/137), ruin size schedules (134), restarts
+for N > 700 (208/209), capped or mixed runs (195/197), short anneals (196/205), noisy insertion (207), half of the days
+in the hot phase (213), undo without rebuild (218), other orders of the ruin seeds (220/221), profile-guided builds (212),
 repeated or extra fleet attempts (051/053/062/102/152), route caps and opening prices (063/078/096), car-day
 kicks (040/056/136), shadow prices and blinks (060/061), polish phases (038/075), population search (121/122),
 restart portfolios (037/127), temperature schedule shape (076/081/140/141), micro-optimising the insertion
