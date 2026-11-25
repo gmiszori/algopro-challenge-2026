@@ -536,6 +536,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 200 | [Denser route pool, realistic time](ideas/200_iteration_of_199_denser_route_pool.md) | failed | 0.3 s exact search: −0.04 to −0.05% on N ≤ 700, 0.00% on larger N; timeouts on the denser pools |
 | 201 | [Factorial screen, one joint step](ideas/201_iteration_of_189_factorial_screen_and_joint_step.md) | failed | 22 knobs, 64 settings: no effect above about 0.1%; joint steps small −0.01 to −0.04%, large −0.15% (t −1.9, below the rule) |
 | 202 | [EXTRA_R 2 and BOUND_STOP 0.2 on new large instances](ideas/202_iteration_of_201_extra_routes_bound_stop.md) | failed | gen12 (20 new, 240 pairs): +0.024% (t +0.3): the near miss of 201 was noise |
+| 203 | [Set partitioning, realistic time](ideas/203_iteration_of_199_partition_realistic_time.md) | failed (evidence) | 0.1 s −0.043%, 0.3 s −0.046% (t −4.6) on N ≤ 700: about 0.02–0.03 points; for the user's decision, not adopted |
 
 Status values: proposed / in progress / worked / partial / failed.
 

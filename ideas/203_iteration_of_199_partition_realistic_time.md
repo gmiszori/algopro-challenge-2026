@@ -22,3 +22,8 @@ Offline, the 33 instances of 195, seeds 2601–2603 (99 runs), the prototype of 
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototype `build/x189/pool2.cpp` with PE 0; plan `0478634`).
+- **Pre-test** (99 runs): 0.1 s −0.043% (se 0.010, t −4.5), 0.3 s −0.046% (t −4.6), 5 s −0.053% (t −5.4); timeouts 54 / 41 / 34 of 99.
+- **Verdict:** failed as an adoption rule (199); the remaining gain is about 0.04% on N ≤ 700, i.e. about 0.02–0.03 points of the total. For the user's decision; nothing adopted.
+- **Lessons:** the 60 s result of 199 (0.081%) was mostly search time that a solver does not have.
