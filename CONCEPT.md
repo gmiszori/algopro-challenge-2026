@@ -535,6 +535,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 199 | [Set partitioning over the three runs](ideas/199_iteration_of_032_set_partitioning_over_three_runs.md) | failed | Offline exact partition of new-best routes: −0.081% (t −5.7, every type gains) below the 0.10% rule; 200 tests a denser pool |
 | 200 | [Denser route pool, realistic time](ideas/200_iteration_of_199_denser_route_pool.md) | failed | 0.3 s exact search: −0.04 to −0.05% on N ≤ 700, 0.00% on larger N; timeouts on the denser pools |
 | 201 | [Factorial screen, one joint step](ideas/201_iteration_of_189_factorial_screen_and_joint_step.md) | failed | 22 knobs, 64 settings: no effect above about 0.1%; joint steps small −0.01 to −0.04%, large −0.15% (t −1.9, below the rule) |
+| 202 | [EXTRA_R 2 and BOUND_STOP 0.2 on new large instances](ideas/202_iteration_of_201_extra_routes_bound_stop.md) | failed | gen12 (20 new, 240 pairs): +0.024% (t +0.3): the near miss of 201 was noise |
 
 Status values: proposed / in progress / worked / partial / failed.
 

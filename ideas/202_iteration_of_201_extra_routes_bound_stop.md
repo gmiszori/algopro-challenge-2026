@@ -23,3 +23,8 @@ gen12 (20 instances of the types 16–25), seeds 3301–3312, variant L2 against
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototype `build/x189/knob.cpp`, plan `497891b`).
+- **gen12** (20 new instances, seeds 3301–3312, 240 pairs): **+0.024%** (se 0.093, t +0.3); best type k17 −0.61 (t −1.6), worst k19 +0.39 (t +0.6).
+- **Verdict:** failed; the near miss of 201 was noise (shared baseline). Nothing to decide for the user.
+- **Lessons:** stage gates with a shared baseline overstate; a fresh baseline on new instances settles it in 8 minutes.
