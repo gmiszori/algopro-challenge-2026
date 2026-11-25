@@ -128,7 +128,7 @@ Pipeline of `solve()`:
    2-opt, angle sweeps) cut by the exact DP split `splitTour` (until `SPLIT_END` 0.5 s, routes ≤ 250 customers,
    021/022) and capped insertion; the cheapest start wins. If no start fits K routes: an uncapped start squeezed
    to K during the search (156). Last resort: singletons.
-3. **Ruin and recreate** (`ruinAndRecreate`, until `SEARCH_END` 9.9 s; **N ≤ `RESTART_N` 700: three runs of a third each from the same start, the best is written**, 193; larger N one run):
+3. **Ruin and recreate** (`ruinAndRecreate`, until `SEARCH_END` 9.9 s; **N ≤ `RESTART_N` 700: three runs of a third each from the same start, the best is written**, 193, and the routes of their new bests are partitioned exactly in the last 0.12 s, 210; larger N one run):
    - ruin: 1..min(N, `RUIN_MAX` 55) customers (133): related 20% (seed + its `NBR` 40 nearest by d[i][j] +
      d[j][i], each taken with p 0.7), strings 55% (up to 3 routes), whole route 25% (routes ≤ 40 customers)
      (072); the seed or route is chosen by route cost with p `RUIN_CW` 0.8 (058);
@@ -545,6 +545,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 209 | [Restarts 2 for 700 < N ≤ 1000, large sample](ideas/209_iteration_of_208_two_runs_large_sample.md) | failed | 1312 pairs −0.062% (t −2.41, needed −2.5); instance t −1.47 (needed −2); dropped |
 | 210 | [Partition inside the solver](ideas/210_iteration_of_203_partition_in_the_solver.md) | worked (local) | N ≤ 700, gain inside the run −0.039% (t −11.3), gen11 −0.040%; `504368b`; judge 5 draws mean 91.024 (se 0.076) vs 91.151: not visible |
 | 211 | [Partition with a Lagrangian bound](ideas/211_iteration_of_206_strong_partition.md) | failed (near miss) | N ≤ 700 inside the run −0.067% (t −13), but y01–y10 +0.0136% (bar +0.01%); exact optimum of the pools −0.083% (small), −0.032% (large) |
+| 212 | [Profile-guided code layout](ideas/212_profile_guided_layout.md) | failed | `-fprofile-use` locally 1–4% slower on three instances, outputs identical |
 
 Status values: proposed / in progress / worked / partial / failed.
 
