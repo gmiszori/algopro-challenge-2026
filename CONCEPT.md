@@ -539,6 +539,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 203 | [Set partitioning, realistic time](ideas/203_iteration_of_199_partition_realistic_time.md) | failed (evidence) | 0.1 s −0.043%, 0.3 s −0.046% (t −4.6) on N ≤ 700: about 0.02–0.03 points; for the user's decision, not adopted |
 | 204 | [Day order of the call bound](ideas/204_iteration_of_179_day_order_of_the_call_bound.md) | failed (diagnosis) | at most 0.22% fewer slot evaluations on 7 instances, identical outputs |
 | 205 | [Short anneals then the best, large sample](ideas/205_iteration_of_196_short_anneals_final_decision.md) | failed (near miss) | N ≤ 700, 784 fresh pairs: −0.062% (t −2.14), the rule asked t ≤ −2.5; types 1–10 have no room left (≤ 0.10% on 9 of 10) |
+| 206 | [More runs with a partition](ideas/206_iteration_of_203_more_runs_with_partition.md) | failed | N ≤ 700: R 6 with partition −0.081% (t −2.0) below the t bar; R 3 with partition −0.038% (t −7) below the mean bar, about 0.02 points |
 
 Status values: proposed / in progress / worked / partial / failed.
 
