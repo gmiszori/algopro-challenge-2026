@@ -552,7 +552,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 216 | [Margin, sharper call bound](ideas/216_iteration_of_215_sharper_call_bound.md) | failed (diagnosis) | A 10% margin saves about 1% time and loses 1–3% of the wins; an exact sharper bound is x1.011 to x1.022 slower |
 | 217 | [Tight days, window slack in the key](ideas/217_iteration_of_055_tightness_and_window_slack_key.md) | failed (near miss) | 110 pairs: time price scaled by day tightness −0.152% (t −2.0), −0.146% after its extra time (rule −0.15%); soft deadlines −0.13 to +0.15% |
 | 218 | [Undo without rebuild](ideas/218_iteration_of_214_undo_without_rebuild.md) | failed (diagnosis) | Undo is 1.4–2.8% of the time, 1–3% of the undone routes are unchanged; the scan is about 80% |
-| 219 | [Day tightness, large sample](ideas/219_iteration_of_217_day_tightness_large_sample.md) | failed (near miss) | 666 fresh pairs: (0.5, 1) −0.087% charged (t −2.38, the rule asked −2.5; instance t −2.87, gen11–13 −0.098%), (0, 2) −0.060% (t −1.6) |
+| 219 | [Day tightness, large sample](ideas/219_iteration_of_217_day_tightness_large_sample.md) | adopted, unproven | 666 fresh pairs: (0.5, 1) −0.087% charged (t −2.38, the rule asked −2.5; instance t −2.87, gen11–13 −0.098%), (0, 2) −0.060% (t −1.6); built in on the user's word: `1400807` |
 
 Status values: proposed / in progress / worked / partial / failed.
 

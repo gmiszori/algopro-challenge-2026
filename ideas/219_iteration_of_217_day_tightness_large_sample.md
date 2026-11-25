@@ -47,3 +47,6 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Verdict:** failed (near miss): `t51` misses condition (1) by its t. By the rule dropped and not measured again.
 - **Lessons:** the size shrank from −0.15% (best of seven) to −0.09% on fresh seeds. Sign negative in both halves and on the instance
   level; adopting it without proof would be the user's decision, as for 174.
+- **Adopted without proof** (user, 2026-11-25, "Építsd be, teszteld le"): `1400807`, `SLACK_C0` 0.5, `SLACK_C1` 1. `FIXED_ITERS` 3000: 28 of 28
+  instances identical with the measured prototype, with (1, 0) 28 of 28 identical with `33728ac`. `CHECK_REBUILD` / `CHECK_FAST` / `CHECK_PRUNE`
+  20 of 20 clean, ASan + UBSan 10 of 10 clean, fuzz (seeds 21900–21939) 40 of 40 valid, 95,562 bytes. Judge: see below.
