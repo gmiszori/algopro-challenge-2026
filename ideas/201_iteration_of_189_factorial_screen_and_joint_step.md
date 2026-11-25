@@ -28,3 +28,10 @@ the best variant goes on if mean ≤ −0.08% and t ≤ −2. Confirmation on ne
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (prototype `build/x189/knob.cpp`, `KNOBS` from the environment; defaults bit-identical to 193 on two smoke runs; plan `8b96018`, gen12 and its rates `5690b98`).
+- **Stage 1** (3520 runs, seed 3001, t clustered by instance): small set largest effects EXTRA_R 0 → 2 −0.228% (t −2.9), STALL_F .15 → .27 +0.071% (t +2.4), TEMP_END +0.041% (t +1.8); large set EXTRA_R −0.196% (t −2.3), BOUND_STOP .05 → .2 −0.068% (t −2.1),
+  FM_AT +0.063% (t +1.6). All other |t| < 1.7. EXTRA_R 0 is worse than the present 1; the design does not resolve 1 against 2.
+- **Stage 2** (seeds 3101–3106, against the defaults): small S1 (six knobs) −0.035% (t −0.8), S2 −0.010%, S3 −0.021%; large L2 (EXTRA_R 2, BOUND_STOP .2) **−0.151%** (se 0.078, t −1.9), L1 −0.130% (t −1.8), L3 (half steps, no EXTRA_R) −0.095% (t −1.6).
+- **Verdict:** failed by the rule (t ≤ −2 needed). Nothing adopted.
+- **Lessons:** the three large variants gain on the same instances (m16 −0.8, m21 −0.9 to −1.1, r21 −0.4 to −0.8) although they change different knobs: part of it is a common bad draw of the shared baseline. No knob of the 22 has an effect above about 0.1% on either set.
