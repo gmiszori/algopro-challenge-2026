@@ -540,6 +540,7 @@ start-up (+0.01), profile-guided build (4% slower on 6 instances, one run repeat
 | 204 | [Day order of the call bound](ideas/204_iteration_of_179_day_order_of_the_call_bound.md) | failed (diagnosis) | at most 0.22% fewer slot evaluations on 7 instances, identical outputs |
 | 205 | [Short anneals then the best, large sample](ideas/205_iteration_of_196_short_anneals_final_decision.md) | failed (near miss) | N ≤ 700, 784 fresh pairs: −0.062% (t −2.14), the rule asked t ≤ −2.5; types 1–10 have no room left (≤ 0.10% on 9 of 10) |
 | 206 | [More runs with a partition](ideas/206_iteration_of_203_more_runs_with_partition.md) | failed | N ≤ 700: R 6 with partition −0.081% (t −2.0) below the t bar; R 3 with partition −0.038% (t −7) below the mean bar, about 0.02 points |
+| 207 | [Noisy insertion](ideas/207_iteration_of_061_noisy_insertion.md) | failed | Route blinks, cost noise: N ≤ 700 −0.03 to +0.12%; larger N best −0.233% (t −1.95), carried by m21a and s24 (−0.036% without them) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
