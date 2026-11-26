@@ -252,6 +252,8 @@ pushed and `results/log.csv` has a fully feasible run of the same code.
   the best draw. Near misses, other series and `SEARCH_END` above 9.9 s are the user's decision.
 - **User's order 2026-11-26 16:30 UTC:** 50 submissions of the unchanged release code (`eeed51f` = the code of `16bea4d`) to measure the
   mean and spread; an explicit exception to "never resubmit the same code". Totals and per-test results in `results/judge/eeed51f.txt`.
+  **Result (all 50 scored):** mean **91.469**, sd 0.216, se 0.031, median 91.49, range 91.00–91.90; per-test sd is 0 on 1–5, 8–10 and
+  0.04–0.09 on the large tests 15–17, 19–24 (largest 24: 0.091, 22: 0.087, 19: 0.088).
 - Judge A/B (two versions, totals only, interleaved pairs, ≤ 30 minutes, rule fixed before the first draw) only on the user's order.
 - One judge draw varies by ±1 point in total and ±3–6% on single big tests: decide by local seed means.
 - **The user makes the final submission** before 2026-11-29 24:00: the most robust validated version (among
@@ -320,6 +322,11 @@ the new targets with per-test scores). Mean of the last 10 submissions: **we 91.
 91.69, 91.50, 91.10. **By the mean we lead.** Per test the best other team's mean is ahead of ours on 22 (−0.186 points: Quantum AI 3.555 vs
 3.369, about 1.8% cheaper), 19 (−0.146, marciprim, about 1.4%), 23 (−0.093, about 1.0%), 21 (−0.063), 16, 7, 12 (−0.03 each); we are ahead on
 13 (+0.038) and 25 (+0.018). Tests 1–5, 8, 9 are identical for everyone.
+
+Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00), Brandschott 91.388 (sd 0.283, min 90.65), marciprim 90.920
+(last 44; median 91.38, one 79.62), ' OR TRUE 90.569, Quantum AI 89.461 (median 91.43, one 0.00), Lazy Ducks 90.283 (last 24). Best draws
+(leaderboard): marciprim 91.95, Brandschott 91.92, we 91.90 (third). Per-test gaps to the best other mean: 22 −0.180 (Brandschott 3.570), 24
+−0.063, 19 −0.069 (' OR TRUE), 23 −0.052, 15 −0.042, 7 −0.041; ahead on 13 (+0.056), 21 (+0.016), 18 (+0.013).
 
 ### Open points (2026-11-26)
 
