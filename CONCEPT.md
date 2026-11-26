@@ -327,6 +327,24 @@ were within about 0.15 of each other. Tests 1–6 and 8–10 were identical for 
 Rejected while thinking, not tested: merging identical days (none), early abandonment by estimate (at most +0.05, 020/171 lessons),
 start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 224 made it branch-free instead).
 
+### Directions tried (overview, 2026-11-26)
+
+One row per direction; a new idea goes into its row, or into a new row if it opens a new direction. Details in the
+index (7) and the lessons (8).
+
+| Direction | Ideas | Result |
+|---|---|---|
+| Fewer car-days (the price of consistency: days alone are 4–14% cheaper, 039 / 123) | 040, 056, 077, 123 (fee phase), 136, 147 | neutral or worse |
+| Leaving a basin: restarts, population, decomposition, guided local search | 121, 122, 131, 161, 188, 226, 227 | no gain; three runs for N ≤ 700 (193) and two runs up to N 1000 (225) are the exceptions |
+| Speed through memory: packed matrix, huge pages, prefetch, layouts | 068, 069, 070, 104, 154, 169 | neutral or slower on the judge (renumbering, 067, is the exception) |
+| Speed through approximation: granular positions, sampled days, estimated lateness | 012, 083, 103, 124 | the quality per iteration falls more than the speed gains |
+| Exact speed-ups of the insertion | 004, 010, 045, 098, 126, 130, 158, 165, 167, 179, 214, 215, 222–224 | worked: the main source of gains since 133, now no larger lever known (145, 168) |
+| Ruin and recreate variants, acceptance, temperature | dozens (see 8, The search) | on a plateau |
+| Parameters | 181, 182, 189–191, 194, 201, 202, 225 | on a plateau; the near misses bundled in 225 sum to zero within ±0.13% |
+| Insertion key (prices beyond the exact cost) | 055, 219 (worked), 048, 090, 091, 115, 116, 148 | the only search-side area with recent gains (219: −0.09%) |
+| Small instances (N ≤ ~150) | 149 | converged, more compute does not help |
+| Exact partition of the pooled routes | 032, 199–211 | −0.04 to −0.08% for N ≤ 700 (210 kept, 211 in 225) |
+
 ## 7. Ideas index
 
 | # | Idea | Status | Result (one line) |
