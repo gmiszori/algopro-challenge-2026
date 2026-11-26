@@ -32,8 +32,9 @@ one() {
     local name=$1; shift
     local IN=build/fuzz/$name.in OUT=build/fuzz/$name.out
     python3 tools/gen.py "$@" -o $IN 2>/dev/null || { echo "$name GENFAIL $*"; return; }
-    /usr/bin/time -p timeout 12 build/fuzz/utvonal < $IN > $OUT 2> $OUT.time; local rc=$?
-    local dt=$(awk '/^real/{print $2}' $OUT.time)
+    local t0=$(date +%s.%N)  # no /usr/bin/time in every environment
+    timeout 12 build/fuzz/utvonal < $IN > $OUT; local rc=$?
+    local dt=$(awk -v a=$t0 -v b=$(date +%s.%N) 'BEGIN{printf "%.2f", b - a}')
     local res=$(build/checker $IN $OUT 2>&1 | tail -1)
     local K=$(head -1 $IN | awk '{print $3}') N=$(head -1 $IN | awk '{print $1}')
     local R=$(head -1 $OUT 2>/dev/null)
