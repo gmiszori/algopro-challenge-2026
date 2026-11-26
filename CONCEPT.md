@@ -593,6 +593,7 @@ index (7) and the lessons (8).
 | 230 | [Deadline continuation](ideas/230_deadline_continuation.md) | failed | First half with every deadline +1 h / +30 min, then the true ones: +0.47% (t +3.4) / +0.25%; the −0.6% pre-test on type 20/22 was seed noise |
 | 231 | [Tightness relative to the peak day](ideas/231_iteration_of_219_tightness_relative_to_peak_day.md) | failed | u = no-wait duration / the route's largest one instead of / M: stage 1 −0.015% (t −0.14) |
 | 232 | [Screened insertion (diagnostic)](ideas/232_screened_insertion_diagnostic.md) | failed | Rank positions on 2–4 days, exact top k: best in top 3 only 72–82%; the release needs just 9–27 exact day evaluations per call (bounds), a screen would need ~680 |
+| 233 | [Local search in mid-search states, t24 spread](ideas/233_local_search_and_spread_diagnostic.md) | failed | Swap / 2-opt* polish of states at 1/4, 1/2, full work: 0 to −0.09%; t24 spread 2.5% over 12 seeds, unrelated to the route count (26–29) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
