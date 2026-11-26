@@ -592,6 +592,7 @@ index (7) and the lessons (8).
 | 229 | [Peak-day ruin](ideas/229_peak_day_ruin.md) | failed | Non-daily customers of a route's tightest day: stage 1 −0.193% (t −2.09), stage 2 −0.046% (304 pairs, t −0.86), types 16/18 +0.3% (t +3) |
 | 230 | [Deadline continuation](ideas/230_deadline_continuation.md) | failed | First half with every deadline +1 h / +30 min, then the true ones: +0.47% (t +3.4) / +0.25%; the −0.6% pre-test on type 20/22 was seed noise |
 | 231 | [Tightness relative to the peak day](ideas/231_iteration_of_219_tightness_relative_to_peak_day.md) | failed | u = no-wait duration / the route's largest one instead of / M: stage 1 −0.015% (t −0.14) |
+| 232 | [Screened insertion (diagnostic)](ideas/232_screened_insertion_diagnostic.md) | failed | Rank positions on 2–4 days, exact top k: best in top 3 only 72–82%; the release needs just 9–27 exact day evaluations per call (bounds), a screen would need ~680 |
 
 Status values: proposed / in progress / worked / partial / failed.
 
