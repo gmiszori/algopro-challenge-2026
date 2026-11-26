@@ -47,11 +47,26 @@ new measurement; if the group is N > 1000 (only A and B act there) or the mean i
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `16bea4d` (local run `fc461d9`).
+- **Screen** (fixed work, 82 instances × seeds 4101–4103, 246 pairs against `660d387`, read once): all −0.0179%
+  (se 0.0651, t −0.27); 200 < N ≤ 700 +0.0406% (n 78, t +0.34); 700 < N ≤ 1000 −0.0854% (n 114, t −0.89);
+  N > 1000 +0.0402% (n 54, t +0.31). No N ≤ 200 instance in the sample. 0 infeasible. The rule holds (mean ≤ 0,
+  no group with t ≥ +2), so the bundle is kept.
+- **Checks:** `CHECK_REBUILD`/`CHECK_FAST` and `CHECK_PRUNE` on 14 instances: no mismatch, the two check builds
+  give identical outputs; ASan+UBSan 14/14 clean; `tools/fuzz.sh 40 92250` 40/40 valid (two first-of-batch runs
+  10.34 s, 9.79 s alone, as the release).
+- **Results** (`tools/run_all.sh 225`, 4 in parallel):
 
 | Test | Cost X | G/X | Score | Time (s) |
 |------|-------:|----:|------:|---------:|
+| t12_budapest | 25,293,717.73 | 0.9647 | 0.8977 | 10.05 |
+| t18_budapest | 70,225,900.30 | 1.0011 | 1.0000 | 10.22 |
+| t24_kecskemet | 209,946,166.72 | 1.0003 | 1.0000 | 10.22 |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Judge** (five draws, totals only, 2026-11-26 13:41–13:57): 91.36, 91.08, 91.67, 91.63, 91.18; mean 91.384, sd 0.263,
+  se 0.118, best 91.67; against `f5b0bbb` (91.196, se 0.062): +0.19, se 0.13, t 1.4: not significant.
+- **Verdict:** partial: kept by its deliberately weak rule; the screen shows no gain (−0.018% ± 0.065%), so the
+  expected +0.1 point is not confirmed. The highest judge mean so far, but within the noise.
+- **Lessons:** the four near misses did not add up: together they are within ±0.13% (2 se) of zero on 246 pairs.
+  Small parameter effects measured one by one (each 0.04–0.1%) were mostly noise or cancel each other; a bundle
+  does not turn near misses into points.

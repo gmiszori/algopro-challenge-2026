@@ -261,8 +261,8 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
-**Last submission: `f5b0bbb`** (2026-11-26 00:28, ideas 223 + 224 on top of 222, 219, 214 / 215 and 210). Code at HEAD: the same program, only comments and
-the place of a few definitions differ (the generated assembly is identical).
+**Last submission: `16bea4d`** (2026-11-26 13:57, idea 225, a bundle of four near misses, on top of 224, 223, 222, 219, 214 / 215 and 210). Code at HEAD: the same
+program.
 
 **Judge means under the new targets** (totals only, submissions after 2026-11-24 22:00; all valid, judge times at most 9.906 s):
 
@@ -274,6 +274,7 @@ the place of a few definitions differ (the generated assembly is identical).
 | `1400807` | 219 (tight days cost more) | 5 | 91.266 | 0.252 | 0.113 | 91.51 |
 | `3eb3d7a` | 222 (exact, time ×0.94) | 5 | 91.322 | 0.375 | 0.168 | 91.71 |
 | `f5b0bbb` | 223 + 224 (exact, time ×0.92) | 5 | 91.196 | 0.138 | 0.062 | 91.35 |
+| `16bea4d` | 225 (bundle of four near misses) | 5 | 91.384 | 0.263 | 0.118 | 91.67 |
 
 No difference between neighbouring rows is larger than its error (se of a difference 0.11–0.20); the order of the last rows is the one the
 local measurements predict, it is no proof. The public leaderboard shows the best draw, not the mean.
@@ -313,8 +314,8 @@ were within about 0.15 of each other. Tests 1–6 and 8–10 were identical for 
 
 1. **The user makes the final submission** before 2026-11-29 24:00; the last submission counts. If the code changes again: `tools/fuzz.sh 40 <fresh seed> 4`
    and the checks of the benchmark protocol first.
-2. **Decisions that only the user can take:** the partition with the Lagrangian bound, gated by N (211, a near miss: about +0.015 points); a higher `SEARCH_END`
-   (9.9 s now, judge times 9.905 s; not recommended, 10.0 s timed out).
+2. **Decisions that only the user can take:** a higher `SEARCH_END` (9.9 s now, judge times 9.905 s; not recommended, 10.0 s timed out). The near misses
+   181/182, 189/190, 208/209 and 211 went in together as 225 (user's decision 2026-11-26); their sum is zero within ±0.13% locally.
 3. **Exact speed-ups:** 222–224 took out about 13% of the time (×0.937 and ×0.924 locally). Profile before them (t24 / r20 / s13a): `fastSlot` 25 / 22 / 26%,
    the scan itself 21 / 27 / 29%, `callExcluded` 13 / 19 / 8%, updates of the route state 16 / 13 / 18%. A sharper call bound (216), stored matrix entries, day contexts and
    kept slot bounds (222, 224) are slower; no larger lever is known.
@@ -554,6 +555,7 @@ start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 2
 | 222 | [Closed-form retime, one value per slot](ideas/222_iteration_of_214_closed_form_retime.md) | worked (exact) | Five steps, 121 of 121 identical, local time ×0.937; `3eb3d7a`; judge five draws mean 91.322 (se 0.168, best 91.71) against 91.266 |
 | 223 | [Lazy capacity arrays](ideas/223_iteration_of_222_lazy_capacity_arrays.md) | worked (exact) | Load arrays only on days where the capacity can bind: 242 of 242 identical, local time ×0.966 (8 copies ×0.951); `7d2c4cb` |
 | 224 | [Branch-free delay propagation](ideas/224_iteration_of_098_branch_free_propagation.md) | worked (exact) | One branch per stop, exact cost instead of a bound: 242 of 242 identical, ×0.957 of 223; `f5b0bbb`; judge five draws mean 91.196 (se 0.062) against 91.322 (se 0.168): −0.13, se 0.18, noise |
+| 225 | [Bundle of near misses](ideas/225_iteration_of_211_near_miss_bundle.md) | partial | `RUIN_MAX` 85, `STR_ROUTES` 2, 2 runs up to N 1000, Lagrangian partition above N 200: 246 pairs −0.018% (se 0.065), kept by a no-harm rule; `16bea4d`; judge five draws mean 91.384 (se 0.118) against 91.196: +0.19, se 0.13, noise |
 
 Status values: proposed / in progress / worked / partial / failed.
 
