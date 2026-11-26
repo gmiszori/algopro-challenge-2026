@@ -43,7 +43,26 @@ Macros only, `-D` on the non-EVAL build (`build/x238/<variant>`); base = `build/
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** none (macros with `-D`, binaries `build/x238/*`); stage-2 instances `gen237/nestedH_3`, `nestedH_4`. Gate fixed before
+  stage 2 (not needed): visits per day / N ≥ 0.33.
+- **Results:** fixed work at judge level, no invalid output.
+
+  Stage 1 (nestedH_1, nestedH_2, t24; seeds 2381–2383; 9 pairs each):
+
+  | Variant | Mean | se | t |
+  |---|--:|--:|--:|
+  | **`rm40`** | **−1.127%** | 0.590 | **−1.91** |
+  | `rr80` | −0.301% | 0.430 | −0.70 |
+  | `tf9`, `sr3`, `rel40` | +0.03 / +0.06 / +0.18% | 0.41–0.58 | |
+  | `cr10`, `str95`, `tf36`, `rm140` | +0.31 / +0.32 / +0.38 / +0.45% | 0.32–0.61 | |
+  | `cr40`, `stall0` | 0 (decision-identical: the cap of 20 does not bind, no stall reset on these) | | |
+
+  `rm40` per instance: nestedH_1 +0.28 / +0.38 / +0.44%, nestedH_2 −4.25 / −3.09 / −0.05%, t24 −1.51 / −2.47 / +0.13%.
+
+  Stage 2, `rm40` only: hungry (nestedH_3, nestedH_4, t24; seeds 2384–2387; 12 pairs) **−0.676%, se 0.456, t −1.48** (nestedH_4
+  −1.83%, nestedH_3 −0.34%, t24 +0.14%); guard gen12 (seeds 2384, 2385; 40 pairs) +0.267%, se 0.238, t +1.12 (type 24 analog +1.36%,
+  t +2.7; 19 +1.9%, 23 +1.3%; 25 −1.3%, 21 −0.5%).
+- **Verdict:** failed: stage 2 misses the t (−1.48 against −2.0). Nothing adopted.
+- **Lessons:** smaller ruins help some hungry instances a lot (nestedH_2, nestedH_4: −1.8 to −4%) and others not at all; the effect
+  is instance-specific, not a property of the regime. The other parameters are flat in the hungry regime too, so a parameter is not
+  what the rivals have on test 22.

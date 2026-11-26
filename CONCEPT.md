@@ -613,6 +613,7 @@ index (7) and the lessons (8).
 | 235 | [Compute slope on the judge](ideas/235_compute_slope_on_the_judge_diagnostic.md) | diagnostic | Quarter search time, 10 judge draws: test 22 +3.42% cost (se 0.54), test 20 +1.48%, our type-20/22 analogs +1.28%: the real 22 is compute-starved and our analogs do not show it; 7 (+3.1%) and 24 (+2.5%) steep too |
 | 236 | [Reproduce the test 22 slope locally](ideas/236_reproduce_the_test_22_slope_locally.md) | inconclusive | The local quarter-time measure follows the judge (t24 +1.9% vs +2.5%, t06/t12/t18 0.2–0.3%); k22 variants: geometry +0.03%, visit load +1.5%, both +2.4% (se 1.0), base +1.1%: none reaches the rule's +2.5%; our analog routes wait 50% of the time |
 | 237 | [Window models](ideas/237_iteration_of_236_window_models.md) | worked (diagnostic) | `nested` windows (start 7:30–9:30, 2–4 h) with daily 0.28 reproduce test 22's slope: +3.09% at quarter search (se 0.66) vs +1.04% for `unique`; test bed `gen237/nestedH_*` (deadline-bound routes, high visit load) |
+| 238 | [Parameter screen on the hungry test bed](ideas/238_parameter_screen_on_the_hungry_test_bed.md) | failed | 11 variants on nestedH + t24; only `RUIN_MAX` 40 passed stage 1 (−1.13%, t −1.9); stage 2 −0.68% (t −1.48), guard gen12 +0.27%: instance-specific, parameters flat in the hungry regime too |
 
 Status values: proposed / in progress / worked / partial / failed.
 
