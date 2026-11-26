@@ -37,7 +37,22 @@ reference of this run); the steepest such variant becomes the test bed. If none 
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `6d44903` (generator modes); binaries of 235; instances `gen237/` (gitignored, regenerate with the options above).
+- **Results:** fixed work at judge level, quarter against full search, 2 instances × 3 seeds per variant, no invalid output:
+
+  | Variant | Slope | se | Pairs |
+  |---|--:|--:|---|
+  | `unique`, daily 0.12 (reference) | +1.04% | 0.35 | +2.26 −0.25 +0.60 +1.06 +0.99 +1.59 |
+  | `unique`, daily 0.28 | +2.45% | 1.04 | +1.23 +1.01 +7.60 +1.41 +1.66 +1.79 |
+  | `morning`, 0.12 | +0.83% | 0.41 | |
+  | `morning`, 0.28 | +1.12% | 0.42 | |
+  | `nested`, 0.12 | +2.10% | 1.59 | +5.47 −1.56 +6.99 −2.35 +3.94 +0.11 |
+  | **`nested`, 0.28** | **+3.09%** | 0.66 | +4.41 +4.03 +4.58 +0.41 +3.11 +1.99 |
+
+  Base solutions (seed 2371, instance 1): `nested` 0.28 has 28 routes, 23.2 stops per urban car-day, route duration 0.76 M (deadline-
+  bound, not time-bound), almost no distance beyond the allowance; `unique` 0.12 16 routes, 29.2 stops, 0.92 M, distance-bound.
+- **Verdict:** reproduced: `nested` with daily 0.28 passes the rule (+3.09% ≥ 2.5% and ≥ 1.6 × 1.04%). Test bed: `gen237/nestedH_1`,
+  `nestedH_2`. `unique` alone behaves like `v0` of 236 (the granularity does not matter).
+- **Lessons:** the hungry regime is a high visit load (about 40% of the customers per day) with early, narrow deadlines: many routes
+  limited by their deadlines rather than by M or the distance allowance. All earlier parameter and operator screens ran on suites
+  without such an instance (the slope of our analogs was 1.1–1.5%), so their plateau need not hold here.
