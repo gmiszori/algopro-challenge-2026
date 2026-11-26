@@ -36,7 +36,7 @@ work, seed 2381): off-gate t24, k17a, k20a identical to the release; nestedH_1 i
 _Filled in after implementation. This is the only section that may be edited later._
 
 - **Commit:** `29f3cc8` (macro, off), judge build `d16c6cd` (`GATE_RM` 40), ten submissions 20:27–20:46 UTC; reverted to the
-  release source in the commit after `5ba3359`; release resubmitted as the last submission (`94b8c8b`, 21:00 UTC).
+  release source in the commit after `5ba3359`; release resubmitted as the last submission (`94b8c8b`, 20:51 UTC).
 - **Results:** judge, ten draws against the 50 release draws of `eeed51f`: totals 91.462 (91.22–91.69) vs 91.469. Test 22: **3.404
   vs 3.392, +0.012 points, se 0.023, t +0.53** (draws 3.30–3.48, sd 0.059 vs 0.086). The other 24 tests: −0.019 points, se 0.053.
 - **Verdict:** failed: test 22 does not move (the rule needed +0.06 with t ≥ 2.0). Whether the gate fired on the real test 22 is not
