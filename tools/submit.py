@@ -5,6 +5,7 @@ Usage:
   tools/submit.py            submit the committed HEAD version, wait for the result, print it
   tools/submit.py --dry-run  run the safety checks and log in, but do not submit
   tools/submit.py --status   print the result of the latest submission on the judge (no submit)
+  tools/submit.py --no-wait  submit and log it, but do not wait for the result (series: one every 121 s)
 
 Credentials come from the environment variables ALGOPRO_USER, ALGOPRO_PASSWORD, or from the git-ignored file
 .env in the repo root (KEY=VALUE lines). Never commit them.
@@ -288,7 +289,7 @@ def report(s, sid, save=None):
 
 def main():
     args = sys.argv[1:]
-    unknown = [a for a in args if a not in ("--status", "--dry-run")]
+    unknown = [a for a in args if a not in ("--status", "--dry-run", "--no-wait")]
     if unknown:  # an unknown option (e.g. --help) must never fall through to a submission
         die(f"unknown option {' '.join(unknown)}; usage: see the top of tools/submit.py")
     s = Session()
@@ -314,6 +315,8 @@ def main():
             w.writerow(["timestamp", "unix_time", "commit", "submission", "language", "score"])
         w.writerow([time.strftime("%Y-%m-%dT%H:%M:%S"), f"{now:.0f}", code, sid, lang, ""])
     print(f"submitted code commit {code} as submission {sid} ({lang})")
+    if "--no-wait" in args:  # the score stays empty here; the ranking server's /sublist has it (tools/rivals.py)
+        return
     st, score = report(s, sid, os.path.join(ROOT, "results", "judge", f"{code}.txt"))
     with open(SUBLOG) as f:
         rows = list(csv.reader(f))
