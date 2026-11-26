@@ -329,8 +329,12 @@ were within about 0.15 of each other. Tests 1–6 and 8–10 were identical for 
    failed. The user has no structural idea for it either (2026-11-26).
 5. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again.
 6. **Tight K** (180): failures start at a tightness of 0.8, the official K-limited tests are at 0.3–0.4: not worth work.
-7. **Robustness before the end:** a larger fuzz at the borders of the hidden groups (N 25, 50, 400, 600, 800, 1000, 1200, 1500), tight K, extreme
-   parameters, and the time margin on N 1500 under load: proposed, not run yet.
+7. **Robustness before the end** (run 2026-11-26 on the release code, judge build, wall clock): `tools/fuzz_border.sh` (new) at the
+   groups' N limits 25, 50, 100, 200, 400, 600, 800, 1000, 1200, 1500, both K regimes, Q up to 40: 97 of 100 valid; the 3 invalid ones
+   (b50017, b50019, b50021: N 400/600, K 10/15, afternoon windows, M 36000) have the idea-180 tightness 1.2–1.4 (a per-day
+   Clarke-Wright needs more routes than K on the worst day), far beyond the official 0.3–0.4: generator artefacts, as in 180.
+   `tools/fuzz.sh 40 23100 4`: 40 of 40 valid. Time: max 9.91 s with 4 runs at once, 9.92 s with 8 copies of N 1500 / Q 40 on 4 cores.
+   Nothing to fix.
 
 Rejected while thinking, not tested: merging identical days (none), early abandonment by estimate (at most +0.05, 020/171 lessons),
 start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 224 made it branch-free instead).
