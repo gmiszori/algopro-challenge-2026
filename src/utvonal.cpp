@@ -72,6 +72,9 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef REL_P
 #define REL_P 0.7  // the related ruin takes each neighbour of the seed with this probability
 #endif
+#ifndef R_PEAK
+#define R_PEAK 0.0  // idea 229: probability of the peak-day ruin (non-daily customers of a route's tightest day), 0 = off
+#endif
 #ifndef STR_ROUTES
 #define STR_ROUTES 2  // the string ruin cuts strings from up to this many routes (idea 225: 2)
 #endif
@@ -93,6 +96,12 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #endif
 #ifndef SLACK_C0
 #define SLACK_C0 0.5  // idea 219: that price times C0 + C1 * (no-wait duration of the day with c) / M
+#endif
+#ifndef TIGHT_ROOM
+#define TIGHT_ROOM 0  // idea 228: day tightness also by the deadline room (smallest stop key), 0 = off
+#endif
+#ifndef BEYOND_W
+#define BEYOND_W 0.0  // idea 228: time price on days beyond the free allowance, times this
 #endif
 #ifndef SLACK_C1
 #define SLACK_C1 1.0
@@ -465,6 +474,7 @@ struct PS {  // idea 098, per stop: the waiting time summed over the day up to a
 struct Day {  // of a route: place in the flat arrays (off, cap entries), stops, see above
 	int off, cap, len, load0, ddist, ret, dnw, urban, mx;
 	long long dpen;
+	mutable int mk = -1;  // idea 228: smallest stop key (deadline room for a start delay), -1 = not known
 };
 
 struct GRoute {
@@ -489,6 +499,7 @@ static inline void setDayCost(GRoute &r, int q) {
 	const Day &d = r.dy[q];
 	const int k = d.urban;
 	const uint64_t bit = 1ULL << q;
+	r.dy[q].mk = -1;
 	r.run = d.len > 0 ? r.run | bit : r.run & ~bit;
 	r.urb = k ? r.urb | bit : r.urb & ~bit;
 	r.dcost[q] = d.len == 0 ? 0.0 : (double)S[k] + P[k] * (double)max(0LL, d.ddist - Dfree[k]) + (double)d.dpen;
@@ -839,7 +850,17 @@ __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q
 	const int kk = (dq.urban | cu.r);
 	const double over = (double)max(0, d - (int)Dfree[kk]);
 	const double base = (double)S[kk] + P[kk] * over;
-	extra = d <= Dfree[kk] ? timePrice(addT, dq.dnw + addT) : 0.0;  // idea 055: time only where the distance cost is flat
+#if TIGHT_ROOM
+	if (dq.mk < 0) {
+		int m = M;
+		for (int j = 0; j < L; j++) m = min(m, ps[j].key);
+		dq.mk = max(0, m);
+	}
+	const int tnw = max(dq.dnw, (int)M - dq.mk) + addT;
+#else
+	const int tnw = dq.dnw + addT;
+#endif
+	extra = d <= Dfree[kk] ? timePrice(addT, tnw) : BEYOND_W * timePrice(addT, tnw);  // idea 055 / 228
 	// the propagation only adds lateness: if dpen reaches room, cost + extra is at least limit (position pruned)
 	const long long room = (long long)min(limit - extra - base, 4e15) + 1;
 	if (dpen >= room) {
@@ -1626,6 +1647,29 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
 			removed.push_back(c);
 		}
 	};
+if constexpr (R_PEAK > 0) {
+	if (urand() < R_PEAK) {  // idea 229: the tightest day of a route by cost, its non-daily customers in random order
+		const GRoute &r = cur[costRoute()];
+		int bq = -1, bt = -1;
+		for (int q = 0; q < Q; q++) {
+			const Day &d = r.dy[q];
+			if (d.len == 0) continue;
+			int m = M;
+			for (int j = 0; j < d.len; j++) m = min(m, r.ps[d.off + j].key);
+			const int t = max(d.dnw, (int)M - max(0, m));
+			if (t > bt) bt = t, bq = q;
+		}
+		if (bq >= 0) {
+			vector<int> cs;
+			const int *ds = day(r, bq);
+			for (int j = 0; j < dayLen(r, bq); j++)
+				if ((int)daysOf[ds[j]].size() < Q) cs.push_back(ds[j]);
+			for (int i = (int)cs.size() - 1; i > 0; i--) swap(cs[i], cs[irand(i + 1)]);
+			for (int c : cs) take(c);
+			if (!removed.empty()) return;
+		}
+	}
+}
 	double u = urand();
 	if (u < R_REL) {  // related: seed + nearest neighbours
 		int s = seedCustomer();
