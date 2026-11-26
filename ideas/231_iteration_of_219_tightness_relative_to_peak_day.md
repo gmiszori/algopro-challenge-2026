@@ -31,11 +31,9 @@ the mean is at most −0.08% with t <= −2.0, no type worse with t >= 2.5, no i
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
-
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Commit:** `caee6e3` (macro `PEAK_REL`, off by default), reverted in the next commit.
+- **Results:** stage 1, fixed work at judge level, gen12 + gen13, seeds 2281 and 2282, 80 pairs against the shared base runs, no invalid
+  output: mean −0.015%, se 0.110, t −0.14. Per type between −0.37% (22, n 4) and +0.42% (24, n 4), nothing beyond |t| 1.1.
+- **Verdict:** failed: stage 1 misses (rule −0.10% with t <= −1.5); stage 2 not run, code reverted.
+- **Lessons:** tightness relative to the route's own peak day is no better than the absolute one of 219: the key family (055, 217, 219,
+  228, 231) has given what it has.

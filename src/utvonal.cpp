@@ -94,9 +94,6 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef SLACK_C0
 #define SLACK_C0 0.5  // idea 219: that price times C0 + C1 * (no-wait duration of the day with c) / M
 #endif
-#ifndef PEAK_REL
-#define PEAK_REL 0  // idea 231: day tightness relative to the route's peak day (largest no-wait duration), 0 = off
-#endif
 #ifndef SLACK_C1
 #define SLACK_C1 1.0
 #endif
@@ -478,7 +475,6 @@ struct GRoute {
 	double total;
 	vector<Day> dy;
 	uint64_t run = 0, urb = 0;  // days with stops, days with an urban stop (bit q)
-	mutable int peak = -1;      // idea 231: largest no-wait duration over the days, -1 = not known
 	vector<PS> ps;
 	vector<int> loadAfter, preMax, sufMax;
 };
@@ -493,7 +489,6 @@ static inline void setDayCost(GRoute &r, int q) {
 	const Day &d = r.dy[q];
 	const int k = d.urban;
 	const uint64_t bit = 1ULL << q;
-	r.peak = -1;
 	r.run = d.len > 0 ? r.run | bit : r.run & ~bit;
 	r.urb = k ? r.urb | bit : r.urb & ~bit;
 	r.dcost[q] = d.len == 0 ? 0.0 : (double)S[k] + P[k] * (double)max(0LL, d.ddist - Dfree[k]) + (double)d.dpen;
@@ -844,21 +839,7 @@ __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q
 	const int kk = (dq.urban | cu.r);
 	const double over = (double)max(0, d - (int)Dfree[kk]);
 	const double base = (double)S[kk] + P[kk] * over;
-#if PEAK_REL
-	if (d <= Dfree[kk]) {
-		if (r.peak < 0) {
-			int pk = 0;
-			for (int qq = 0; qq < Q; qq++) pk = max(pk, r.dy[qq].dnw);
-			r.peak = pk;
-		}
-		const int nw = dq.dnw + addT;
-		extra = (double)addT * (LAM_F0 + LAM_F * SLACK_C1 * (double)nw / (double)max(r.peak, nw));
-	} else {
-		extra = 0.0;
-	}
-#else
 	extra = d <= Dfree[kk] ? timePrice(addT, dq.dnw + addT) : 0.0;  // idea 055: time only where the distance cost is flat
-#endif
 	// the propagation only adds lateness: if dpen reaches room, cost + extra is at least limit (position pruned)
 	const long long room = (long long)min(limit - extra - base, 4e15) + 1;
 	if (dpen >= room) {

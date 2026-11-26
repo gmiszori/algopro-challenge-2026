@@ -349,7 +349,7 @@ index (7) and the lessons (8).
 | Exact speed-ups of the insertion | 004, 010, 045, 098, 126, 130, 158, 165, 167, 179, 214, 215, 222–224 | worked: the main source of gains since 133, now no larger lever known (145, 168) |
 | Ruin and recreate variants, acceptance, temperature | dozens (see 8, The search), 229 | on a plateau |
 | Parameters | 181, 182, 189–191, 194, 201, 202, 225 | on a plateau; the near misses bundled in 225 sum to zero within ±0.13% |
-| Insertion key (prices beyond the exact cost) | 055, 219 (worked), 048, 090, 091, 115, 116, 148, 228 | the only search-side area with recent gains (219: −0.09%) |
+| Insertion key (prices beyond the exact cost) | 055, 219 (worked), 048, 090, 091, 115, 116, 148, 228, 231 | the only search-side area with recent gains (219: −0.09%) |
 | Small instances (N ≤ ~150) | 149 | converged, more compute does not help |
 | Exact partition of the pooled routes | 032, 199–211 | −0.04 to −0.08% for N ≤ 700 (210 kept, 211 in 225) |
 
@@ -587,6 +587,7 @@ index (7) and the lessons (8).
 | 228 | [Deadline room in the key](ideas/228_iteration_of_219_deadline_room_tightness.md) | failed | Day tightness by the smallest stop key, also beyond the allowance: stage 1 −0.113% (t −1.07) / −0.061%; types both ways |
 | 229 | [Peak-day ruin](ideas/229_peak_day_ruin.md) | failed | Non-daily customers of a route's tightest day: stage 1 −0.193% (t −2.09), stage 2 −0.046% (304 pairs, t −0.86), types 16/18 +0.3% (t +3) |
 | 230 | [Deadline continuation](ideas/230_deadline_continuation.md) | failed | First half with every deadline +1 h / +30 min, then the true ones: +0.47% (t +3.4) / +0.25%; the −0.6% pre-test on type 20/22 was seed noise |
+| 231 | [Tightness relative to the peak day](ideas/231_iteration_of_219_tightness_relative_to_peak_day.md) | failed | u = no-wait duration / the route's largest one instead of / M: stage 1 −0.015% (t −0.14) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
