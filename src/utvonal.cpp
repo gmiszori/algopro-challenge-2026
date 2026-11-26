@@ -75,6 +75,12 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef R_PEAK
 #define R_PEAK 0.0  // idea 229: probability of the peak-day ruin (non-daily customers of a route's tightest day), 0 = off
 #endif
+#ifndef HOMO_H
+#define HOMO_H 0  // idea 230: the first HOMO_F of the search runs with every deadline HOMO_H s later (0 = off)
+#endif
+#ifndef HOMO_F
+#define HOMO_F 0.5
+#endif
 #ifndef STR_ROUTES
 #define STR_ROUTES 2  // the string ruin cuts strings from up to this many routes (idea 225: 2)
 #endif
@@ -1763,8 +1769,8 @@ static void openRoute(int c, GRoute &nr) {
 
 // Cost of the singleton route {c} (INF if infeasible). It depends on c only, so it is computed once instead of
 // building and simulating the route {c} in every reinsert (idea 042).
+static vector<double> memo;  // cleared when the deadlines change (idea 230)
 static double singletonCost(int c) {
-	static vector<double> memo;
 	if (memo.empty()) memo.assign(N + 1, -1);
 	if (memo[c] < 0) {
 		GRoute nr;
@@ -2612,7 +2618,7 @@ static vector<GRoute> readInitSolution() {
 
 // Multi-start construction until CONSTRUCT_END, then ruin and recreate until the time limit.
 // Returns an empty vector if nothing feasible was found.
-static vector<Route> solve() {
+static vector<Route> solveRun(const double searchEnd) {
 	minIn.assign(N + 1, 0);  // idea 126
 	for (int c = 1; c <= N; c++) {
 		long long m = LLONG_MAX;
@@ -2631,7 +2637,7 @@ static vector<Route> solve() {
 	sort(o.begin(), o.end(), [](int x, int y) { return make_pair(cust[x].b, cust[x].a) < make_pair(cust[y].b, cust[y].a); });
 	orders.push_back(o);
 
-	const double constructEnd = CONSTRUCT_END, searchEnd = SEARCH_END;
+	const double constructEnd = CONSTRUCT_END;
 #ifndef EVAL
 	if (getenv("INIT")) {
 		vector<GRoute> start = readInitSolution();
@@ -2717,6 +2723,35 @@ static vector<Route> solve() {
 		if (r == 1 || solutionCost(seg) < solutionCost(out)) out = seg;
 	}
 	if (sp) spSolve(out, searchEnd);
+	return out;
+}
+
+// Idea 230: deadline continuation. The first part of the search solves the instance with every deadline HOMO_H later
+// (feasibility does not depend on the deadlines), the rest continues from that solution with the true deadlines.
+static bool homoOn() { return HOMO_H > 0 && N > RESTART_N && K >= N; }
+static vector<Route> solve() {
+#ifndef EVAL
+	if (getenv("INIT")) return solveRun(SEARCH_END);
+#endif
+	if (!homoOn()) return solveRun(SEARCH_END);
+	for (int c = 1; c <= N; c++) cust[c].b += HOMO_H;
+	const double t0 = elapsed();
+	vector<Route> first = solveRun(t0 + (SEARCH_END - t0) * HOMO_F);
+	for (int c = 1; c <= N; c++) cust[c].b -= HOMO_H;
+	memo.clear();
+	if (first.empty()) return first;
+	vector<GRoute> start;
+	for (const Route &r : first) {
+		GRoute g;
+		g.tau = r.tau;
+		g.seq = r.seq;
+		if (!rebuild(g)) return first;  // cannot happen: the deadlines do not change feasibility
+		start.push_back(move(g));
+	}
+	DBG("idea 230: relaxed phase %zu routes, true cost %.0f (%.2fs)\n", start.size(), totalCost(start), elapsed());
+	segScale = 1;
+	vector<Route> out;
+	ruinAndRecreate(start, SEARCH_END, out);
 	return out;
 }
 

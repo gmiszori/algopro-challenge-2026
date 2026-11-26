@@ -247,7 +247,8 @@ pushed and `results/log.csv` has a fully feasible run of the same code.
   that reveal nothing about the tests' content. **Never** choose parameters or variants by judge results, never
   resubmit the same code to fish for a draw, no per-test logic. After a probe, resubmit the validated version.
 - An idea that passes its whole rule (fixed before the runs), or an exact speed-up (byte-identical outputs, no failure the release
-  does not have), is submitted **five times** without asking; only totals are read; mean, sd and se are recorded. The mean counts more than
+  does not have), is submitted **ten times** without asking (user, 2026-11-26: every submitted idea ten times, to measure the mean; before that
+  five times); only totals are read; mean, sd and se are recorded. The mean counts more than
   the best draw. Near misses, other series and `SEARCH_END` above 9.9 s are the user's decision.
 - Judge A/B (two versions, totals only, interleaved pairs, ≤ 30 minutes, rule fixed before the first draw) only on the user's order.
 - One judge draw varies by ±1 point in total and ±3–6% on single big tests: decide by local seed means.

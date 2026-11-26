@@ -40,11 +40,14 @@ Stage 2, fresh seeds 2283–2286: gen12, gen13, gen11 and the z instances of gen
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `307fbf8` (macros, off by default; binaries `build/x228/base`, `r1`, `r1b`).
+- **Results:** stage 1, fixed work at judge level, gen12 + gen13 (40 instances), seeds 2281 and 2282, 80 pairs per variant, no invalid output:
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+  | Variant | Mean | se | t | Types better / worse |
+  |---|--:|--:|--:|---|
+  | R1 (deadline room) | −0.113% | 0.105 | −1.07 | 22 −0.95% (t −3.9), 25 −1.0%, 24 −0.55%, 16 −0.22%; 17 +0.22%, 19 +0.16% |
+  | R1B (+ beyond the allowance, 0.5) | −0.061% | 0.100 | −0.61 | 20 −0.31% (t −1.6), 23 −0.76%; 21 +0.48% |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Verdict:** failed: R1 has the mean (−0.113%) but not the t (rule t <= −1.5); stage 2 not run. Dropped, code stays off.
+- **Lessons:** pricing the deadline room in the key moves single types both ways (22 better, 17/19 worse), the pooled effect is within
+  noise; the time price beyond the allowance does not help (as 217 V2). The key family is exhausted at this sample size.
