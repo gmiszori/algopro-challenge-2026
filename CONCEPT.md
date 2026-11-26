@@ -264,6 +264,9 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
+**Goal (user, 2026-11-26):** win the online round on the hidden tests (mean of the last submission) **and** be first on the
+preliminary leaderboard (best draw). Work on `main` (user, 2026-11-26).
+
 **Last submission: `16bea4d`** (2026-11-26 13:57, idea 225, a bundle of four near misses, on top of 224, 223, 222, 219, 214 / 215 and 210). Code at HEAD: the same
 program.
 
