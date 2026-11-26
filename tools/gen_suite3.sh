@@ -5,7 +5,7 @@
 #   gen5/w*       village versions of the realistic suite types 14, 17, 19-22 (idea 114)
 #   gen6/y19a-f   test-19 shape with villages, urban share 0.15-0.48, daily share 0.25-0.45 (idea 125)
 #   gen6/z19g-l   grouped, villages, other N / Q / shares (idea 125, fresh validation set)
-# Fixed-work rates: tools/fw_calib_grouped.txt (gen3, gen4, gen6), tools/fw_calib_village.txt (gen5).
+# Fixed-work rates: tools/fw_calib_179.txt.
 # Usage: tools/gen_suite3.sh [OUTROOT]   (default: the repo root)
 cd "$(dirname "$0")/.."
 ROOT="${1:-.}"

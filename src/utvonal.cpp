@@ -141,7 +141,7 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef FM_CHOICE
 #define FM_CHOICE 3  // idea 153: number of routes tried for the removal, the cheapest repair is kept
 #endif
-// partition of the pooled routes (idea 210, N <= RESTART_N)
+// partition of the pooled routes (ideas 210, 211; N <= RESTART_N)
 #ifndef SP_T
 #define SP_T (N > 200 ? 0.2 : 0.12)  // seconds kept for it at the end (idea 225: 0.2 above N 200)
 #endif
@@ -1958,10 +1958,11 @@ static double switchBound(const vector<int> &removed) {
 	return lb;
 }
 
-// ---------------------------------------------------------------- partition of the pooled routes (idea 210)
+// ---------------------------------------------------------------- partition of the pooled routes (ideas 210, 211)
 
-// The routes of the new bests of the runs (spAdd), and an exact partition of the customers into them (spSolve):
-// a subgradient Lagrangian bound, then a depth-first search in reduced-cost order with growing discrepancy (idea 211).
+// The routes of the new bests of the runs (spAdd), and the cheapest partition of the customers into them found by
+// a bounded search (spSolve): a subgradient Lagrangian bound, then a depth-first search in reduced-cost order with
+// a growing discrepancy limit (idea 211).
 typedef bitset<RESTART_N + 1> SpSet;
 static vector<double> spCost, spRc, spLam;
 static bool spCut;

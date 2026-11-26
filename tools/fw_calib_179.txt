@@ -1,5 +1,6 @@
 # weights 150,3,6,1.5,3,5
-# idea 181: the rates of the other fw_calib_*.txt files times 1.29 (idea 179: judge time x0.774 at fixed work); new code only
+# The judge-level work rates (the only file tools/fw_run.sh reads). Idea 181: the former judge-level files
+# (local rates times 0.4) times 1.29 (idea 179: judge time x0.774 at fixed work)
 r14_mixed_grouped 0.0100 4.03795e+08
 r16_mixed_scattered 0.0200 3.1468e+08
 r17_urban 0.0200 3.2717e+08
@@ -140,3 +141,32 @@ p20a 0.0100 4.28176e+08
 p20b 0.0100 4.28176e+08
 p20c 0.0100 4.28176e+08
 p20d 0.0100 4.28176e+08
+# 2026-11-26: the grouped sets gen3, gen4, gen6 (rate of r19) and the village set gen5, from the former
+# fw_calib_grouped.txt / fw_calib_village.txt (judge level before 179) times 1.29
+v191 0.0200 3.70925e+08
+v192 0.0200 3.70925e+08
+v193 0.0200 3.70925e+08
+x19a 0.0200 3.70925e+08
+x19b 0.0200 3.70925e+08
+x19c 0.0200 3.70925e+08
+x19d 0.0200 3.70925e+08
+x19e 0.0200 3.70925e+08
+x19f 0.0200 3.70925e+08
+y19a 0.0200 3.70925e+08
+y19b 0.0200 3.70925e+08
+y19c 0.0200 3.70925e+08
+y19d 0.0200 3.70925e+08
+y19e 0.0200 3.70925e+08
+y19f 0.0200 3.70925e+08
+z19g 0.0200 3.70925e+08
+z19h 0.0200 3.70925e+08
+z19i 0.0200 3.70925e+08
+z19j 0.0200 3.70925e+08
+z19k 0.0200 3.70925e+08
+z19l 0.0200 3.70925e+08
+w14_mixed_grouped 0.0100 4.03795e+08
+w17_urban 0.0200 3.2717e+08
+w19_mixed_grouped 0.0200 3.70925e+08
+w20_urban_many 0.0200 3.58292e+08
+w21_mixed_scattered_k 0.0500 4.24014e+08
+w22_urban_many 0.0500 3.91956e+08

@@ -19,8 +19,9 @@ direct the work. The code was written with AI under my direction.
   by cheapest insertion (and, when the route count is limited, by splitting
   a giant tour), then improves them with ruin and recreate under threshold
   accepting until just before the judge's 10 s limit. Instances of up to 700
-  customers get three shorter searches, and an exact set partition then
-  combines the best routes they found.
+  customers get three shorter searches, and a set partition with a Lagrangian
+  bound then combines the best routes they found; up to 1000 customers get
+  two searches.
 - **Exact cost, every day.** Routes are fixed across days but only run when
   one of their customers has demand, so every move is priced on every day,
   with the optimal departure time. Exact lower bounds skip most of the

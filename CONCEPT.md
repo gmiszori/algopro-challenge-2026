@@ -59,7 +59,7 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 
 ## 2. Judge / limits
 
-- Single source file, ≤ 100 KB (98.1 KB now: little room left, trim comments before adding code), standard library only. Language: **C++20**.
+- Single source file, ≤ 100 KB (99.1 KB now: little room left, trim comments before adding code), standard library only. Language: **C++20**.
 - Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
 - **Time limit 10 s per test, memory 1 GiB.** The search stops at **9.9 s** (`SEARCH_END`, user's decision
   2026-11-23, `37b2ac3`; judge times 9.901–9.905 s, a margin of ~95 ms). History: 10.0 s from 2026-11-21
@@ -119,7 +119,7 @@ goes to stderr. Every parameter is a `#define` with `#ifndef`, so a variant is a
 names the idea that set it. Non-EVAL builds also read `SEED`, `WORK_*` (fixed-work clock, 5), `FIXED_ITERS=n`
 (deterministic n iterations), `INIT=FILE` (warm start). The parameters are in one block at the top.
 
-### The solver (`src/utvonal.cpp`, ~2670 lines, tab indented; last submission code: see 6)
+### The solver (`src/utvonal.cpp`, ~2720 lines, tab indented; last submission code: see 6)
 
 Pipeline of `solve()`:
 1. **Input** (`readInput`): customers renumbered by a nearest-neighbour order for matrix locality (067), one
@@ -129,9 +129,11 @@ Pipeline of `solve()`:
    2-opt, angle sweeps) cut by the exact DP split `splitTour` (until `SPLIT_END` 0.5 s, routes ≤ 250 customers,
    021/022) and capped insertion; the cheapest start wins. If no start fits K routes: an uncapped start squeezed
    to K during the search (156). Last resort: singletons.
-3. **Ruin and recreate** (`ruinAndRecreate`, until `SEARCH_END` 9.9 s; **N ≤ `RESTART_N` 700: three runs of a third each from the same start, the best is written**, 193, and the routes of their new bests are partitioned exactly in the last 0.12 s, 210; larger N one run):
-   - ruin: 1..min(N, `RUIN_MAX` 55) customers (133): related 20% (seed + its `NBR` 40 nearest by d[i][j] +
-     d[j][i], each taken with p 0.7), strings 55% (up to 3 routes), whole route 25% (routes ≤ 40 customers)
+3. **Ruin and recreate** (`ruinAndRecreate`, until `SEARCH_END` 9.9 s; **N ≤ `RESTART_N` 700: three runs of a third each from the same start, the best is
+   written** (193), and the routes of their new bests are partitioned at the end (210: `SP_T` 0.12 s; above N 200 a subgradient Lagrangian bound and a
+   discrepancy search, 0.2 s, 211 / 225); **700 < N ≤ `RESTART_N2` 1000: two runs** (225); larger N one run):
+   - ruin: 1..min(N, `RUIN_MAX` 85) customers (133, 225): related 20% (seed + its `NBR` 40 nearest by d[i][j] +
+     d[j][i], each taken with p 0.7), strings 55% (up to `STR_ROUTES` 2 routes, 225), whole route 25% (routes ≤ 40 customers)
      (072); the seed or route is chosen by route cost with p `RUIN_CW` 0.8 (058);
    - recreate: random order or most active days first (50/50); cheapest slot over the routes of the
      neighbours (≤ `CAND_ROUTES` 20) plus one random route of neighbours 40–100 (114) and the customer's old route,
@@ -185,13 +187,13 @@ Tools (all in `tools/`):
 |---|---|
 | `checker INPUT OUTPUT` (`checker.cpp`, built by run_all) | Hard constraints on every day, cost breakdown, G/X, score; last line `RESULT feasible X G/X score base km pen car-days`. X = the judge to the cent. |
 | `official_eval.py`, `task/megjelenito.py` | The organisers' cost / visualiser (`--nap Q`, `--png`; `MPLCONFIGDIR=$TMPDIR` in the sandbox). |
-| `compare.sh "BINS" "TESTS" "SEEDS" [PAR]` | Seed comparison of non-EVAL binaries (alternating); `-` / `-2` = `screen_tests.txt` / `screen_tests2.txt`; `FW=tools/fw_calib_*.txt` = fixed-work mode with a cache in `build/fw_cache`. |
+| `compare.sh "BINS" "TESTS" "SEEDS" [PAR]` | Seed comparison of non-EVAL binaries (alternating); `-` / `-2` = `screen_tests.txt` / `screen_tests2.txt`; `FW=tools/fw_calib.txt` = fixed-work mode with a cache in `build/fw_cache`. |
 | `score.py FILE [--ref BIN]`, `paired.py` | Mean cost, seed sd, paired per-test and pooled change vs the reference (mean ± se, t), worst seed. |
 | `fw_run.sh BIN INSTANCE SEED [CALIB]` | One judge-level fixed-work run → `BIN INSTANCE SEED COST ROUTES`; for edited instances (e.g. a K-capped copy) name the base type's calibration line. Feed lines to `xargs -P 4 -L 1`. |
-| `fw_calib*.txt`, `fw_fit.py` | Work rates per instance (`fw_calib.txt` full M5 speed, the others judge level = × 0.4; `fw_calib_179.txt` = the present one, after 179), and the weight fit. |
+| `fw_calib_179.txt`, `fw_calib.txt`, `fw_fit.py` | Work rates per instance: `fw_calib_179.txt` = judge level, the only file `fw_run.sh` reads (the earlier judge-level files were merged into it on 2026-11-26); `fw_calib.txt` = full M5 speed for `compare.sh`; the weight fit. |
 | `gen.py`, `gen_suite*.sh` | Instance generator (`--model real`, `--urban-r real`, `--villages`, …) and the suites gen/ (017), gen2/ (089), gen3–6/ (grouped / village), gen7/ (real urban radius, 132), gen8/ (rare visits, 185), gen9/ (types 11, 13, 15, 24; 191), gen10/ and gen11/ (types 1–15; 193, 194), gen12/ (types 16–25, 201), gen13/ (types 16–20, 209). G = 1 there: compare costs. |
 | `analyze.py`, `breakdown.py`, `route_costs.py` | Solution structure: car-days, fees / km / lateness, stops, D/Dfree, duration/load-bound car-days, waiting, cost by route type. |
-| `split_days.py`, `assemble_days.py`, `subinst.py`, `sp_pool.py` | Diagnostics: per-day instances (039), assembly from day solutions (041), rural/urban sub-instances (146), set partitioning over a route pool (032, needs HiGHS in a scratch venv). |
+| `split_days.py`, `assemble_days.py`, `subinst.py` | Diagnostics: per-day instances (039), assembly from day solutions (041, uses `INIT`), rural/urban sub-instances (146). |
 | `fuzz.sh COUNT [SEED0] [PAR]` | Robustness check (157): random instances over the hidden set's groups, judge build, reports invalid outputs, crashes, overruns. Run before the final submission. |
 | `submit.py [--dry-run / --status]` | Submit to the judge (see below). |
 
@@ -306,8 +308,8 @@ it belongs to the old targets. Our code reads G only for the debug output. `task
 | 1–10 | small / medium | 0.12–0.29 each, 2.0 in total | identical every draw | converged; t04 ~1% above G at its likely optimum; test 7 (K-limited) 13.85M |
 | 13–15, 18, 24 | | 0–0.07 | ≈ 1.00 | at or above G; spread costs a little on 18/24 |
 
-**Other teams** (public leaderboard = best draw, new targets, 2026-11-26 00:15): brand5049 91.92, marci5335 91.81, **we 91.71**, quant7853 91.53, ortru3189
-91.29, bambi3232 90.89. The best of many draws overstates every gap; by the last submissions' means of 2026-11-24 (old targets) the four leading teams
+**Other teams** (public leaderboard = best draw, new targets, 2026-11-26 14:44): marci5335 91.95, brand5049 91.92, **we 91.71**, quant7853 91.63, ortru3189
+91.50, lazyd1744 91.10. The best of many draws overstates every gap; by the last submissions' means of 2026-11-24 (old targets) the four leading teams
 were within about 0.15 of each other. Tests 1–6 and 8–10 were identical for the whole field under the old targets.
 
 ### Open points (2026-11-26)
@@ -319,10 +321,12 @@ were within about 0.15 of each other. Tests 1–6 and 8–10 were identical for 
 3. **Exact speed-ups:** 222–224 took out about 13% of the time (×0.937 and ×0.924 locally). Profile before them (t24 / r20 / s13a): `fastSlot` 25 / 22 / 26%,
    the scan itself 21 / 27 / 29%, `callExcluded` 13 / 19 / 8%, updates of the route state 16 / 13 / 18%. A sharper call bound (216), stored matrix entries, day contexts and
    kept slot bounds (222, 224) are slower; no larger lever is known.
-4. **The urban many-window type** (20, 22) is the largest method gap (10× compute −1.6%, 100× −2.1%); 159, 188 and many others failed. Open question to the user: how would
-   you replace a bad car assignment by hand when small swaps no longer help (which customers on one car, which car to drop, where do the rare customers go)?
+4. **The urban many-window type** (20, 22) is the largest method gap (10× compute −1.6%, 100× −2.1%); 159, 188, guided local search (226, 227) and many others
+   failed. The user has no structural idea for it either (2026-11-26).
 5. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again.
 6. **Tight K** (180): failures start at a tightness of 0.8, the official K-limited tests are at 0.3–0.4: not worth work.
+7. **Robustness before the end:** a larger fuzz at the borders of the hidden groups (N 25, 50, 400, 600, 800, 1000, 1200, 1500), tight K, extreme
+   parameters, and the time margin on N 1500 under load: proposed, not run yet.
 
 Rejected while thinking, not tested: merging identical days (none), early abandonment by estimate (at most +0.05, 020/171 lessons),
 start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 224 made it branch-free instead).
@@ -637,7 +641,9 @@ _Short and cumulative, by theme; the numbers and details are in the idea files._
   (≤ ~150 customers) are converged too, more compute does not help (149).
 - **Effects depend on the type** (192/193): three shorter runs gain −0.21% on N ≤ 700 although every restart idea before was "failed" on the larger types (037, 127);
   for 700 < N ≤ 1000 two runs are 0 to −0.1% and too uneven to confirm (208, 209); first a short annealing and then the best (196, 205) misses its bar.
-- **Exact partition of the new bests** of the three runs (199–211): −0.04% inside 0.1 s (210), the optimum of the pools is −0.08%: 0.02–0.03 points in all.
+- **Exact partition of the new bests** of the three runs (199–211): −0.04% inside 0.1 s (210), the optimum of the pools is −0.08%: 0.02–0.03 points in all
+  (the stronger search of 211 is in the release since 225).
+- **Near misses do not add up** (225): four changes with −0.04 to −0.15% each in their own screens give −0.018% (se 0.065) together.
 - **The insertion key** still has some room (055, 219): a price of time that grows with the tightness of the day −0.09% (666 pairs, t −2.4).
 - **Structured ruins and moves on top** (cluster blocks 162/198, single days 185, dispatcher moves 188, stale seeds 176, seed order 221, noisy insertion 207,
   local thresholds 175, mixed settings 197) are all neutral or worse than the plain mix.
@@ -704,4 +710,5 @@ kicks (040/056/136), shadow prices and blinks (060/061), polish phases (038/075)
 restart portfolios (037/127), temperature schedule shape (076/081/140/141), micro-optimising the insertion
 loop (031/047/054/086/100/135/145; the bound of the whole call, 179, is the exception), memory-layout tricks beyond 067 (068–070, 080, 092, 104), compiler
 flags and target pragmas (082/155), request bank under caps (160), decomposition phases (161), route-strip
-of mixed routes and swap moves on the urban many-window type (159).
+of mixed routes and swap moves on the urban many-window type (159), guided local search with arc penalties, also with
+the acceptance on the augmented cost (226, 227).
