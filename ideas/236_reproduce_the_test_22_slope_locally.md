@@ -38,7 +38,32 @@ instances. No change to the solver.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** none (no solver change); binaries of 235 (`build/x235/base`, `q`), instances `gen236/` (gitignored, regenerate with the
+  options above).
+- **Results:** fixed work at judge level, quarter against full search, no invalid output.
+
+  Stage A (seeds 2361–2363) against the judge slopes of 235:
+
+  | Test | Local | se | Judge (235) |
+  |---|--:|--:|--:|
+  | t24 | +1.92% | 0.66 | +2.50% |
+  | t18 | +0.31% | 0.23 | +0.23% |
+  | t12 | +0.21% | 0.07 | +0.15% |
+  | t06 | +0.17% | 0.15 | +0.26% |
+
+  Stage B (seeds 2364/2365, 2 instances each, 4 pairs per variant):
+
+  | Variant | Slope | se | Pairs |
+  |---|--:|--:|---|
+  | `v0` (k22 parameters) | +1.10% | 0.17 | +1.53 +1.07 +1.10 +0.71 |
+  | `vG` (Budapest geometry) | +0.03% | 0.22 | +0.40 +0.23 −0.58 +0.08 |
+  | `vV` (t24 visit load) | +1.47% | 0.34 | +0.52 +1.56 +2.13 +1.67 |
+  | `vGV` (both) | +2.44% | 1.01 | +5.31 +1.12 +0.89 +2.46 |
+
+  Base solutions (one seed each): t24 28 routes, 19.1 stops per car-day, waiting 19% of the route duration; k22a 17 routes,
+  25.7 stops per urban car-day, waiting **50%**; k20a waiting 39%; t18 24%.
+- **Verdict:** stage A passed (the local measure follows the judge: t24 steepest, the others 0.2–0.3%). Stage B: no variant reproduces
+  test 22 by the rule (at least +2.5% and 1.6× `v0`): `vGV` +2.44% misses by a hair and is the noisiest (one pair +5.3%). Inconclusive.
+- **Lessons:** the slope is a property of the instance that the local measure carries, so a test bed is possible; neither the geometry
+  nor the visit load alone makes the k22 type hungry, together perhaps. Our "many windows" model leaves half of every urban route
+  waiting: if the real test 22 has denser windows, its routes are fuller and harder, like t24. The window model is the next suspect.

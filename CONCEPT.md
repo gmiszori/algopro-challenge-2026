@@ -611,6 +611,7 @@ index (7) and the lessons (8).
 | 233 | [Local search in mid-search states, t24 spread](ideas/233_local_search_and_spread_diagnostic.md) | failed | Swap / 2-opt* polish of states at 1/4, 1/2, full work: 0 to −0.09%; t24 spread 2.5% over 12 seeds, unrelated to the route count (26–29) |
 | 234 | [Two runs above N 1000](ideas/234_iteration_of_225_two_runs_above_n_1000.md) | failed | `RESTART_N2` 1500: +0.034% (60 pairs, t +0.25); 23/24 −0.4%, 21/25 +0.4/+0.7% |
 | 235 | [Compute slope on the judge](ideas/235_compute_slope_on_the_judge_diagnostic.md) | diagnostic | Quarter search time, 10 judge draws: test 22 +3.42% cost (se 0.54), test 20 +1.48%, our type-20/22 analogs +1.28%: the real 22 is compute-starved and our analogs do not show it; 7 (+3.1%) and 24 (+2.5%) steep too |
+| 236 | [Reproduce the test 22 slope locally](ideas/236_reproduce_the_test_22_slope_locally.md) | inconclusive | The local quarter-time measure follows the judge (t24 +1.9% vs +2.5%, t06/t12/t18 0.2–0.3%); k22 variants: geometry +0.03%, visit load +1.5%, both +2.4% (se 1.0), base +1.1%: none reaches the rule's +2.5%; our analog routes wait 50% of the time |
 
 Status values: proposed / in progress / worked / partial / failed.
 
