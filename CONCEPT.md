@@ -556,6 +556,7 @@ start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 2
 | 223 | [Lazy capacity arrays](ideas/223_iteration_of_222_lazy_capacity_arrays.md) | worked (exact) | Load arrays only on days where the capacity can bind: 242 of 242 identical, local time ×0.966 (8 copies ×0.951); `7d2c4cb` |
 | 224 | [Branch-free delay propagation](ideas/224_iteration_of_098_branch_free_propagation.md) | worked (exact) | One branch per stop, exact cost instead of a bound: 242 of 242 identical, ×0.957 of 223; `f5b0bbb`; judge five draws mean 91.196 (se 0.062) against 91.322 (se 0.168): −0.13, se 0.18, noise |
 | 225 | [Bundle of near misses](ideas/225_iteration_of_211_near_miss_bundle.md) | partial | `RUIN_MAX` 85, `STR_ROUTES` 2, 2 runs up to N 1000, Lagrangian partition above N 200: 246 pairs −0.018% (se 0.065), kept by a no-harm rule; `16bea4d`; judge five draws mean 91.384 (se 0.118) against 91.196: +0.19, se 0.13, noise |
+| 226 | [Guided local search, arc penalties](ideas/226_guided_local_search_arc_penalties.md) | failed | Penalized long day arcs in the insertion key, seed at the arc: 164 pairs +0.036% (t +0.6); smoke u22a −1.6% did not repeat (u22 +0.31%); families on both sides, no gate |
 
 Status values: proposed / in progress / worked / partial / failed.
 
