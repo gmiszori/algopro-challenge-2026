@@ -61,7 +61,7 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #define RUIN_MAX 85  // ruin removes 1 .. min(N, RUIN_MAX) customers (idea 007: 40; 133: 55; 225: 85)
 #endif
 #ifndef GATE_RM
-#define GATE_RM 0  // idea 239: RUIN_MAX for N > 1000, urban share >= 0.7, distinct windows >= 0.05 N (0 = off)
+#define GATE_RM 40  // idea 239: RUIN_MAX for N > 1000, urban share >= 0.7, distinct windows >= 0.05 N (0 = off)
 #endif
 static int ruinMax = RUIN_MAX;
 #ifndef RUIN_CW
