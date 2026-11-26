@@ -5,8 +5,9 @@
 cd "$(dirname "$0")/.."
 COUNT=${1:-20}; SEED0=${2:-1000}; PAR=${3:-4}
 mkdir -p build/fuzz
-g++-16 -DEVAL -std=c++20 -xc++ -O2 -pipe -o build/fuzz/utvonal src/utvonal.cpp -lm || exit 1
-g++-16 -std=c++20 -O2 -o build/checker tools/checker.cpp || exit 1
+CXX="${CXX:-g++-16}"; command -v "$CXX" >/dev/null || CXX=g++  # as run_all.sh
+$CXX -DEVAL -std=c++20 -xc++ -O2 -pipe -o build/fuzz/utvonal src/utvonal.cpp -lm || exit 1
+$CXX -std=c++20 -O2 -o build/checker tools/checker.cpp || exit 1
 # one line per instance: name and generator arguments (N group, Q, K regime, urban share, spread, windows, ...)
 python3 - "$COUNT" "$SEED0" > build/fuzz/list.txt <<'EOF'
 import random, sys
