@@ -250,6 +250,8 @@ pushed and `results/log.csv` has a fully feasible run of the same code.
   does not have), is submitted **ten times** without asking (user, 2026-11-26: every submitted idea ten times, to measure the mean; before that
   five times); only totals are read; mean, sd and se are recorded. The mean counts more than
   the best draw. Near misses, other series and `SEARCH_END` above 9.9 s are the user's decision.
+- **User's order 2026-11-26 16:30 UTC:** 50 submissions of the unchanged release code (`eeed51f` = the code of `16bea4d`) to measure the
+  mean and spread; an explicit exception to "never resubmit the same code". Totals and per-test results in `results/judge/eeed51f.txt`.
 - Judge A/B (two versions, totals only, interleaved pairs, ≤ 30 minutes, rule fixed before the first draw) only on the user's order.
 - One judge draw varies by ±1 point in total and ±3–6% on single big tests: decide by local seed means.
 - **The user makes the final submission** before 2026-11-29 24:00: the most robust validated version (among
