@@ -60,10 +60,6 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef RUIN_MAX
 #define RUIN_MAX 85  // ruin removes 1 .. min(N, RUIN_MAX) customers (idea 007: 40; 133: 55; 225: 85)
 #endif
-#ifndef GATE_RM
-#define GATE_RM 40  // idea 239: RUIN_MAX for N > 1000, urban share >= 0.7, distinct windows >= 0.05 N (0 = off)
-#endif
-static int ruinMax = RUIN_MAX;
 #ifndef RUIN_CW
 #define RUIN_CW 0.8  // idea 058: probability that a ruin seed (or the whole route) is chosen by route cost
 #endif
@@ -1623,7 +1619,7 @@ static int seedCustomer() {
 // Idea 072 (judge-level screen): related 0.20, strings 0.55, whole route 0.25.
 // Picks the customers to remove (they are only marked here).
 static void ruin(vector<int> &removed, vector<char> &isRem) {
-	int k = 1 + irand(min(N, ruinMax));
+	int k = 1 + irand(min(N, RUIN_MAX));
 	auto take = [&](int c) {
 		if (!isRem[c] && (int)removed.size() < k) {
 			isRem[c] = 1;
@@ -1816,7 +1812,7 @@ static bool repairPool(vector<int> U, double endTime, [[maybe_unused]] const cha
 		it++;
 		beginMove();
 		removed.clear();
-		int k = 1 + irand(min(N, ruinMax)), s = U[irand((int)U.size())];
+		int k = 1 + irand(min(N, RUIN_MAX)), s = U[irand((int)U.size())];
 		for (int j : nbr[s]) {
 			if ((int)removed.size() >= k) break;
 			if (routeOf[j] >= 0 && !isRem[j] && urand() < 0.7) {
@@ -2688,13 +2684,6 @@ int main() {
 	initFixedWork();
 #endif
 	readInput();
-	if constexpr (GATE_RM > 0) {  // idea 239: the "mostly urban, many unique windows" type (test 22)
-		set<pair<int, int>> win;
-		int urb = 0;
-		for (int i = 1; i <= N; i++) win.insert({cust[i].a, cust[i].b}), urb += cust[i].r;
-		if (N > 1000 && urb >= 0.7 * N && (int)win.size() >= 0.05 * N) ruinMax = GATE_RM;
-		DBG("gate 239: urban %d, windows %zu -> ruin max %d\n", urb, win.size(), ruinMax);
-	}
 	LAM_F = SLACK_F * (double)min(S[0], S[1]) / M;
 	LAM_F0 = LAM_F * SLACK_C0;
 	LAM_T = LAM_F * SLACK_C1 / (double)M;
