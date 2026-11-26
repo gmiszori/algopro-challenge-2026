@@ -339,7 +339,8 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
    kept slot bounds (222, 224) are slower; no larger lever is known.
 4. **Test 22 is compute-starved** (235, judge diagnostic 2026-11-26): a quarter of the search costs 3.4% on the real 22 against 1.5% on
    20 and 1.3% on our analogs of the type, about 1.7% per doubling, the size of the rivals' lead there (Brandschott and Quantum AI 3.57 vs
-   our 3.39 points, both level with us on 20). Our analogs do not reproduce 22; the next step is one that does, then profile it.
+   our 3.39 points, both level with us on 20). Our analogs did not reproduce 22; `gen237/nestedH_*` (nested windows, high visit load) does (237), but changes that help
+   there need not help 22 (238, 239). Profile on it: insertion 84% as everywhere, the search still improves 2.3% in its last 15%.
    Before 235: **The urban many-window type** (20, 22) is the largest method gap (10× compute −1.6%, 100× −2.1%); 159, 188, guided local search (226, 227) and many others
    failed. The user has no structural idea for it either (2026-11-26).
 5. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again.
@@ -614,6 +615,7 @@ index (7) and the lessons (8).
 | 236 | [Reproduce the test 22 slope locally](ideas/236_reproduce_the_test_22_slope_locally.md) | inconclusive | The local quarter-time measure follows the judge (t24 +1.9% vs +2.5%, t06/t12/t18 0.2–0.3%); k22 variants: geometry +0.03%, visit load +1.5%, both +2.4% (se 1.0), base +1.1%: none reaches the rule's +2.5%; our analog routes wait 50% of the time |
 | 237 | [Window models](ideas/237_iteration_of_236_window_models.md) | worked (diagnostic) | `nested` windows (start 7:30–9:30, 2–4 h) with daily 0.28 reproduce test 22's slope: +3.09% at quarter search (se 0.66) vs +1.04% for `unique`; test bed `gen237/nestedH_*` (deadline-bound routes, high visit load) |
 | 238 | [Parameter screen on the hungry test bed](ideas/238_parameter_screen_on_the_hungry_test_bed.md) | failed | 11 variants on nestedH + t24; only `RUIN_MAX` 40 passed stage 1 (−1.13%, t −1.9); stage 2 −0.68% (t −1.48), guard gen12 +0.27%: instance-specific, parameters flat in the hungry regime too |
+| 239 | [Gated small ruins, judge A/B](ideas/239_iteration_of_238_gated_small_ruins_judge_ab.md) | failed | `RUIN_MAX` 40 only for N > 1000, urban ≥ 0.7, distinct windows ≥ 0.05 N: test 22 +0.012 points (se 0.023, 10 draws), the rest unchanged; the per-test judge A/B is a usable instrument |
 
 Status values: proposed / in progress / worked / partial / failed.
 
