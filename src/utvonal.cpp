@@ -36,7 +36,7 @@ static void initFixedWork() {
 	if (getenv("WORK_T0")) fwT0 = atof(getenv("WORK_T0"));
 }
 #endif
-static const double SEARCH_END = 2.5;  // idea 235 diagnostic: a quarter of the search (release: 9.9)
+static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after judge timeouts at 10.0 (user, 2026-11-23)
 
 #ifdef EVAL
 #define DBG(...) ((void)0)
