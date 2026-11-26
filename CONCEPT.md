@@ -337,7 +337,10 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
 3. **Exact speed-ups:** 222–224 took out about 13% of the time (×0.937 and ×0.924 locally). Profile before them (t24 / r20 / s13a): `fastSlot` 25 / 22 / 26%,
    the scan itself 21 / 27 / 29%, `callExcluded` 13 / 19 / 8%, updates of the route state 16 / 13 / 18%. A sharper call bound (216), stored matrix entries, day contexts and
    kept slot bounds (222, 224) are slower; no larger lever is known.
-4. **The urban many-window type** (20, 22) is the largest method gap (10× compute −1.6%, 100× −2.1%); 159, 188, guided local search (226, 227) and many others
+4. **Test 22 is compute-starved** (235, judge diagnostic 2026-11-26): a quarter of the search costs 3.4% on the real 22 against 1.5% on
+   20 and 1.3% on our analogs of the type, about 1.7% per doubling, the size of the rivals' lead there (Brandschott and Quantum AI 3.57 vs
+   our 3.39 points, both level with us on 20). Our analogs do not reproduce 22; the next step is one that does, then profile it.
+   Before 235: **The urban many-window type** (20, 22) is the largest method gap (10× compute −1.6%, 100× −2.1%); 159, 188, guided local search (226, 227) and many others
    failed. The user has no structural idea for it either (2026-11-26).
 5. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again.
 6. **Tight K** (180): failures start at a tightness of 0.8, the official K-limited tests are at 0.3–0.4: not worth work.
@@ -607,6 +610,7 @@ index (7) and the lessons (8).
 | 232 | [Screened insertion (diagnostic)](ideas/232_screened_insertion_diagnostic.md) | failed | Rank positions on 2–4 days, exact top k: best in top 3 only 72–82%; the release needs just 9–27 exact day evaluations per call (bounds), a screen would need ~680 |
 | 233 | [Local search in mid-search states, t24 spread](ideas/233_local_search_and_spread_diagnostic.md) | failed | Swap / 2-opt* polish of states at 1/4, 1/2, full work: 0 to −0.09%; t24 spread 2.5% over 12 seeds, unrelated to the route count (26–29) |
 | 234 | [Two runs above N 1000](ideas/234_iteration_of_225_two_runs_above_n_1000.md) | failed | `RESTART_N2` 1500: +0.034% (60 pairs, t +0.25); 23/24 −0.4%, 21/25 +0.4/+0.7% |
+| 235 | [Compute slope on the judge](ideas/235_compute_slope_on_the_judge_diagnostic.md) | diagnostic | Quarter search time, 10 judge draws: test 22 +3.42% cost (se 0.54), test 20 +1.48%, our type-20/22 analogs +1.28%: the real 22 is compute-starved and our analogs do not show it; 7 (+3.1%) and 24 (+2.5%) steep too |
 
 Status values: proposed / in progress / worked / partial / failed.
 

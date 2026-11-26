@@ -43,7 +43,30 @@ code. Scores from the ranking server's `/sublist` (per test). Local: both source
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `ad2d103` (`SEARCH_END` 2.5), ten submissions 19:33–19:52 UTC; release source back in `e091095`, resubmitted as the last
+  submission at 19:58 UTC. Local runs: `build/x235/base`, `build/x235/q`, with
+  each instance's own calibration line (k20a, k22a, p20a, …), not `r20_urban_many` / `r22_urban_many` as the notes said.
+- **Results:** totals: quarter time 89.256 (10 draws, 88.36–90.28) against 91.469 (50 release draws). Cost change per test from the
+  mean points, (s_release / s_quarter)^(1/3) − 1, with its se:
+
+  | Test | Release | Quarter | Cost | se |
+  |---|--:|--:|--:|--:|
+  | **22** (urban, many windows, N 1350) | 3.392 | 3.066 | **+3.42%** | 0.54 |
+  | 7 (urban, afternoon, short day, N 110, K 10) | 3.704 | 3.381 | +3.09% | 0.36 |
+  | 24 | 3.485 | 3.237 | +2.50% | 0.50 |
+  | 21 | 3.484 | 3.322 | +1.60% | 0.31 |
+  | **20** (same type as 22, N 984) | 3.539 | 3.386 | **+1.48%** | 0.27 |
+  | 15, 19, 25, 17 | | | +1.0 to +1.4% | 0.25–0.43 |
+  | 11, 13, 14, 16, 23 | | | +0.5 to +0.9% | 0.14–0.33 |
+  | 6, 8–10, 12, 18 | | | +0.1 to +0.3% | |
+  | 1–5 | | | 0 | |
+
+  Local analogs at fixed work, quarter against full (seeds 2351/2352, no invalid output): k20a/b +1.20%, k22a/b +1.52%, p20a–d +1.20%
+  (all 16: +1.28%).
+- **Verdict:** compute-starved, by the rule fixed in advance: test 22 loses 3.42%, 2.3× test 20 (1.48%) and 2.7× the analogs (1.28%).
+  The margin is about one se (0.54), so the factor is between about 1.6 and 3.
+- **Lessons:** the real test 22 needs far more search than our analogs of its type: the analogs' slope matches test 20, not 22, so
+  every earlier screen of the type ran on instances that do not show 22's problem. Two quarter-time doublings cost 3.4%, about
+  1.7% per doubling, which is the size of the rivals' lead (1.8%): a solver twice as effective per second on 22 would close it. Test 7
+  (small, K 10, afternoon windows) and 24 are steep too. Next: an analog with 22's slope (what makes it hungry: stops per route-day,
+  window count, Budapest geometry), then a profile and work allocation on it.
