@@ -39,11 +39,16 @@ gated variant against the base: adopt if the pooled mean over all of them is at 
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `46da96c` (macros `HOMO_H`, `HOMO_F`, off by default); reverted after stage 1.
+- **Results:** stage 1, fixed work at judge level, the 32 gen12 + gen13 instances with K >= N and N > 700, seeds 2281 and 2282, against the
+  base runs of 228 (64 pairs per variant, no invalid output):
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+  | Variant | Mean | se | t | Per type |
+  |---|--:|--:|--:|---|
+  | H 3600 | +0.473% | 0.139 | +3.40 | worse on every type: 16 +0.52%, 17 +0.40%, 19 +0.59%, 20 +0.20%, 22 +0.08%, 25 +1.50% |
+  | H 1800 | +0.252% | 0.138 | +1.83 | 16 +0.66% (t +2.8), 19 +0.53%, 20 +0.02%, 22 +0.57%, 23 −0.68% |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Verdict:** failed: no gate can save it, type 20/22 is not better either. Stage 2 not run; code reverted.
+- **Lessons:** the external pre-test (8 of 9 type-20/22 instances better, mean −0.64%) was one seed per instance against one base seed: a
+  seed-level fluke, the base's own seed spread is about 0.5%. Half the search spent on a different landscape is not repaid: the relaxed
+  solution costs about twice the final under the true deadlines (k20a: 143.8M → 69.6M), the second half is mostly repair.
