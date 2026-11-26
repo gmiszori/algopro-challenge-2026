@@ -29,11 +29,9 @@ pairs): on if the mean is at most −0.15% with t <= −2.0. Stage 2, fresh: the
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
-
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+- **Commit:** none (parameter build `-DRESTART_N2=1500` of `31956e9`'s code).
+- **Results:** stage 1, fixed work at judge level, 10 gen12 instances with N > 1000, seeds 2281–2286, 60 pairs, no invalid output:
+  mean +0.034%, se 0.133, t +0.25. Per type: 21 +0.41% (t +2.0), 22 −0.12%, 23 −0.45% (t −1.5), 24 −0.42% (t −1.5), 25 +0.75% (t +2.1).
+- **Verdict:** failed (stage 1 misses; stage 2 not run).
+- **Lessons:** best of two halves is a wash above N 1000, as 208/209 found below: what the minimum gains, the halved compute loses. The rural
+  types 23/24 lean towards two runs and 21/25 against; a gate by type would be fitted to 12 pairs per type.
