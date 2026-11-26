@@ -25,7 +25,9 @@ def main():
     ap.add_argument('--k', default='N')
     ap.add_argument('--urban', type=float, default=0.5)
     ap.add_argument('--spread', choices=['normal', 'scattered', 'grouped'], default='normal')
-    ap.add_argument('--windows', choices=['standard', 'many', 'afternoon'], default='standard')
+    ap.add_argument('--windows', choices=['standard', 'many', 'afternoon', 'unique', 'morning', 'nested'], default='standard',
+                    help='idea 237: unique = many, but minute-level (every window its own); morning = starts 7-12 h, 2-6 h wide;'
+                         ' nested = starts 7:30-9:30, 2-4 h wide (both minute-level, little waiting)')
     ap.add_argument('--visits', choices=['rare', 'frequent'], default='frequent')
     ap.add_argument('--model', choices=['v1', 'real'], default='v1',
                     help='real (idea 089): visits, demands and priorities modelled on t06/t12/t18/t24')
@@ -135,6 +137,15 @@ def main():
     elif a.windows == 'many':
         aa = rng.integers(0, 19, N) * 0.5 + 6.0
         bb = aa + rng.integers(2, 11, N) * 0.5
+    elif a.windows == 'unique':
+        aa = rng.uniform(6.0, 15.0, N)
+        bb = aa + rng.uniform(1.0, 5.5, N)
+    elif a.windows == 'morning':
+        aa = rng.uniform(7.0, 12.0, N)
+        bb = aa + rng.uniform(2.0, 6.0, N)
+    elif a.windows == 'nested':
+        aa = rng.uniform(7.5, 9.5, N)
+        bb = aa + rng.uniform(2.0, 4.0, N)
     else:
         aa = rng.uniform(12, 16, N)
         bb = aa + rng.uniform(2, 4, N)
