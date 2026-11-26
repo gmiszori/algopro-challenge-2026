@@ -32,11 +32,18 @@ the mean is at most −0.08% with t <= −2.0, no type worse with t >= 2.5, no i
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
+- **Commit:** `307fbf8` (macro `R_PEAK`, off by default), reverted in the commit after `67923b3`.
+- **Results:** fixed work at judge level, no invalid output.
 
-| Test | Cost X | G/X | Score | Time (s) |
-|------|-------:|----:|------:|---------:|
+  | Stage | Variant | Pairs | Mean | se | t |
+  |---|---|--:|--:|--:|--:|
+  | 1 (gen12 + gen13, seeds 2281/2282) | `R_PEAK` 0.1 | 80 | +0.107% | 0.095 | +1.12 |
+  | 1 | `R_PEAK` 0.25 | 80 | −0.193% | 0.092 | −2.09 |
+  | 2 (gen12, gen13, gen11, gen10 z; seeds 2283–2286) | `R_PEAK` 0.25 | 304 | −0.046% | 0.053 | −0.86 |
 
-- **Verdict:** worked | failed | partial
-- **Lessons:**
+  Stage 2 per type: 12 −0.27% (t −2.9), 14 −0.28%, 17 −0.20%, 24 −0.42%; **16 +0.29% (t +3.0), 18 +0.32% (t +3.2)**, 25 +0.40%.
+  Release checks (before stage 2 ended): `CHECK_REBUILD` / `CHECK_FAST` / `CHECK_PRUNE` and ASan + UBSan on 6 instances each, clean.
+- **Verdict:** failed: stage 2 misses the mean, the t, and types 16 and 18 are worse with t >= 2.5. Reverted.
+- **Lessons:** another stage-1 winner reversed on fresh seeds (the 0.1 variant had the opposite sign, a hint of noise). Removing a route's
+  peak-day customers helps the rare-visit urban type 12 a little but hurts the rare rural type 18 and scattered 16: the ruin mix is on a
+  plateau, as for every earlier operator.

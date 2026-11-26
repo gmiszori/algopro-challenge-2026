@@ -72,9 +72,6 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef REL_P
 #define REL_P 0.7  // the related ruin takes each neighbour of the seed with this probability
 #endif
-#ifndef R_PEAK
-#define R_PEAK 0.0  // idea 229: probability of the peak-day ruin (non-daily customers of a route's tightest day), 0 = off
-#endif
 #ifndef STR_ROUTES
 #define STR_ROUTES 2  // the string ruin cuts strings from up to this many routes (idea 225: 2)
 #endif
@@ -1629,29 +1626,6 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
 			removed.push_back(c);
 		}
 	};
-	if constexpr (R_PEAK > 0) {
-		if (urand() < R_PEAK) {  // idea 229: the tightest day of a route by cost, its non-daily customers in random order
-			const GRoute &r = cur[costRoute()];
-			int bq = -1, bt = -1;
-			for (int q = 0; q < Q; q++) {
-				const Day &d = r.dy[q];
-				if (d.len == 0) continue;
-				int m = M;
-				for (int j = 0; j < d.len; j++) m = min(m, r.ps[d.off + j].key);
-				const int t = max(d.dnw, (int)M - max(0, m));
-				if (t > bt) bt = t, bq = q;
-			}
-			if (bq >= 0) {
-				vector<int> cs;
-				const int *ds = day(r, bq);
-				for (int j = 0; j < dayLen(r, bq); j++)
-					if ((int)daysOf[ds[j]].size() < Q) cs.push_back(ds[j]);
-				for (int i = (int)cs.size() - 1; i > 0; i--) swap(cs[i], cs[irand(i + 1)]);
-				for (int c : cs) take(c);
-				if (!removed.empty()) return;
-			}
-		}
-	}
 	double u = urand();
 	if (u < R_REL) {  // related: seed + nearest neighbours
 		int s = seedCustomer();

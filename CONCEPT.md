@@ -343,13 +343,13 @@ index (7) and the lessons (8).
 | Direction | Ideas | Result |
 |---|---|---|
 | Fewer car-days (the price of consistency: days alone are 4–14% cheaper, 039 / 123) | 040, 056, 077, 123 (fee phase), 136, 147 | neutral or worse |
-| Leaving a basin: restarts, population, decomposition, guided local search | 121, 122, 131, 161, 188, 226, 227 | no gain; three runs for N ≤ 700 (193) and two runs up to N 1000 (225) are the exceptions |
+| Leaving a basin: restarts, population, decomposition, guided local search, relaxed deadlines first | 121, 122, 131, 161, 188, 226, 227, 230 | no gain; three runs for N ≤ 700 (193) and two runs up to N 1000 (225) are the exceptions |
 | Speed through memory: packed matrix, huge pages, prefetch, layouts | 068, 069, 070, 104, 154, 169 | neutral or slower on the judge (renumbering, 067, is the exception) |
 | Speed through approximation: granular positions, sampled days, estimated lateness | 012, 083, 103, 124 | the quality per iteration falls more than the speed gains |
 | Exact speed-ups of the insertion | 004, 010, 045, 098, 126, 130, 158, 165, 167, 179, 214, 215, 222–224 | worked: the main source of gains since 133, now no larger lever known (145, 168) |
-| Ruin and recreate variants, acceptance, temperature | dozens (see 8, The search) | on a plateau |
+| Ruin and recreate variants, acceptance, temperature | dozens (see 8, The search), 229 | on a plateau |
 | Parameters | 181, 182, 189–191, 194, 201, 202, 225 | on a plateau; the near misses bundled in 225 sum to zero within ±0.13% |
-| Insertion key (prices beyond the exact cost) | 055, 219 (worked), 048, 090, 091, 115, 116, 148 | the only search-side area with recent gains (219: −0.09%) |
+| Insertion key (prices beyond the exact cost) | 055, 219 (worked), 048, 090, 091, 115, 116, 148, 228 | the only search-side area with recent gains (219: −0.09%) |
 | Small instances (N ≤ ~150) | 149 | converged, more compute does not help |
 | Exact partition of the pooled routes | 032, 199–211 | −0.04 to −0.08% for N ≤ 700 (210 kept, 211 in 225) |
 
@@ -584,6 +584,9 @@ index (7) and the lessons (8).
 | 225 | [Bundle of near misses](ideas/225_iteration_of_211_near_miss_bundle.md) | partial | `RUIN_MAX` 85, `STR_ROUTES` 2, 2 runs up to N 1000, Lagrangian partition above N 200: 246 pairs −0.018% (se 0.065), kept by a no-harm rule; `16bea4d`; judge five draws mean 91.384 (se 0.118) against 91.196: +0.19, se 0.13, noise |
 | 226 | [Guided local search, arc penalties](ideas/226_guided_local_search_arc_penalties.md) | failed | Penalized long day arcs in the insertion key, seed at the arc: 164 pairs +0.036% (t +0.6); smoke u22a −1.6% did not repeat (u22 +0.31%); families on both sides, no gate |
 | 227 | [GLS, augmented acceptance](ideas/227_iteration_of_226_gls_augmented_acceptance.md) | failed | Threshold acceptance on cost + λ · penalties (2.7% of the cost at `GLS_A` 0.2): smoke 16 pairs +0.03 / +0.08%, urban many-window mixed; dropped at the smoke |
+| 228 | [Deadline room in the key](ideas/228_iteration_of_219_deadline_room_tightness.md) | failed | Day tightness by the smallest stop key, also beyond the allowance: stage 1 −0.113% (t −1.07) / −0.061%; types both ways |
+| 229 | [Peak-day ruin](ideas/229_peak_day_ruin.md) | failed | Non-daily customers of a route's tightest day: stage 1 −0.193% (t −2.09), stage 2 −0.046% (304 pairs, t −0.86), types 16/18 +0.3% (t +3) |
+| 230 | [Deadline continuation](ideas/230_deadline_continuation.md) | failed | First half with every deadline +1 h / +30 min, then the true ones: +0.47% (t +3.4) / +0.25%; the −0.6% pre-test on type 20/22 was seed noise |
 
 Status values: proposed / in progress / worked / partial / failed.
 
