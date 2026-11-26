@@ -312,9 +312,12 @@ it belongs to the old targets. Our code reads G only for the debug output. `task
 | 1–10 | small / medium | 0.12–0.29 each, 2.0 in total | identical every draw | converged; t04 ~1% above G at its likely optimum; test 7 (K-limited) 13.85M |
 | 13–15, 18, 24 | | 0–0.07 | ≈ 1.00 | at or above G; spread costs a little on 18/24 |
 
-**Other teams** (public leaderboard = best draw, new targets, 2026-11-26 14:44): marci5335 91.95, brand5049 91.92, **we 91.71**, quant7853 91.63, ortru3189
-91.50, lazyd1744 91.10. The best of many draws overstates every gap; by the last submissions' means of 2026-11-24 (old targets) the four leading teams
-were within about 0.15 of each other. Tests 1–6 and 8–10 were identical for the whole field under the old targets.
+**Other teams** (public ranking server, `tools/rivals.py`, 2026-11-26 16:30 UTC; the server's `/sublist/<user>` lists every submission since
+the new targets with per-test scores). Mean of the last 10 submissions: **we 91.290** (sd 0.22), Brandschott 91.125 (0.33), Quantum AI 91.056
+(1.14), Lazy Ducks 90.662, marciprim 90.633 (2.32, one 84.14), ' OR TRUE 90.618; best draws 91.95 marciprim, 91.92 Brandschott, 91.71 we,
+91.69, 91.50, 91.10. **By the mean we lead.** Per test the best other team's mean is ahead of ours on 22 (−0.186 points: Quantum AI 3.555 vs
+3.369, about 1.8% cheaper), 19 (−0.146, marciprim, about 1.4%), 23 (−0.093, about 1.0%), 21 (−0.063), 16, 7, 12 (−0.03 each); we are ahead on
+13 (+0.038) and 25 (+0.018). Tests 1–5, 8, 9 are identical for everyone.
 
 ### Open points (2026-11-26)
 
