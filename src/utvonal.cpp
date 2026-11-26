@@ -58,7 +58,7 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #endif
 // ruin
 #ifndef RUIN_MAX
-#define RUIN_MAX 55  // ruin removes 1 .. min(N, RUIN_MAX) customers (idea 007: 40; idea 133: 55)
+#define RUIN_MAX 85  // ruin removes 1 .. min(N, RUIN_MAX) customers (idea 007: 40; 133: 55; 225: 85)
 #endif
 #ifndef RUIN_CW
 #define RUIN_CW 0.8  // idea 058: probability that a ruin seed (or the whole route) is chosen by route cost
@@ -73,7 +73,7 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #define REL_P 0.7  // the related ruin takes each neighbour of the seed with this probability
 #endif
 #ifndef STR_ROUTES
-#define STR_ROUTES 3  // the string ruin cuts strings from up to this many routes
+#define STR_ROUTES 2  // the string ruin cuts strings from up to this many routes (idea 225: 2)
 #endif
 #ifndef ROUTE_REMOVE_MAX
 #define ROUTE_REMOVE_MAX 40  // whole-route ruin only for routes of at most this many customers (idea 007)
@@ -113,6 +113,12 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef RESTARTS
 #define RESTARTS 3
 #endif
+#ifndef RESTART_N2
+#define RESTART_N2 1000  // idea 225: larger instances up to this size run RESTARTS2 searches (no partition)
+#endif
+#ifndef RESTARTS2
+#define RESTARTS2 2
+#endif
 #ifndef STALL_F
 #define STALL_F 0.2  // idea 132: reset to the best after this share of the search without a new best
 #endif
@@ -137,10 +143,10 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #endif
 // partition of the pooled routes (idea 210, N <= RESTART_N)
 #ifndef SP_T
-#define SP_T 0.12  // seconds kept for it at the end
+#define SP_T (N > 200 ? 0.2 : 0.12)  // seconds kept for it at the end (idea 225: 0.2 above N 200)
 #endif
 #ifndef SP_OPS
-#define SP_OPS 40000000LL  // work limit of its search
+#define SP_OPS (N > 200 ? 100000000LL : 40000000LL)  // work limit of its search (idea 225)
 #endif
 #ifndef SP_FROM
 #define SP_FROM 0.3  // the routes of new bests are pooled after this share of a run
@@ -1660,11 +1666,8 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
 	}
 }
 
-// Candidate routes of reinsert: the distinct live routes of c's neighbours, in neighbour order, at most
-// CAND_ROUTES (idea 007). The dedupe mark of a route is stamped with the customer id and never cleared (only
-// when the array grows), so a route that was a candidate of c in an earlier call is skipped in a later call
-// for c. Measured in idea 013: practically harmless (other customers overwrite the stamps in between); kept
-// because changing it would change every decision.
+// Candidate routes of reinsert: the distinct live routes of c's neighbours, at most CAND_ROUTES (idea 007). The marks
+// are never cleared, so a stale mark can skip a route in a later call for c (harmless, idea 013; kept for the decisions).
 static vector<int> candMark;
 static int candR[NBR_C + 8], candHint[NBR_C + 8], nCand;  // candidate routes, the neighbour of c that gave each
 
@@ -1797,10 +1800,8 @@ static bool reinsert(int c) {
 	return true;
 }
 
-// Pool repair of ideas 050/056: the customers of U are not in any route (routeOf = -1). Each iteration ruins near
-// a pooled customer and reinserts the ruined and the pooled customers, those absent most often first; it is
-// accepted if the pool shrinks, or keeps its size with a smaller sum of absence counts. Returns true when the
-// pool is empty (cur complete); otherwise cur is partial and the caller restores it.
+// Pool repair (ideas 050/056) of the unrouted customers U: ruin near a pooled customer, reinsert (most often absent
+// first); accepted if the pool shrinks, or keeps its size with fewer absences. True when the pool is empty.
 static bool repairPool(vector<int> U, double endTime, [[maybe_unused]] const char *tag) {
 	vector<long long> absn(N + 1, 0);
 	vector<int> removed, order, nu;
@@ -1872,10 +1873,8 @@ static bool fleetMin(double endTime) {
 	for (int i = 1; i < R; i++)
 		if (cur[i].seq.size() < cur[r].seq.size()) r = i;
 	if (K >= N) {
-		// idea 125: visits per running day, relative to the mean of the routes of the same class (a route is
-		// rural if it runs at the rural tariff on most of its days). Urban routes on the grouped type are filled
-		// by the 8-11 window, so the smallest route is often an urban one whose removal cannot be repaired
-		// cheaply, while an underloaded rural route can be.
+		// idea 125: visits per running day, relative to the mean of the routes of the same class (rural if it runs at
+		// the rural tariff on most of its days): an underloaded rural route is cheaper to repair than a small urban one.
 		double sum[2] = {0, 0};
 		int cnt[2] = {0, 0};
 		vector<double> load(R);
@@ -1961,9 +1960,11 @@ static double switchBound(const vector<int> &removed) {
 
 // ---------------------------------------------------------------- partition of the pooled routes (idea 210)
 
-// The routes of the new bests of the runs (spAdd), and an exact partition of the customers into them (spSolve).
+// The routes of the new bests of the runs (spAdd), and an exact partition of the customers into them (spSolve):
+// a subgradient Lagrangian bound, then a depth-first search in reduced-cost order with growing discrepancy (idea 211).
 typedef bitset<RESTART_N + 1> SpSet;
-static vector<double> spCost, spShare;
+static vector<double> spCost, spRc, spLam;
+static bool spCut;
 static vector<SpSet> spCov;
 static vector<Route> spRoute;
 static unordered_map<uint64_t, int> spIdx;
@@ -1992,37 +1993,44 @@ static void spAdd(const vector<GRoute> &rs) {
 	}
 }
 
-static void spDfs(const SpSet &un, double cost, double lb, const vector<int> &cand) {
+// Depth first with at most disc discrepancies from the reduced-cost order; lb is cost + duals of the customers in un.
+static void spDfs(const SpSet &un, double cost, double lb, const vector<int> &cand, int disc) {
 	if (un.none()) {
-		if (cost < spBest) spBest = cost, spBestSel = spSel;
+		if (cost < spBest - 1e-6) spBest = cost, spBestSel = spSel;
 		return;
 	}
 	if (elapsed() >= spEnd) spOps = 0;
 	if ((int)spSel.size() >= K || spOps <= 0) return;
 	vector<int> cnt(N + 1, 0), br, sub;
+	double slack = spBest - 1e-6 - lb;
 	for (int r : cand) {
+		if (spRc[r] < 0) slack += -spRc[r];
 		spOps -= (long long)spRoute[r].seq.size();
 		for (int c : spRoute[r].seq) cnt[c]++;
 	}
+	if (slack <= 0) return;
 	int pick = 0;
 	for (int c = 1; c <= N; c++)
 		if (un[c] && (!pick || cnt[c] < cnt[pick])) pick = c;
+	if (!cnt[pick]) return;
 	for (int r : cand)
 		if (spCov[r][pick]) br.push_back(r);
-	sort(br.begin(), br.end(), [&](int a, int b) {
-		return spCost[a] * (double)spRoute[b].seq.size() < spCost[b] * (double)spRoute[a].seq.size();
-	});
+	sort(br.begin(), br.end(), [](int x, int y) { return spRc[x] < spRc[y]; });
+	int d = 0;
 	for (int r : br) {
-		double l2 = lb;
-		for (int c : spRoute[r].seq) l2 -= spShare[c];
-		if (cost + spCost[r] + l2 >= spBest - 1e-6 * spBest) continue;
+		if (d > disc) {
+			spCut = true;
+			return;
+		}
 		const SpSet u2 = un & ~spCov[r];
+		double l2 = lb + spCost[r];
+		for (int c : spRoute[r].seq) l2 -= spLam[c];
 		sub.clear();
 		for (int x : cand)
-			if ((spCov[x] & ~u2).none()) sub.push_back(x);
+			if (spRc[x] < slack && (spCov[x] & ~u2).none()) sub.push_back(x);
 		spOps -= 12 * (long long)cand.size();
 		spSel.push_back(r);
-		spDfs(u2, cost + spCost[r], l2, sub);
+		spDfs(u2, cost + spCost[r], l2, sub, disc - d++);
 		spSel.pop_back();
 		if (spOps <= 0) return;
 	}
@@ -2030,26 +2038,65 @@ static void spDfs(const SpSet &un, double cost, double lb, const vector<int> &ca
 
 // Replaces sol by the cheapest partition of the customers into pooled routes found, if it is cheaper.
 static void spSolve(vector<Route> &sol, double endTime) {
-	spCov.resize(spCost.size());
-	spShare.assign(N + 1, 1e300);
-	vector<int> cand;
-	for (int r = 0; r < (int)spCost.size(); r++) {
+	const int nP = (int)spCost.size();
+	spCov.resize(nP);
+	spRc.assign(nP, 0);
+	spLam.assign(N + 1, 1e300);
+	long long nnz = nP;
+	for (int r = 0; r < nP; r++)
 		for (int c : spRoute[r].seq) {
 			spCov[r][c] = 1;
-			spShare[c] = min(spShare[c], spCost[r] / (double)spRoute[r].seq.size());
+			spLam[c] = min(spLam[c], spCost[r] / (double)spRoute[r].seq.size());
+			nnz++;
 		}
-		cand.push_back(r);
-	}
-	SpSet un;
-	double lb = 0;
-	for (int c = 1; c <= N; c++) {
-		un[c] = 1;
-		lb += spShare[c];
-	}
+	spLam[0] = 0;
 	spBest = solutionCost(sol);
-	spOps = SP_OPS;
 	spEnd = endTime;
-	spDfs(un, 0, lb, cand);
+	const double sum = accumulate(spLam.begin(), spLam.end(), 0.0);
+	for (double &x : spLam) x *= spBest / sum;
+	vector<double> bl = spLam, dir(N + 1, 0);
+	double bestL = -1e300, mu = 1;
+	int stall = 0;
+	for (spOps = SP_OPS / 2; spOps > 0 && mu > 1e-4 && elapsed() < spEnd; spOps -= nnz) {  // subgradient
+		double L = accumulate(spLam.begin(), spLam.end(), 0.0), n2 = 0;
+		vector<int> g(N + 1, 1);
+		g[0] = 0;
+		for (int r = 0; r < nP; r++) {
+			double z = spCost[r];
+			for (int c : spRoute[r].seq) z -= spLam[c];
+			if (z >= 0) continue;
+			L += z;
+			for (int c : spRoute[r].seq) g[c]--;
+		}
+		if (L > bestL + 1e-7 * spBest) {
+			bestL = L, bl = spLam, stall = 0;
+		} else if (++stall >= 20) {
+			mu *= 0.95, stall = 0, spLam = bl;
+		}
+		for (int c = 1; c <= N; c++) {
+			dir[c] = g[c] + 0.7 * dir[c];
+			n2 += dir[c] * dir[c];
+		}
+		if (n2 == 0) break;
+		for (int c = 1; c <= N; c++) spLam[c] += mu * (spBest * 1.0002 - L) / n2 * dir[c];
+	}
+	spLam = bl;
+	double lb = accumulate(spLam.begin(), spLam.end(), 0.0);
+	vector<int> cand;
+	for (int r = 0; r < nP; r++) {
+		spRc[r] = spCost[r];
+		for (int c : spRoute[r].seq) spRc[r] -= spLam[c];
+	}
+	for (int r = 0; r < nP; r++)
+		if (bestL + max(0.0, spRc[r]) < spBest - 1e-6) cand.push_back(r);
+	SpSet un;
+	for (int c = 1; c <= N; c++) un[c] = 1;
+	spOps += SP_OPS / 2;
+	for (int disc = 0; disc < 1000; disc = disc ? 2 * disc : 1) {
+		spCut = false;
+		spDfs(un, 0, lb, cand, disc);
+		if (!spCut || spOps <= 0 || elapsed() >= spEnd) break;
+	}
 	if (spBestSel.empty()) return;
 	vector<Route> out;
 	for (int r : spBestSel) out.push_back(spRoute[r]);
@@ -2239,9 +2286,8 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 
 // ---------------------------------------------------------------- start: giant tour + optimal split (idea 021)
 
-// Nearest-neighbour tour from the depot (so it starts at the customer nearest to the depot), then 2-opt on the
-// asymmetric d with the depot at both ends. A move reverses p[i..j]; its gain is O(1) from prefix sums of the
-// arc lengths in both directions. Candidate moves come from the neighbour lists. Stops at endTime.
+// Nearest-neighbour tour from the depot, then 2-opt on the asymmetric d (gain in O(1) from prefix sums in both
+// directions, candidates from the neighbour lists) until endTime.
 static vector<int> nnTwoOptTour(double endTime) {
 	vector<char> used(N + 1, 0);
 	vector<int> p = {0};
@@ -2321,9 +2367,8 @@ static vector<vector<int>> sweepTours() {
 	return tours;
 }
 
-// One day of the route being extended in splitTour: the time map tau -> departure from the last stop,
-// max(tau + pa, pb) (pa is the duration without waiting), distance without the return leg, lateness at the current tau,
-// max load over the departure and all stops, pickup sum, urban flag, day cost at the current tau.
+// One day of the route extended in splitTour: departure from the last stop max(tau + pa, pb), distance without the
+// return leg, lateness, max load, pickup sum, urban flag, cost (at the current tau).
 struct SplitDay {
 	int len, last;
 	long long pa, pb, d, pen, maxLoad, sumF;
@@ -2337,12 +2382,9 @@ static inline void compose(long long &a1, long long &b1, long long a2, long long
 	a1 += a2;
 }
 
-// Optimal split of a giant tour into routes of consecutive customers (Prins 2004): dp[k][j] = cheapest cost of
-// the first j customers in k routes (K < N), or dp[0][j] for any number of routes (K >= N). For every start i the
-// route i+1..j is extended one customer at a time with its exact cost (all days, optimal tau, = routeCost()).
-// Appending touches only the customer's days; a later tau re-simulates the route's days. Feasibility is
-// monotone in j (the no-wait duration and the max load only grow), so the extension stops at the first
-// infeasible j. Returns false if no feasible split exists.
+// Optimal split of a giant tour (Prins 2004): dp[k][j] = cheapest cost of the first j customers in k routes (K < N;
+// dp[0][j]: any number). Route i+1..j is extended one customer at a time with its exact cost; feasibility is monotone
+// in j, so the extension stops at the first infeasible j. Returns false if no feasible split exists.
 static bool splitTour(const vector<int> &tour, vector<GRoute> &routes) {
 	const bool byCount = K < N;  // the route count is a DP dimension only if K limits it
 	const int rows = byCount ? K + 1 : 1;
@@ -2620,15 +2662,16 @@ static vector<Route> solve() {
 	}
 	if (bestCost >= INF) return {};
 	vector<Route> out, seg;
-	const int R = N <= RESTART_N ? RESTARTS : 1;
+	const int R = N <= RESTART_N ? RESTARTS : N <= RESTART_N2 ? RESTARTS2 : 1;  // idea 225: 2 for 700 < N <= 1000
+	const bool sp = N <= RESTART_N && R > 1;
 	const double t0 = elapsed();
 	segScale = 1.0 / R;
 	for (int r = 1; r <= R; r++) {  // idea 193
-		const double end = searchEnd - (R > 1 ? SP_T : 0);
+		const double end = searchEnd - (sp ? SP_T : 0);
 		ruinAndRecreate(best, r < R ? t0 + (end - t0) * r / R : end, seg);
 		if (r == 1 || solutionCost(seg) < solutionCost(out)) out = seg;
 	}
-	if (R > 1) spSolve(out, searchEnd);
+	if (sp) spSolve(out, searchEnd);
 	return out;
 }
 
