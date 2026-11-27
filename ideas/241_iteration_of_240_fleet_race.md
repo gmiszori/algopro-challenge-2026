@@ -50,7 +50,7 @@ linearly from its value to 1 at the end of the search. When the gate does not ho
 _Filled in after implementation. This is the only section that may be edited later._
 
 - **Commit:** `211ddc7` (race on, `RACE_T` 0.2), ten submissions 11:12–11:59 UTC 2026-11-27 (5-minute gap since that morning);
-  reverted in `76e7ab9`, release resubmitted as the last submission (12:2x UTC, commit `76e7ab9`).
+  reverted in `76e7ab9`, release resubmitted as the last submission (12:05 UTC).
 - **Results:** stage 1 (seeds 5501–5504): raced pairs `RACE_T` 0.2 −1.82% (se 0.46, t −3.9, n 16), 0.15 −1.69%; all non-raced
   instances (k21–k25 a/b, t24) identical. Stage 2 (seeds 5511–5516, 8 instances): raced pairs **−1.20%** (se 0.26, t −4.7, n 45);
   nestedH_1/2/4 −2.0 to −3.0%, nestedH_3 −0.4%, the fresh hungry nH_32375 +0.36%, nH_32376 −0.61%, quarter-load nL −0.2 / −0.6%.
