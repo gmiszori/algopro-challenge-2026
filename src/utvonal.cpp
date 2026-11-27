@@ -129,6 +129,9 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef FM_AT
 #define FM_AT 0.4  // idea 050: one fleet-minimisation attempt at this fraction of the search time
 #endif
+#ifndef RACE_T
+#define RACE_T 0.2  // idea 241: share of the search for each line of the fleet race (0 = off)
+#endif
 #ifndef FM_BUDGET
 #define FM_BUDGET 0.5  // idea 050: seconds for that attempt
 #endif
@@ -444,18 +447,10 @@ static vector<Route> singletons() {
 
 // ---------------------------------------------------------------- construction: cheapest insertion
 
-// Per-route state: the sequence and, for every day, the subsequence of that day's active customers with its cost at
-// the current tau (dcost[q]). The days are stored flat: day q owns the entries off .. off + cap - 1 of dseq and
-// of the per-stop and per-slot arrays and uses the first len (slots: len + 1), see Day, day() and dayLen(). The
-// spare capacity lets an insertion change only the inserted customer's days (idea 045).
-// Every day is simulated at tau: per stop ps and the load after it; per slot (insertion before stop j, j = 0..len)
-// the max load before the slot (preMax, departure load included) and from the slot on (sufMax). These three load
-// arrays are kept only if the capacity can bind on the day (capFree, idea 223). Per day: departure load, the sum of
-// the stops' max(e, f) (mx, a bound on the load), distance, lateness, urban flag, return time and the duration
-// without any waiting (dnw; the duration at any tau is >= dnw).
-// An insertion never lowers tau (triangle inequality), and from a departure x >= tau a day returns at
-// max(x + dnw, return time at tau): so the smallest feasible tau with c inserted is max(tau, ret' - M), with ret'
-// the return time at tau with c (idea 214).
+// Per-route state: the sequence and, per day, the active subsequence with its cost at tau (dcost[q]), stored flat with
+// spare capacity (idea 045). Per stop ps and load; per slot the max load before / from it (only where the capacity can
+// bind, 223). Per day: load, mx, distance, lateness, urban flag, return time, no-wait duration dnw. The smallest
+// feasible tau with c inserted is max(tau, ret' - M) (idea 214).
 struct PS {  // idea 098, per stop: the waiting time summed over the day up to and including the stop (cw), cw + the
 			 // stop's lateness slack max(0, B - st) (key), its priority (w), its service start (st). A service-start delay
 			 // that is x more than cw_{j-1} at stop j delays stop i >= j by max(0, x - cw_i) and costs w_i * max(0, x - key_i).
@@ -799,11 +794,8 @@ enum { FAST_OK = 1, FAST_LATER_TAU = 2, FAST_INFEASIBLE = 3, FAST_LB = 4 };  // 
 
 static bool ownLate;  // set by fastSlot if c itself is late at the slot
 
-// Cost of day q of route r after inserting c at slot k, at the route's current tau. Returns FAST_OK (cost
-// set), FAST_INFEASIBLE (capacity, or the duration even without waiting exceeds M: infeasible for every tau)
-// or FAST_LATER_TAU (the duration limit is violated at the current tau, a later tau might work; cost is then
-// set to the cost at the current tau, a lower bound of the cost at any later tau). pen = the day's lateness
-// cost at the current tau (with c), set together with cost.
+// Cost of day q of route r after inserting c at slot k at the current tau: FAST_OK, FAST_INFEASIBLE (capacity, or no-wait
+// duration > M) or FAST_LATER_TAU (M violated at tau; cost = a lower bound for later tau). pen = the day's lateness.
 __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q, int k, int c, double &cost,
 														  long long &pen, int &retNew, double &extra, double limit) {
 	const Day &dq = r.dy[q];
@@ -931,8 +923,7 @@ static void checkRebuild(const GRoute &r) {
 }
 #endif
 
-// Day q (not empty): tau changes by dl, the new values in closed form (idea 222). A later departure is absorbed by the
-// waiting (stops with cw >= dl keep their service start), an earlier one moves the stops as far as their windows allow.
+// Day q: tau changes by dl, new values in closed form (idea 222); waiting absorbs a later departure, windows an earlier.
 static void shiftDay(GRoute &r, int q, int dl) {
 	Day &d = r.dy[q];
 	PS *const ps = r.ps.data() + d.off;
@@ -1666,8 +1657,7 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
 	}
 }
 
-// Candidate routes of reinsert: the distinct live routes of c's neighbours, at most CAND_ROUTES (idea 007). The marks
-// are never cleared, so a stale mark can skip a route in a later call for c (harmless, idea 013; kept for the decisions).
+// Candidate routes: distinct live routes of c's neighbours, at most CAND_ROUTES (007); stale marks kept (013).
 static vector<int> candMark;
 static int candR[NBR_C + 8], candHint[NBR_C + 8], nCand;  // candidate routes, the neighbour of c that gave each
 
@@ -1731,7 +1721,7 @@ static double singletonCost(int c) {
 }
 
 static double segScale = 1;  // idea 193: share of one search in the total search time
-static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
+static int routeCap, capK;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
 static bool homeOn = false;  // only in the recreate of the main loop
 // of the customers of the last ruin: the route and the last stop before it that stays
@@ -2110,7 +2100,7 @@ static void spSolve(vector<Route> &sol, double endTime) {
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
 	switchLB.assign(N + 1, 0);
 	cur = start;
-	routeCap = K;
+	routeCap = capK = K;
 	routeOf.assign(N + 1, -1);
 	compact();
 	reindex();
@@ -2121,7 +2111,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 	oldPred.assign(N + 1, 0);
 	// idea 156: a start with more than K routes (squeeze): the search runs with the fleet capped at its current
 	// size, one route is removed every SQ_STEP of the search, and the best is recorded only once K is reached
-	bool sqActive = (int)cur.size() > K;
+	bool sqActive = (int)cur.size() > capK;
 	double sqNext = 0;
 	if (sqActive) {
 		routeCap = (int)cur.size();
@@ -2136,6 +2126,11 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 	[[maybe_unused]] long long accepted = 0, improved = 0;  // for the debug output
 	double temp = temp0;
 	bool fmDone = false, fmTrial = false;
+	int race = 0, raceCap = 0;  // idea 241: 1 squeeze line, 2 release line, 3 decided
+	double raceEnd = 0, raceT0 = 0, tShift = 0, fA = 0, tA = 0, raceCost = 0;
+	vector<GRoute> raceS;
+	vector<Route> raceOut;
+	double raceBest = 0;
 	double lastImpFrac = 0, lastFrac = 0;  // idea 132
 	double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
 	vector<GRoute> fmPre;
@@ -2149,7 +2144,8 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 		double now = elapsed();
 		if (now >= endTime) break;
 		if ((iter & 15) == 0) {
-			double frac = (now - t0) / max(1e-9, endTime - t0);
+			double frac = race == 3 ? fA + (now - tA) / max(1e-9, endTime - tA) * (1 - fA)
+									: (now - tShift - t0) / max(1e-9, endTime - t0);
 			lastFrac = frac;
 			temp = temp0 * pow(tempEnd / temp0, frac);
 #ifndef EVAL
@@ -2163,7 +2159,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #endif
 			if (fmTrial && now >= fmTrialEnd) {  // idea 050: no new best with one route fewer -> back
 				fmTrial = false;
-				routeCap = K;  // idea 093: the fleet is capped only during the trial
+				routeCap = capK;  // idea 093: the fleet is capped only during the trial
 				DBG("fleetMin trial: %s (best %.0f, before %.0f)\n", bestCost < fmPreBest - 1e-6 ? "kept" : "undone",
 					bestCost, fmPreBest);
 				if (bestCost >= fmPreBest - 1e-6) {
@@ -2174,7 +2170,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 			}
 			// idea 132: stall reset. No new best for STALL_F of the search and the current solution clearly
 			// above the best: the search drifted off into a worse region; continue from the best.
-			if (!fmTrial && !sqActive && frac - lastImpFrac > STALL_F && curCost > bestCost * (1 + STALL_GAP)) {
+			if (race != 1 && !fmTrial && !sqActive && frac - lastImpFrac > STALL_F && curCost > bestCost * (1 + STALL_GAP)) {
 				vector<GRoute> b(bestOut.size());
 				bool ok = true;
 				for (size_t i = 0; i < bestOut.size() && ok; i++) {
@@ -2193,15 +2189,15 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 			if (sqActive && now >= sqNext) {  // idea 156
 				compact();
 				routeCap = min(routeCap, liveRoutes());
-				if (liveRoutes() > K && fleetMin(min(endTime, now + SQ_FM_T))) {
+				if (liveRoutes() > capK && fleetMin(min(endTime, now + SQ_FM_T))) {
 					compact();
 					routeCap = liveRoutes();
 					curCost = totalCost(cur);
 				}
 				sqNext = elapsed() + SQ_STEP * (endTime - t0);
-				if (liveRoutes() <= K) {
+				if (liveRoutes() <= capK) {
 					sqActive = false;
-					routeCap = K;
+					routeCap = capK;
 					DBG("squeeze: %d routes at %.2f, cost %.0f (fallback %.0f)\n", liveRoutes(), frac, curCost, bestCost);
 					if (curCost < bestCost - 1e-6) {
 						bestCost = curCost;
@@ -2210,7 +2206,58 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 					}
 				}
 			}
-			if (!fmDone && !sqActive && frac >= FM_AT) {
+			if (race == 2 && now >= raceEnd) {  // idea 241: the cheaper line goes on
+				if (raceCost < curCost) {
+					cur = move(raceS);
+					reindex();
+					curCost = raceCost;
+					routeCap = capK = raceCap;
+					fmTrial = false;
+				}
+				if (raceBest < bestCost) bestCost = raceBest, bestOut = move(raceOut);
+				race = 3;
+				fA = frac;
+				tA = now;
+			}
+			if (race == 1 && now >= raceEnd) {  // idea 241: back to the start, the release line
+				swap(raceS, cur);
+				swap(raceCost, curCost);
+				swap(raceBest, bestCost);
+				swap(raceOut, bestOut);
+				if (sqActive) raceCost = INF;
+				raceCap = capK;
+				sqActive = false;
+				routeCap = capK = K;
+				reindex();
+				curCost = totalCost(cur);
+				race = 2;
+				tShift = now - raceT0;
+				raceEnd = now + RACE_T * (endTime - t0);
+				lastImpFrac = frac = FM_AT;
+			}
+			if (RACE_T > 0 && !race && !sqActive && frac >= FM_AT && N > RESTART_N2) {
+				double fee = 0, dur = 0;
+				int cd = 0;
+				for (auto &r : cur)
+					for (int q = 0; q < Q; q++)
+						if (r.dy[q].len) fee += S[r.dy[q].urban], dur += (double)(r.dy[q].ret - r.tau) / M, cd++;
+				race = 4;  // off: the release's clock
+				if (cd && fee >= 0.55 * curCost && dur <= 0.8 * cd) {  // fee-heavy, not M-bound
+					race = 1;
+					raceS = cur;
+					raceCost = curCost;
+					raceBest = bestCost;
+					raceOut = bestOut;
+					raceT0 = now;
+					raceEnd = now + RACE_T * (endTime - t0);
+					compact();
+					capK = max(1, liveRoutes() - 4);
+					routeCap = liveRoutes();
+					sqActive = true;
+					sqNext = now;
+				}
+			}
+			if (race != 1 && !fmDone && !sqActive && frac >= FM_AT) {
 				fmDone = true;
 				fmPre = cur;
 				fmPreCost = curCost;
@@ -2383,9 +2430,8 @@ static inline void compose(long long &a1, long long &b1, long long a2, long long
 	a1 += a2;
 }
 
-// Optimal split of a giant tour (Prins 2004): dp[k][j] = cheapest cost of the first j customers in k routes (K < N;
-// dp[0][j]: any number). Route i+1..j is extended one customer at a time with its exact cost; feasibility is monotone
-// in j, so the extension stops at the first infeasible j. Returns false if no feasible split exists.
+// Optimal split of a giant tour (Prins 2004): dp[k][j] = cheapest first j customers in k routes; feasibility is
+// monotone in j. Returns false if no feasible split exists.
 static bool splitTour(const vector<int> &tour, vector<GRoute> &routes) {
 	const bool byCount = K < N;  // the route count is a DP dimension only if K limits it
 	const int rows = byCount ? K + 1 : 1;
