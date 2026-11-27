@@ -351,7 +351,7 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
    kept slot bounds (222, 224) are slower; no larger lever is known.
 4. **Fleet size on deadline-bound, fee-heavy instances** (240): on `gen237/nestedH_*` a fleet cap 3–4 routes under the search's own count is −2.3 to −6.7%,
    more than 4× compute (−1.1%); on the other big types the natural fleet is right. Needs an in-run decision (no gate tuned on judge tests: the gate of
-   239 holds on no preliminary test, so 239 measured nothing).
+   239 holds on no preliminary test, so 239 measured nothing). The in-run race of 241 passed both local stages and lost 0.19 points on the judge.
 5. **Test 22 is compute-starved** (235, judge diagnostic 2026-11-26): a quarter of the search costs 3.4% on the real 22 against 1.5% on
    20 and 1.3% on our analogs of the type, about 1.7% per doubling, the size of the rivals' lead there (Brandschott and Quantum AI 3.57 vs
    our 3.39 points, both level with us on 20). Our analogs did not reproduce 22; `gen237/nestedH_*` (nested windows, high visit load) does (237), but changes that help
@@ -632,6 +632,7 @@ index (7) and the lessons (8).
 | 238 | [Parameter screen on the hungry test bed](ideas/238_parameter_screen_on_the_hungry_test_bed.md) | failed | 11 variants on nestedH + t24; only `RUIN_MAX` 40 passed stage 1 (−1.13%, t −1.9); stage 2 −0.68% (t −1.48), guard gen12 +0.27%: instance-specific, parameters flat in the hungry regime too |
 | 239 | [Gated small ruins, judge A/B](ideas/239_iteration_of_238_gated_small_ruins_judge_ab.md) | failed | `RUIN_MAX` 40 only for N > 1000, urban ≥ 0.7, distinct windows ≥ 0.05 N: test 22 +0.012 points (se 0.023, 10 draws), the rest unchanged; the per-test judge A/B is a usable instrument |
 | 240 | [Fleet squeeze on the test-22 type](ideas/240_fleet_squeeze_on_the_test_22_type.md) | failed | nestedH: the search keeps 3–4 routes too many (cap −2.3 to −6.7%, squeeze by 4 at 40% −2.4%), other types lose; the gate of 239 holds on no judge test (probe), A/B not run |
+| 241 | [Fleet race](ideas/241_iteration_of_240_fleet_race.md) | failed | squeezed vs release line from the same state on fee-heavy, deadline-bound N > 1000: local −1.20% on raced pairs (t −4.7), judge 10 draws 91.264 vs 91.451 (−0.19, se 0.075) |
 
 Status values: proposed / in progress / worked / partial / failed.
 

@@ -44,3 +44,17 @@ Rule, fixed in advance:
 `capK` as in 240. The race keeps the line-1 state, its cost and best in `raceS`, `raceCost`, `raceBest`, `raceOut`; the stall reset is
 off in line 1. The release line runs with `frac` computed from a clock shifted by line 1's duration; after the decision `frac` runs
 linearly from its value to 1 at the end of the search. When the gate does not hold, `race` = 4 and the clock is the release's.
+
+- **Commit:** `211ddc7` (race on, `RACE_T` 0.2), ten submissions 11:12–11:59 UTC 2026-11-27 (5-minute gap since that morning);
+  reverted in `76e7ab9`, release resubmitted as the last submission (12:2x UTC).
+- **Results:** stage 1 (seeds 5501–5504): raced pairs `RACE_T` 0.2 −1.82% (se 0.46, t −3.9, n 16), 0.15 −1.69%; all non-raced
+  instances (k21–k25 a/b, t24) identical. Stage 2 (seeds 5511–5516, 8 instances): raced pairs **−1.20%** (se 0.26, t −4.7, n 45);
+  nestedH_1/2/4 −2.0 to −3.0%, nestedH_3 −0.4%, the fresh hungry nH_32375 +0.36%, nH_32376 −0.61%, quarter-load nL −0.2 / −0.6%.
+  Robustness: fuzz 40/40, 12 generated big instances (race fired on the nested ones) valid, times ≤ 9.91 s; ASan / UBSan clean.
+  **Judge: ten draws mean 91.264 (sd 0.228, 90.94–91.66) against the release's 112 draws 91.451 (sd 0.236): −0.187, se 0.075.**
+  Side screens (none adopted): earlier race starts (25 / 30%) −0.4 / −1.0% on nestedH (worse than 40%); depth 1 / 2 / 4 races for
+  N ≤ 1000 on types 17–19 +0.03 to +0.18%; ungated depth 1 / 2 races on big rural types ±0.07%; on the test-7 analogs +0.04 / +0.06%.
+- **Verdict:** failed: the judge mean is below the release's by more than the rule's 0.16.
+- **Lessons:** a change that passes both local stages cleanly can still lose on the judge (2.5 se here): the local hungry test bed is
+  not the judge's test 22 (or the race fires on judge tests our analogs do not represent). Totals only were read; which tests moved is
+  not known and was not looked at.
