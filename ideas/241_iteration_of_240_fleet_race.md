@@ -62,3 +62,9 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Lessons:** a change that passes both local stages cleanly can still lose on the judge (2.5 se here): the local hungry test bed is
   not the judge's test 22 (or the race fires on judge tests our analogs do not represent). Totals only were read; which tests moved is
   not known and was not looked at.
+- **Second series (user's order 2026-11-27: "try it again with 20 submissions"):** the same code (`d7e8778` = `211ddc7`), twenty
+  submissions 12:55–14:34 UTC: mean **91.427** (sd 0.172, 91.09–91.82), −0.023 against the release (se 0.044). All 30 draws: **91.372**
+  (sd 0.204) against the release's 113 draws 91.450: **−0.077, se 0.043, t −1.8**. Decision rule stated before the series: keep 241 only
+  if its 30-draw mean is above the release's; it is not, so the release is the last submission again (`6619564`, 14:40 UTC).
+  The two series differ by 0.16 (se 0.08): the first ten were partly bad luck, but no gain shows; on the judge the race is at best
+  neutral.
