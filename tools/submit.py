@@ -6,6 +6,7 @@ Usage:
   tools/submit.py --dry-run  run the safety checks and log in, but do not submit
   tools/submit.py --status   print the result of the latest submission on the judge (no submit)
   tools/submit.py --no-wait  submit and log it, but do not wait for the result (series: one every 301 s)
+  tools/submit.py --code=C   submit src/utvonal.cpp as committed in C (pushed, with a logged run), not the working tree
 
 Credentials come from the environment variables ALGOPRO_USER, ALGOPRO_PASSWORD, or from the git-ignored file
 .env in the repo root (KEY=VALUE lines). Never commit them.
@@ -41,16 +42,18 @@ def git(*args):
 
 # ---------------------------------------------------------------- safety checks
 
-def check_repo():
-    if git("status", "--porcelain", "--", "src", "tools"):
+def check_repo(target="HEAD"):
+    if target == "HEAD" and git("status", "--porcelain", "--", "src", "tools"):
         die("src/ or tools/ has uncommitted changes")
-    head = git("rev-parse", "HEAD")
+    head = git("rev-parse", target)
+    if not head:
+        die(f"unknown commit {target}")
     if not git("branch", "-r", "--contains", head):
         die("HEAD is not pushed")
-    short = git("rev-parse", "--short", "HEAD")
+    short = git("rev-parse", "--short", head)
     # the logged run must be of the code at HEAD: any commit since the last change of src/ has the same code
-    code = git("log", "-1", "--format=%h", "--", "src")
-    same = set(git("log", "--format=%h", f"{code}~1..HEAD").split())
+    code = git("log", "-1", "--format=%h", head, "--", "src")
+    same = set(git("log", "--format=%h", f"{code}~1..{head}").split())
     last = {}
     with open(LOG) as f:
         for row in csv.DictReader(f):
@@ -183,7 +186,7 @@ def submission_ids(page):
     return re.findall(r'data-submission="(\d+)"', page)
 
 
-def submit(s):
+def submit(s, src=None):
     url, page = submissions_page(s)
     forms = [f for f in forms_of(page) if "multipart" in f["enctype"] and f["files"]]
     if not forms:
@@ -201,7 +204,8 @@ def submit(s):
     body = b""
     for k, v in fields.items():
         body += f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
-    src = open(SOURCE, "rb").read()
+    if src is None:
+        src = open(SOURCE, "rb").read()
     body += (f'--{boundary}\r\nContent-Disposition: form-data; name="{form["files"][0]}"; filename="utvonal.cpp"\r\n'
              f"Content-Type: text/x-c++src\r\n\r\n").encode() + src + b"\r\n"
     body += f"--{boundary}--\r\n".encode()
@@ -294,7 +298,8 @@ def report(s, sid, save=None):
 
 def main():
     args = sys.argv[1:]
-    unknown = [a for a in args if a not in ("--status", "--dry-run", "--no-wait")]
+    target = next((a.split("=", 1)[1] for a in args if a.startswith("--code=")), "HEAD")
+    unknown = [a for a in args if a not in ("--status", "--dry-run", "--no-wait") and not a.startswith("--code=")]
     if unknown:  # an unknown option (e.g. --help) must never fall through to a submission
         die(f"unknown option {' '.join(unknown)}; usage: see the top of tools/submit.py")
     s = Session()
@@ -305,13 +310,16 @@ def main():
             die("no submissions yet")
         report(s, ids[0])
         return
-    short, code = check_repo()
+    short, code = check_repo(target)
     check_gap()
     login(s)
     if "--dry-run" in args:
         print(f"dry run: checks passed for code commit {code} (HEAD {short}), login ok")
         return
-    sid, lang = submit(s)
+    src = None if target == "HEAD" else subprocess.run(["git", "show", f"{code}:src/utvonal.cpp"], cwd=ROOT, capture_output=True).stdout
+    if src is not None and not src:
+        die(f"no src/utvonal.cpp in {code}")
+    sid, lang = submit(s, src)
     now = time.time()
     new = not os.path.exists(SUBLOG)
     with open(SUBLOG, "a", newline="") as f:
