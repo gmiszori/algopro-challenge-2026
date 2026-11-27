@@ -633,6 +633,7 @@ index (7) and the lessons (8).
 | 239 | [Gated small ruins, judge A/B](ideas/239_iteration_of_238_gated_small_ruins_judge_ab.md) | failed | `RUIN_MAX` 40 only for N > 1000, urban ≥ 0.7, distinct windows ≥ 0.05 N: test 22 +0.012 points (se 0.023, 10 draws), the rest unchanged; the per-test judge A/B is a usable instrument |
 | 240 | [Fleet squeeze on the test-22 type](ideas/240_fleet_squeeze_on_the_test_22_type.md) | failed | nestedH: the search keeps 3–4 routes too many (cap −2.3 to −6.7%, squeeze by 4 at 40% −2.4%), other types lose; the gate of 239 holds on no judge test (probe), A/B not run |
 | 241 | [Fleet race](ideas/241_iteration_of_240_fleet_race.md) | failed | squeezed vs release line from the same state on fee-heavy, deadline-bound N > 1000: local −1.20% on raced pairs (t −4.7), judge 30 draws 91.372 vs 91.450 (−0.08, se 0.043) |
+| 242 | [Test 24: race, two runs, hot-phase portfolio](ideas/242_t24_basin_diagnostics.md) | failed | real t24, 16–32 seeds: race −0.06%, two runs −0.01%, portfolio −0.12% (k24 analogs +0.65%); the basin shows at 40% but choosing costs what it gains |
 
 Status values: proposed / in progress / worked / partial / failed.
 
