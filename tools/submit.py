@@ -5,7 +5,7 @@ Usage:
   tools/submit.py            submit the committed HEAD version, wait for the result, print it
   tools/submit.py --dry-run  run the safety checks and log in, but do not submit
   tools/submit.py --status   print the result of the latest submission on the judge (no submit)
-  tools/submit.py --no-wait  submit and log it, but do not wait for the result (series: one every 121 s)
+  tools/submit.py --no-wait  submit and log it, but do not wait for the result (series: one every 301 s)
 
 Credentials come from the environment variables ALGOPRO_USER, ALGOPRO_PASSWORD, or from the git-ignored file
 .env in the repo root (KEY=VALUE lines). Never commit them.
@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "src", "utvonal.cpp")
 LOG = os.path.join(ROOT, "results", "log.csv")
 SUBLOG = os.path.join(ROOT, "results", "submissions.csv")
-MIN_GAP = 121  # seconds between submissions (judge: 120)
+MIN_GAP = 301  # seconds between submissions (judge: 300 since 2026-11-27 09:53 UTC, before 120)
 
 
 def die(msg):
@@ -212,6 +212,11 @@ def submit(s):
         new = [i for i in submission_ids(submissions_page(s)[1]) if i not in before]
     if not new:
         msg = re.findall(r'class="alert[^"]*"[^>]*>(.*?)</div>', page, re.S)
+        try:  # CMS reports a refusal as a notification (e.g. "Túl gyakori beküldések!")
+            notes = json.loads(s.get(BASE + "/notifications")[1])
+            msg = msg or [n["subject"] + ": " + n["text"] for n in notes[-1:] if n.get("level") == "error"]
+        except Exception:
+            pass
         die("submission not accepted: " + (" ".join(re.sub(r"<[^>]+>|\s+", " ", m) for m in msg) or "unknown"))
     return new[0], fields.get("language", "")
 

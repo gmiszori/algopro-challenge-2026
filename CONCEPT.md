@@ -240,7 +240,8 @@ git-ignored `.env`, never in the repo), waits, prints the per-test result and ap
 `results/submissions.csv` and `results/judge/<commit>.txt`. It refuses unless src/ and tools/ are committed and
 pushed and `results/log.csv` has a fully feasible run of the same code.
 
-- Rules: ≥ 2 minutes between submissions (5.9); the **last** submission is re-run on the hidden set (5.4); ties
+- Rules: ≥ 2 minutes between submissions (5.9), **raised to 5 minutes by the organisers on 2026-11-27 09:53 UTC** (announcement "5 perces minimum
+  beküldési intervallum", because of the number of submissions; `MIN_GAP` 301; a refusal comes as a CMS notification, which `submit.py` now prints); the **last** submission is re-run on the hidden set (5.4); ties
   are broken by the time of the last submission (6.1); "methodically exploiting the judge's answers" leads to
   disqualification (7.1).
 - Our policy (user's decisions): submitting without asking is allowed, also speed probes of fixed-work builds
