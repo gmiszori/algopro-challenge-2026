@@ -348,15 +348,18 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
 3. **Exact speed-ups:** 222–224 took out about 13% of the time (×0.937 and ×0.924 locally). Profile before them (t24 / r20 / s13a): `fastSlot` 25 / 22 / 26%,
    the scan itself 21 / 27 / 29%, `callExcluded` 13 / 19 / 8%, updates of the route state 16 / 13 / 18%. A sharper call bound (216), stored matrix entries, day contexts and
    kept slot bounds (222, 224) are slower; no larger lever is known.
-4. **Test 22 is compute-starved** (235, judge diagnostic 2026-11-26): a quarter of the search costs 3.4% on the real 22 against 1.5% on
+4. **Fleet size on deadline-bound, fee-heavy instances** (240): on `gen237/nestedH_*` a fleet cap 3–4 routes under the search's own count is −2.3 to −6.7%,
+   more than 4× compute (−1.1%); on the other big types the natural fleet is right. Needs an in-run decision (no gate tuned on judge tests: the gate of
+   239 holds on no preliminary test, so 239 measured nothing).
+5. **Test 22 is compute-starved** (235, judge diagnostic 2026-11-26): a quarter of the search costs 3.4% on the real 22 against 1.5% on
    20 and 1.3% on our analogs of the type, about 1.7% per doubling, the size of the rivals' lead there (Brandschott and Quantum AI 3.57 vs
    our 3.39 points, both level with us on 20). Our analogs did not reproduce 22; `gen237/nestedH_*` (nested windows, high visit load) does (237), but changes that help
    there need not help 22 (238, 239). Profile on it: insertion 84% as everywhere, the search still improves 2.3% in its last 15%.
    Before 235: **The urban many-window type** (20, 22) is the largest method gap (10× compute −1.6%, 100× −2.1%); 159, 188, guided local search (226, 227) and many others
    failed. The user has no structural idea for it either (2026-11-26).
-5. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again.
-6. **Tight K** (180): failures start at a tightness of 0.8, the official K-limited tests are at 0.3–0.4: not worth work.
-7. **Robustness before the end** (run 2026-11-26 on the release code, judge build, wall clock): `tools/fuzz_border.sh` (new) at the
+6. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again.
+7. **Tight K** (180): failures start at a tightness of 0.8, the official K-limited tests are at 0.3–0.4: not worth work.
+8. **Robustness before the end** (run 2026-11-26 on the release code, judge build, wall clock): `tools/fuzz_border.sh` (new) at the
    groups' N limits 25, 50, 100, 200, 400, 600, 800, 1000, 1200, 1500, both K regimes, Q up to 40: 97 of 100 valid; the 3 invalid ones
    (b50017, b50019, b50021: N 400/600, K 10/15, afternoon windows, M 36000) have the idea-180 tightness 1.2–1.4 (a per-day
    Clarke-Wright needs more routes than K on the worst day), far beyond the official 0.3–0.4: generator artefacts, as in 180.
@@ -627,6 +630,7 @@ index (7) and the lessons (8).
 | 237 | [Window models](ideas/237_iteration_of_236_window_models.md) | worked (diagnostic) | `nested` windows (start 7:30–9:30, 2–4 h) with daily 0.28 reproduce test 22's slope: +3.09% at quarter search (se 0.66) vs +1.04% for `unique`; test bed `gen237/nestedH_*` (deadline-bound routes, high visit load) |
 | 238 | [Parameter screen on the hungry test bed](ideas/238_parameter_screen_on_the_hungry_test_bed.md) | failed | 11 variants on nestedH + t24; only `RUIN_MAX` 40 passed stage 1 (−1.13%, t −1.9); stage 2 −0.68% (t −1.48), guard gen12 +0.27%: instance-specific, parameters flat in the hungry regime too |
 | 239 | [Gated small ruins, judge A/B](ideas/239_iteration_of_238_gated_small_ruins_judge_ab.md) | failed | `RUIN_MAX` 40 only for N > 1000, urban ≥ 0.7, distinct windows ≥ 0.05 N: test 22 +0.012 points (se 0.023, 10 draws), the rest unchanged; the per-test judge A/B is a usable instrument |
+| 240 | [Fleet squeeze on the test-22 type](ideas/240_fleet_squeeze_on_the_test_22_type.md) | failed | nestedH: the search keeps 3–4 routes too many (cap −2.3 to −6.7%, squeeze by 4 at 40% −2.4%), other types lose; the gate of 239 holds on no judge test (probe), A/B not run |
 
 Status values: proposed / in progress / worked / partial / failed.
 
