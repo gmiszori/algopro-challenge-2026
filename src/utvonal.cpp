@@ -129,6 +129,10 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #ifndef FM_AT
 #define FM_AT 0.4  // idea 050: one fleet-minimisation attempt at this fraction of the search time
 #endif
+#ifndef DS_D
+#define DS_D 0  // idea 240: gated squeeze by DS_D routes at FM_AT (0 = off)
+#endif
+static bool dsGate;
 #ifndef FM_BUDGET
 #define FM_BUDGET 0.5  // idea 050: seconds for that attempt
 #endif
@@ -931,8 +935,7 @@ static void checkRebuild(const GRoute &r) {
 }
 #endif
 
-// Day q (not empty): tau changes by dl, the new values in closed form (idea 222). A later departure is absorbed by the
-// waiting (stops with cw >= dl keep their service start), an earlier one moves the stops as far as their windows allow.
+// Day q: tau changes by dl, new values in closed form (idea 222); waiting absorbs a later departure, windows an earlier.
 static void shiftDay(GRoute &r, int q, int dl) {
 	Day &d = r.dy[q];
 	PS *const ps = r.ps.data() + d.off;
@@ -1666,8 +1669,7 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
 	}
 }
 
-// Candidate routes of reinsert: the distinct live routes of c's neighbours, at most CAND_ROUTES (idea 007). The marks
-// are never cleared, so a stale mark can skip a route in a later call for c (harmless, idea 013; kept for the decisions).
+// Candidate routes: distinct live routes of c's neighbours, at most CAND_ROUTES (007); stale marks kept (013).
 static vector<int> candMark;
 static int candR[NBR_C + 8], candHint[NBR_C + 8], nCand;  // candidate routes, the neighbour of c that gave each
 
@@ -1731,7 +1733,7 @@ static double singletonCost(int c) {
 }
 
 static double segScale = 1;  // idea 193: share of one search in the total search time
-static int routeCap;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
+static int routeCap, capK;  // reinsert opens a route only while fewer routes than this are live (K; less in fleetMin)
 
 static bool homeOn = false;  // only in the recreate of the main loop
 // of the customers of the last ruin: the route and the last stop before it that stays
@@ -2110,7 +2112,7 @@ static void spSolve(vector<Route> &sol, double endTime) {
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
 	switchLB.assign(N + 1, 0);
 	cur = start;
-	routeCap = K;
+	routeCap = capK = K;
 	routeOf.assign(N + 1, -1);
 	compact();
 	reindex();
@@ -2121,7 +2123,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 	oldPred.assign(N + 1, 0);
 	// idea 156: a start with more than K routes (squeeze): the search runs with the fleet capped at its current
 	// size, one route is removed every SQ_STEP of the search, and the best is recorded only once K is reached
-	bool sqActive = (int)cur.size() > K;
+	bool sqActive = (int)cur.size() > capK;
 	double sqNext = 0;
 	if (sqActive) {
 		routeCap = (int)cur.size();
@@ -2135,7 +2137,8 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 	long long iter = 0;
 	[[maybe_unused]] long long accepted = 0, improved = 0;  // for the debug output
 	double temp = temp0;
-	bool fmDone = false, fmTrial = false;
+	bool fmDone = false, fmTrial = false, dsTrial = false;
+	double dsEnd = 0;
 	double lastImpFrac = 0, lastFrac = 0;  // idea 132
 	double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
 	vector<GRoute> fmPre;
@@ -2163,7 +2166,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 #endif
 			if (fmTrial && now >= fmTrialEnd) {  // idea 050: no new best with one route fewer -> back
 				fmTrial = false;
-				routeCap = K;  // idea 093: the fleet is capped only during the trial
+				routeCap = capK;  // idea 093: the fleet is capped only during the trial
 				DBG("fleetMin trial: %s (best %.0f, before %.0f)\n", bestCost < fmPreBest - 1e-6 ? "kept" : "undone",
 					bestCost, fmPreBest);
 				if (bestCost >= fmPreBest - 1e-6) {
@@ -2193,15 +2196,15 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 			if (sqActive && now >= sqNext) {  // idea 156
 				compact();
 				routeCap = min(routeCap, liveRoutes());
-				if (liveRoutes() > K && fleetMin(min(endTime, now + SQ_FM_T))) {
+				if (liveRoutes() > capK && fleetMin(min(endTime, now + SQ_FM_T))) {
 					compact();
 					routeCap = liveRoutes();
 					curCost = totalCost(cur);
 				}
 				sqNext = elapsed() + SQ_STEP * (endTime - t0);
-				if (liveRoutes() <= K) {
+				if (liveRoutes() <= capK) {
 					sqActive = false;
-					routeCap = K;
+					routeCap = capK;
 					DBG("squeeze: %d routes at %.2f, cost %.0f (fallback %.0f)\n", liveRoutes(), frac, curCost, bestCost);
 					if (curCost < bestCost - 1e-6) {
 						bestCost = curCost;
@@ -2209,6 +2212,28 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 						lastImpFrac = frac;
 					}
 				}
+			}
+			if (dsTrial && now >= dsEnd) {  // idea 240: no new best -> back
+				dsTrial = false;
+				DBG("squeeze 240: %s\n", bestCost < fmPreBest - 1e-6 ? "kept" : "undone");
+				if (bestCost >= fmPreBest - 1e-6) {
+					sqActive = false;
+					routeCap = capK = K;
+					cur = move(fmPre);
+					reindex();
+					curCost = fmPreCost;
+				}
+			}
+			if (dsGate && !fmDone && frac >= FM_AT) {  // idea 240
+				fmDone = dsTrial = sqActive = true;
+				fmPre = cur;
+				fmPreCost = curCost;
+				fmPreBest = bestCost;
+				compact();
+				capK = max(1, liveRoutes() - DS_D);
+				routeCap = liveRoutes();
+				sqNext = now;
+				dsEnd = now + 0.3 * (endTime - t0);
 			}
 			if (!fmDone && !sqActive && frac >= FM_AT) {
 				fmDone = true;
@@ -2383,9 +2408,8 @@ static inline void compose(long long &a1, long long &b1, long long a2, long long
 	a1 += a2;
 }
 
-// Optimal split of a giant tour (Prins 2004): dp[k][j] = cheapest cost of the first j customers in k routes (K < N;
-// dp[0][j]: any number). Route i+1..j is extended one customer at a time with its exact cost; feasibility is monotone
-// in j, so the extension stops at the first infeasible j. Returns false if no feasible split exists.
+// Optimal split of a giant tour (Prins 2004): dp[k][j] = cheapest first j customers in k routes; feasibility is
+// monotone in j. Returns false if no feasible split exists.
 static bool splitTour(const vector<int> &tour, vector<GRoute> &routes) {
 	const bool byCount = K < N;  // the route count is a DP dimension only if K limits it
 	const int rows = byCount ? K + 1 : 1;
@@ -2684,6 +2708,13 @@ int main() {
 	initFixedWork();
 #endif
 	readInput();
+	if constexpr (DS_D > 0) {  // idea 240: gate of 239 (test 22 type)
+		set<pair<int, int>> win;
+		int urb = 0;
+		for (int i = 1; i <= N; i++) win.insert({cust[i].a, cust[i].b}), urb += cust[i].r;
+		dsGate = N > 1000 && urb >= 0.7 * N && (int)win.size() >= 0.05 * N;
+		DBG("gate 240: urban %d, windows %zu -> %d\n", urb, win.size(), dsGate);
+	}
 	LAM_F = SLACK_F * (double)min(S[0], S[1]) / M;
 	LAM_F0 = LAM_F * SLACK_C0;
 	LAM_T = LAM_F * SLACK_C1 / (double)M;
