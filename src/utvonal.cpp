@@ -130,7 +130,7 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #define FM_AT 0.4  // idea 050: one fleet-minimisation attempt at this fraction of the search time
 #endif
 #ifndef DS_D
-#define DS_D 0  // idea 240: gated squeeze by DS_D routes at FM_AT (0 = off)
+#define DS_D 4  // idea 240: gated squeeze by DS_D routes at FM_AT (0 = off)
 #endif
 static bool dsGate;
 #ifndef FM_BUDGET
@@ -2720,6 +2720,7 @@ int main() {
 	LAM_T = LAM_F * SLACK_C1 / (double)M;
 	DBG("N=%d Q=%d K=%d C=%d M=%d V=%d T=%d G=%lld (read %.2fs)\n", N, Q, K, C, M, V, T, G, elapsed());
 	vector<Route> routes = solve();
+	if (dsGate) routes = singletons();  // idea 240 probe: shows where the gate holds
 	if (singletonsFeasible()) {
 		vector<Route> s = singletons();
 		if (routes.empty() || solutionCost(s) < solutionCost(routes)) routes = s;
