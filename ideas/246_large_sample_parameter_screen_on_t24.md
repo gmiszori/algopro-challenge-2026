@@ -28,3 +28,14 @@ Then the judge head to head (20 + 20, totals only, release last unless the new m
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`-D` builds `build/x240/p24_*`).
+- **Results:** fixed work at judge level, no invalid output. Stage 1, t24 seeds 6001–6064 (64 pairs each): **`RUIN_MAX` 40 −0.701%
+  (se 0.149, t −4.71)**, 60 −0.332% (t −2.12), 120 +0.065%; `TEMP_FACTOR` 12 −0.320% (t −2.21), 27 −0.216%; `FM_AT` 0.5 −0.164%, 0.3
+  −0.099%; `CAND_ROUTES` 14 +0.022%, 30 ±0 (decision-identical: the cap does not bind). Stage 2, `RUIN_MAX` 40, fresh seeds: t24
+  6101–6164 **−0.419% (se 0.154, t −2.73)**; k21–k25 a/b seeds 6101–6104 (40 pairs) **+0.104%** (se 0.236): k23a +1.48, k22a +0.64,
+  k24b +0.43, k25b −1.25, k25a −0.58%, the rest within ±0.15%.
+- **Verdict:** failed (near miss): t24 passes (−0.42%, t −2.73), the analogs' +0.104% misses the rule's +0.1% by 0.004 (se 0.24).
+- **Lessons:** on the real t24 smaller ruins are clearly better (monotone: 40 < 60 < 85 < 120), robust over 128 seeds; the earlier
+  screens could not see it on t24 with their few seeds per instance. The guard of 40 pairs cannot resolve ±0.1%: 247 repeats the test
+  for N > 1000 only, with a larger guard.

@@ -641,6 +641,7 @@ index (7) and the lessons (8).
 | 243 | [Fair race for the fleet trial](ideas/243_fair_race_for_the_fleet_trial.md) | failed | the trial against the pre-trial best is biased but harmless: a fair race from the same state is +0.006% (202 pairs, all suites), t12 +0.19% |
 | 244 | [Split starts for K = N](ideas/244_split_starts_for_k_equal_n.md) | failed | stage 1 −0.085% (t −1.25, 210 pairs): N > 1000 −0.37%, type 17 +1 to +2.4% |
 | 245 | [Split starts above N 1000](ideas/245_iteration_of_244_split_starts_for_large_n.md) | failed | fresh seeds −0.153% (t −1.09, 88 pairs): t24 +0.34%, hungry urban −0.6 to −1.5% |
+| 246 | [Large-sample parameter screen on t24](ideas/246_large_sample_parameter_screen_on_t24.md) | failed (near miss) | `RUIN_MAX` 40 on the real t24: −0.70% (t −4.7) and −0.42% (t −2.7) on 2 × 64 seeds; big analogs +0.104% (rule +0.1) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
