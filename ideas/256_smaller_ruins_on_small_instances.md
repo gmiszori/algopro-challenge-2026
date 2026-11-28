@@ -54,6 +54,6 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Judge:** head to head 20 + 20 alternating, 2026-11-28 11:14–14:36 UTC, totals only, no errors: 256 **91.473** (se 0.054,
   20 draws) vs release `6619564` 91.419 (se 0.048, 20 draws), difference +0.054 (se about 0.072). By the rule (new mean at least
   the release's) 256 was submitted last (14:41, 90.76); with it 21 draws mean 91.439, sd 0.281, best 92.06 (our best draw so far).
-- **Verdict:** worked (adopted): both local stages passed, judge neutral to slightly positive as expected (tests 6–10 are about
-  0.5 of the 25 test weights' room); last submission `19058fe`.
+- **Verdict:** worked (adopted): both local stages passed, judge neutral to slightly positive, as expected for a change that touches only tests 6–10;
+  last submission `19058fe`.
 - **Lessons:** the ruin limit was tuned on N ≥ 300; on N 110 a smaller limit helps the K-limited instances.
