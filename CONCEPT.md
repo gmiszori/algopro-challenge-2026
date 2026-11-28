@@ -370,7 +370,7 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
    (b50017, b50019, b50021: N 400/600, K 10/15, afternoon windows, M 36000) have the idea-180 tightness 1.2–1.4 (a per-day
    Clarke-Wright needs more routes than K on the worst day), far beyond the official 0.3–0.4: generator artefacts, as in 180.
    `tools/fuzz.sh 40 23100 4`: 40 of 40 valid. Time: max 9.91 s with 4 runs at once, 9.92 s with 8 copies of N 1500 / Q 40 on 4 cores.
-   Nothing to fix.
+   Nothing to fix. Fuzz of 2026-11-28 (`tools/fuzz.sh 40 25100 4`): 37 / 40 valid, the 3 invalid ones K-limited at tightness 0.78–1.09 (250).
 
 Rejected while thinking, not tested: merging identical days (none), early abandonment by estimate (at most +0.05, 020/171 lessons),
 start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 224 made it branch-free instead).
@@ -646,6 +646,7 @@ index (7) and the lessons (8).
 | 247 | [`RUIN_MAX` 40 above N 1000](ideas/247_iteration_of_246_smaller_ruins_above_n_1000.md) | failed | third t24 sample −0.06% (unbiased samples −0.24% together); type 23 analogs +1.2 to +2.0% |
 | 248 | [`TEMP_FACTOR` 12](ideas/248_iteration_of_246_cooler_start_temperature.md) | failed | t24 −0.28% (t −1.64, 64 fresh seeds), others +0.01% (136 pairs) |
 | 249 | [`TEMP_FACTOR` 12, second sample](ideas/249_iteration_of_248_cooler_start_confirmation.md) | failed | t24 +0.08%; unselected samples pooled −0.10% (t −0.82, 128 pairs) |
+| 250 | [Faster squeeze for very tight K](ideas/250_squeeze_speed_for_very_tight_k.md) | failed | fuzz 2026-11-28: 3 / 40 invalid at tightness 0.78–1.09 (f25114 solvable with 16× compute); faster squeeze does not help |
 
 Status values: proposed / in progress / worked / partial / failed.
 
