@@ -286,6 +286,13 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 **Goal (user, 2026-11-26):** win the online round on the hidden tests (mean of the last submission) **and** be first on the
 preliminary leaderboard (best draw). Work on `main` (user, 2026-11-26).
 
+**Overnight 2026-11-27/28 (ideas 240–252, all failed):** fleet size on hungry urban instances (240, 241: large local gains, judge
+head to head neutral, 50 + 50 draws +0.003, se 0.044), t24 basins (242), fair fleet trial (243), split starts (244, 245), large-sample
+knob screens on the real t24 (246–249: best-of-nine winners shrink to noise on fresh 64-seed samples), tight-K squeeze (250), the
+partition for 700 < N ≤ 1000 (251, 252). Release unchanged; recent means: release 91.453 (164 draws), Brandschott 91.566 (last 25),
+marciprim 91.421, Quantum 91.337. Where the rivals lead (their recent means): 22 (+0.19), 24 (+0.10), 23 (+0.08), 19 (+0.07), 20 (+0.06),
+7 (+0.04), 12 (+0.03); we lead on 17 (+0.10), 13, 14, 18, 21.
+
 **Last submission: `16bea4d`** (2026-11-26 13:57, idea 225, a bundle of four near misses, on top of 224, 223, 222, 219, 214 / 215 and 210). Code at HEAD: the same
 program.
 
