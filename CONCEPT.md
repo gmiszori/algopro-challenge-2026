@@ -383,6 +383,11 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
    Nothing to fix. Fuzz of 2026-11-28 (`tools/fuzz.sh 40 25100 4`): 37 / 40 valid, the 3 invalid ones K-limited at tightness 0.78–1.09 (250). On the last submission `19058fe` (2026-11-28 16:40 UTC): `tools/fuzz.sh 100 26000 4` 100 / 100 valid;
    `tools/fuzz_border.sh 6 52600 4` 59 / 60 valid (b52657: N 1500, K 37, afternoon windows, tightness 0.89), max time 9.91 s.
 
+9. **Headroom on small instances after 256** (diagnostic, 2026-11-28): 8× against 1× compute (fixed work at judge level, 256 code,
+   seeds 8801–8802) on the 19 K-limited N 110 instances: **−0.32%** (se 0.11, 38 pairs; y7k_1.0_real and y7r2 −1.29%, half the
+   instances within ±0.1%). Through the cubic score that is about 0.01 points for a test of the type: the N 100–236 range is
+   converged; 259–260 (runs, temperature, ruin mix) found nothing there either.
+
 Rejected while thinking, not tested: merging identical days (none), early abandonment by estimate (at most +0.05, 020/171 lessons),
 start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 224 made it branch-free instead).
 
