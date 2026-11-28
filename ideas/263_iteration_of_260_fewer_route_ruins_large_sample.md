@@ -31,3 +31,11 @@ Stage 1 uses `build/x260/D` (changes all N, only N < 236 measured) against `buil
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`-D` build `build/x260/D` against `build/x260/base` = `19058fe`).
+- **Results:** fixed work at judge level, fresh seeds 9001–9012, 43 instances, 516 pairs, no invalid output: `R_STR` 0.90 − 256
+  **−0.012%** (se 0.021, t −0.58); instance level −0.012% (t −0.57, 28 of 43 better). Groups: N 110 K-limited +0.028%, gen14 K = N
+  −0.049%, small K = N −0.040%, v07 −0.027%.
+- **Verdict:** failed (needed ≤ −0.04% with t ≤ −2.5).
+- **Lessons:** the −0.047% of 260 was the winner's curse of a seven-variant screen; the true effect is within ±0.03% of zero, which
+  is not worth a change.
