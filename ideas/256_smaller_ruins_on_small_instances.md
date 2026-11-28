@@ -51,6 +51,9 @@ _Filled in after implementation. This is the only section that may be edited lat
   - Fuzz `tools/fuzz.sh 40 25600 4`: 39 of 40 valid; f25628 (N 837, K 20) is invalid with the release build too (the
     tight-K case of 250, N outside the changed range).
   - Local tests (`run_all.sh`, judge build): t06 34285294.00 (release 34285307.31), t04 identical; t12 / t18 / t24 (N ≥ 236, unchanged code path) differ by wall-clock noise only.
-- **Judge:** head to head 20 + 20 alternating from 2026-11-28 11:14 UTC (pending).
-- **Verdict:** passed both local stages (pending the judge).
+- **Judge:** head to head 20 + 20 alternating, 2026-11-28 11:14–14:36 UTC, totals only, no errors: 256 **91.473** (se 0.054,
+  20 draws) vs release `6619564` 91.419 (se 0.048, 20 draws), difference +0.054 (se about 0.072). By the rule (new mean at least
+  the release's) 256 was submitted last (14:41, 90.76); with it 21 draws mean 91.439, sd 0.281, best 92.06 (our best draw so far).
+- **Verdict:** worked (adopted): both local stages passed, judge neutral to slightly positive as expected (tests 6–10 are about
+  0.5 of the 25 test weights' room); last submission `19058fe`.
 - **Lessons:** the ruin limit was tuned on N ≥ 300; on N 110 a smaller limit helps the K-limited instances.

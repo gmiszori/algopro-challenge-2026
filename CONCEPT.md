@@ -293,8 +293,10 @@ partition for 700 < N ≤ 1000 (251, 252). Release unchanged; recent means: rele
 marciprim 91.421, Quantum 91.337. Where the rivals lead (their recent means): 22 (+0.19), 24 (+0.10), 23 (+0.08), 19 (+0.07), 20 (+0.06),
 7 (+0.04), 12 (+0.03); we lead on 17 (+0.10), 13, 14, 18, 21.
 
-**Last submission: `16bea4d`** (2026-11-26 13:57, idea 225, a bundle of four near misses, on top of 224, 223, 222, 219, 214 / 215 and 210). Code at HEAD: the same
-program.
+**Last submission: `19058fe`** (2026-11-28 14:41 UTC, idea 256: ruin limit 0.36 N, at least 40, for 100 ≤ N < 236, on top of the
+release `16bea4d` = `6619564`). Head to head 20 + 20 (totals only): 256 91.473 (se 0.054) vs release 91.419 (se 0.048). Ranking
+2026-11-28 14:45 UTC: best draws Brandschott 92.14, szdafc 92.11, we 92.06 (third); last 25 means Brandschott 91.566, we 91.423,
+Quantum AI 91.239, szdafc 91.330.
 
 **Judge means under the new targets** (totals only, submissions after 2026-11-24 22:00; all valid, judge times at most 9.906 s):
 
@@ -308,6 +310,7 @@ program.
 | `f5b0bbb` | 223 + 224 (exact, time ×0.92) | 5 | 91.196 | 0.138 | 0.062 | 91.35 |
 | `16bea4d` | 225 (bundle of four near misses) | 5 | 91.384 | 0.263 | 0.118 | 91.67 |
 | `16bea4d` (release, pooled) | resubmitted as `eeed51f`, `e091095`, `94b8c8b` | 110 | 91.452 | 0.238 | 0.023 | 91.91 |
+| `19058fe` | 256 (smaller ruins, 100 ≤ N < 236) | 21 | 91.439 | 0.281 | 0.061 | 92.06 |
 
 No difference between neighbouring rows is larger than its error (se of a difference 0.11–0.20); the order of the last rows is the one the
 local measurements predict, it is no proof. The public leaderboard shows the best draw, not the mean.
@@ -659,6 +662,7 @@ index (7) and the lessons (8).
 | 253 | [Daily backbone first](ideas/253_daily_backbone_first_start.md) | failed | t24 (350 daily customers) +0.00% over 32 seeds; the start does not decide the basin |
 | 254 | [No fleet minimisation on t12 / t18](ideas/254_no_fleet_minimisation_on_k_limited_tests.md) | failed | t12 −0.11%, t18 ±0 (t −0.93); the 7-route runs come from the search |
 | 255 | [Ruin size by visit frequency](ideas/255_ruin_size_by_visit_frequency.md) | failed | `RUIN_MAX` 170 on 27 rare-visit instances (act 0.10–0.12): +0.055% (t +0.71, 108 pairs); type 23 −0.08%, 12 +0.14% |
+| 256 | [Smaller ruins on small instances](ideas/256_smaller_ruins_on_small_instances.md) | worked | Ruin limit 0.36 N (≥ 40) for 100 ≤ N < 236: K-limited N 110 −0.212% (t −3.68, 152 fresh pairs), K = N −0.04%; judge 20 + 20: 91.473 vs release 91.419; last submission `19058fe` |
 
 Status values: proposed / in progress / worked / partial / failed.
 
