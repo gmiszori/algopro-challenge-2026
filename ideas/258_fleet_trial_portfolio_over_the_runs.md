@@ -40,7 +40,10 @@ A global run number set in `solve()`'s run loop; `ruinAndRecreate` starts with `
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `5a189cf` (switch `FM_SKIP_RUN`, off by default; reverted).
+- **Results:** stage 1, fixed work at judge level, seeds 8401–8404, 63 instances, 252 pairs, no invalid output; the control build
+  equals 256 (y7q1 seed 8211 identical). `FM_SKIP_RUN` 2 − 256: all **−0.003%** (se 0.030, t −0.10). N 110 K-limited −0.068%
+  (t −1.10), v07 +0.001%, z12 ±0.000%: K < N −0.048% (t −1.08, 108 pairs); K = N +0.030% (t +0.74; z13 +0.07, z15 +0.21).
+- **Verdict:** failed at stage 1 (pooled −0.003% against ≤ −0.08% with t ≤ −1.5; narrowed K < N −0.048% against ≤ −0.15%).
+- **Lessons:** the shared fleet decision of the three runs costs little on average: a run without the trial finds the cheaper
+  fleet on some K-limited seeds, but the trial is right often enough that dropping it in one run of three is a wash.
