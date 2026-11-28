@@ -663,6 +663,7 @@ index (7) and the lessons (8).
 | 254 | [No fleet minimisation on t12 / t18](ideas/254_no_fleet_minimisation_on_k_limited_tests.md) | failed | t12 −0.11%, t18 ±0 (t −0.93); the 7-route runs come from the search |
 | 255 | [Ruin size by visit frequency](ideas/255_ruin_size_by_visit_frequency.md) | failed | `RUIN_MAX` 170 on 27 rare-visit instances (act 0.10–0.12): +0.055% (t +0.71, 108 pairs); type 23 −0.08%, 12 +0.14% |
 | 256 | [Smaller ruins on small instances](ideas/256_smaller_ruins_on_small_instances.md) | worked | Ruin limit 0.36 N (≥ 40) for 100 ≤ N < 236: K-limited N 110 −0.212% (t −3.68, 152 fresh pairs), K = N −0.04%; judge 20 + 20: 91.473 vs release 91.419; last submission `19058fe` |
+| 257 | [Ruin limit across N 100–200](ideas/257_iteration_of_256_ruin_limit_across_n_100_200.md) | no change | gen14 (types 6–10 at N 150–195): 256 − release −0.009% (t −0.2, 80 pairs; K-limited −0.18%), flat 40 − 256 −0.002%: 256 kept |
 
 Status values: proposed / in progress / worked / partial / failed.
 
