@@ -266,6 +266,10 @@ pushed and `results/log.csv` has a fully feasible run of the same code.
   quant 91.06), so on the hidden set (one run of the last submission) the release is ahead on expectation. Largest per-test
   gaps to the rivals' best draws: 22 (3.39 vs 3.50–3.62), 24 (3.47 vs 3.61–3.74), 19, 23, 15.
 - Judge A/B (two versions, totals only, interleaved pairs, ≤ 30 minutes, rule fixed before the first draw) only on the user's order.
+- **Overnight work (user, 2026-11-28 00:10 UTC: "think more and get more points", "the judge idea is good"):** autonomous; every idea
+  has its adoption rule written in its file before the runs; only ideas that pass both local stages go to the judge, there as a head to
+  head alternating with the release (at least 20 + 20 draws, totals only); the release is resubmitted after every judge test, so it is
+  the last submission whenever work stops; no probes that reveal test content, no per-test tuning; summary for the user in the morning.
 - One judge draw varies by ±1 point in total and ±3–6% on single big tests: decide by local seed means.
 - **The user makes the final submission** before 2026-11-29 24:00: the most robust validated version (among
   similar means prefer the better worst seed; the solver stays time-based).
