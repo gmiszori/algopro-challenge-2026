@@ -45,7 +45,15 @@ itself (`cw`) and stays. `checkRebuild` also compares `mk`.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** none; the code is kept as `build/x264/idea264.patch` (on `19058fe`; variant B with `mk` in its own array: `build/x264/vB.cpp`).
+- **Identity (a):** 420 of 420 byte-identical to `19058fe` (the listed sets hold 210 instances, not 230; `FIXED_ITERS` 8000, seeds 5 and 6).
+- **Work:** nestedH_1, judge-level fixed work: the propagation steps that add nothing after the suffix test are 36% (248M of 689M).
+- **Time (c):** user time at `FIXED_ITERS` 8000, one process, alternating, best of 3 on the 10 instances:
+  - `mk` in the stop record (20 bytes): **x1.008** (0.945 t18 to 1.061 morningH_1; nestedH_1 x1.016, t24 x0.955);
+  - variant B, `mk` in its own array (stop record 16 bytes): **x1.001** (0.931 to 1.060).
+  - The two sessions timed the same base binary 0–18% apart (morningH_1 3.05 / 3.60 s): the noise per instance is several percent.
+- **Checks (b):** not run (stopped at (c)).
+- **Verdict:** failed (needed x0.985 with no instance above x1.01).
+- **Lessons:** a third fewer propagation steps does not show as time: the loop reads a contiguous stop array that is in cache and its
+  steps are cheap next to the scattered matrix reads per slot. Callgrind instruction shares overstate such loops on a memory-bound program;
+  only wall time decides an exact speed-up (as 169).

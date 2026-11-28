@@ -676,6 +676,7 @@ index (7) and the lessons (8).
 | 261 | [Smaller ruins on K-limited big instances](ideas/261_smaller_ruins_on_k_limited_big_instances.md) | failed | `RUIN_MAX` 40 / 60 on types 12 and 18: +0.147% (t +1.6; type 18 +0.31%, t +2.5) / +0.060% (88 pairs each); 85 is the optimum from both sides (255) |
 | 262 | [Smaller ruins on big instances with frequent visits](ideas/262_smaller_ruins_on_high_visit_big_instances.md) | failed | `RUIN_MAX` 40 for N > 1000, act ≥ 0.3: 20 instances −0.000% (80 fresh pairs), k24 / h24 +0.69%, t24 −0.26%; the nestedH gains of 247 did not repeat |
 | 263 | [Fewer route ruins, large sample](ideas/263_iteration_of_260_fewer_route_ruins_large_sample.md) | failed | `R_STR` 0.90 for N 100–236 on 516 fresh pairs: −0.012% (t −0.6); 260's −0.047% was the winner's curse |
+| 264 | [Suffix-minimum key ends the propagation](ideas/264_iteration_of_224_suffix_min_key_propagation.md) | failed | Exact (420 of 420 identical), 36% fewer propagation steps on nestedH_1, but time x1.008 / x1.001 (own array), noise ±6% per instance: instruction counts of in-cache loops do not show as time |
 
 Status values: proposed / in progress / worked / partial / failed.
 
