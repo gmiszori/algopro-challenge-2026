@@ -642,6 +642,7 @@ index (7) and the lessons (8).
 | 244 | [Split starts for K = N](ideas/244_split_starts_for_k_equal_n.md) | failed | stage 1 −0.085% (t −1.25, 210 pairs): N > 1000 −0.37%, type 17 +1 to +2.4% |
 | 245 | [Split starts above N 1000](ideas/245_iteration_of_244_split_starts_for_large_n.md) | failed | fresh seeds −0.153% (t −1.09, 88 pairs): t24 +0.34%, hungry urban −0.6 to −1.5% |
 | 246 | [Large-sample parameter screen on t24](ideas/246_large_sample_parameter_screen_on_t24.md) | failed (near miss) | `RUIN_MAX` 40 on the real t24: −0.70% (t −4.7) and −0.42% (t −2.7) on 2 × 64 seeds; big analogs +0.104% (rule +0.1) |
+| 247 | [`RUIN_MAX` 40 above N 1000](ideas/247_iteration_of_246_smaller_ruins_above_n_1000.md) | failed | third t24 sample −0.06% (unbiased samples −0.24% together); type 23 analogs +1.2 to +2.0% |
 
 Status values: proposed / in progress / worked / partial / failed.
 

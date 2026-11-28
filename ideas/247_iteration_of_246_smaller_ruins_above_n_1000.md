@@ -29,3 +29,13 @@ the release, totals only); the change stays only if its mean is at least the rel
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (scratch build `build/x240/r47.cpp`; checked identical to the 246 variant on t24 and to the release on k17a).
+- **Results:** fixed work at judge level, fresh seeds, no invalid output: t24 (6201–6264) **−0.062%** (se 0.180, t −0.34); the other
+  112 pairs +0.036% (se 0.148): k23a +1.18, k23b +2.00, k24b +1.46%, k25a −0.98%, nestedH_1–4 −1.56 / −1.89 / −0.73 / −0.24%,
+  nH / nL −0.52 / −0.95 / +0.92 / −0.89%.
+- **Verdict:** failed (t24 −0.06% against ≤ −0.2% with t ≤ −2.0).
+- **Lessons:** three 64-seed samples of the same change on t24 gave −0.70 (best of nine variants), −0.42 and −0.06%: the two unbiased
+  ones average −0.24% (t about −2.0). Even 64 seeds per sample swing by ±0.3% on t24; the winner's curse of a nine-variant screen is
+  about 0.3%. Smaller ruins are steadily worse on the rare-visit rural type 23 (+1.2 to +2.0% in 246 and here) and better on the hungry
+  urban bed.
