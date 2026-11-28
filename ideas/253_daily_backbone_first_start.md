@@ -30,3 +30,10 @@ Scratch build `build/x240/bb.cpp` (macro `BB`; 0 = the release). With `BB` 2 onl
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (scratch build `build/x240/bb.cpp`, `bb2`).
+- **Results:** stage 1, fixed work at judge level, no invalid output: t24 seeds 7101–7132 **+0.002%** (se 0.370); k21–k25 a/b
+  seeds 7101–7104 −0.181% (se 0.190, t −0.96; k23b −1.57, k24b +0.98%).
+- **Verdict:** failed (t24 ±0 against ≤ −0.3% with t ≤ −2.0).
+- **Lessons:** the start does not decide t24's basin (with 244 / 245: neither a split start nor a backbone start moves it); the hot
+  phase forgets it. The per-pair spread on t24 is about 2%, larger than earlier estimates.
