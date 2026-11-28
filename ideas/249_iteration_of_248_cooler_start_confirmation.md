@@ -26,3 +26,10 @@ in that series is at least the release's, otherwise the release is resubmitted l
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`build/x240/p24_tf12`).
+- **Results:** fixed work at judge level, no invalid output: t24 seeds 6701–6764 **+0.081%** (se 0.169); pooled with 248's sample
+  (128 unselected pairs) **−0.099%** (se 0.120, t −0.82); t06 / t12 / t18 −0.03 / −0.05 / 0.00% (40 pairs, −0.022%).
+- **Verdict:** failed (pooled t24 −0.10% against ≤ −0.2% with t ≤ −2.0).
+- **Lessons:** as `RUIN_MAX` 40 in 247: the screen's −0.32% was mostly selection and noise. On t24, any knob effect below about 0.3%
+  needs well over 100 unselected seeds to see, and none of the knobs has one.

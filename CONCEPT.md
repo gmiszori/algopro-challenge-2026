@@ -362,7 +362,8 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
    there need not help 22 (238, 239). Profile on it: insertion 84% as everywhere, the search still improves 2.3% in its last 15%.
    Before 235: **The urban many-window type** (20, 22) is the largest method gap (10× compute −1.6%, 100× −2.1%); 159, 188, guided local search (226, 227) and many others
    failed. The user has no structural idea for it either (2026-11-26).
-6. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again.
+6. **Parameters** are on a plateau on every suite (181, 182, 189–191, 194, 201, 202): do not screen them again. Also on the real t24 with 64-seed
+   samples (246–249): the best of a nine-variant screen (−0.70%, −0.32%) shrinks to −0.06 to −0.24% on fresh seeds.
 7. **Tight K** (180): failures start at a tightness of 0.8, the official K-limited tests are at 0.3–0.4: not worth work.
 8. **Robustness before the end** (run 2026-11-26 on the release code, judge build, wall clock): `tools/fuzz_border.sh` (new) at the
    groups' N limits 25, 50, 100, 200, 400, 600, 800, 1000, 1200, 1500, both K regimes, Q up to 40: 97 of 100 valid; the 3 invalid ones
@@ -644,6 +645,7 @@ index (7) and the lessons (8).
 | 246 | [Large-sample parameter screen on t24](ideas/246_large_sample_parameter_screen_on_t24.md) | failed (near miss) | `RUIN_MAX` 40 on the real t24: −0.70% (t −4.7) and −0.42% (t −2.7) on 2 × 64 seeds; big analogs +0.104% (rule +0.1) |
 | 247 | [`RUIN_MAX` 40 above N 1000](ideas/247_iteration_of_246_smaller_ruins_above_n_1000.md) | failed | third t24 sample −0.06% (unbiased samples −0.24% together); type 23 analogs +1.2 to +2.0% |
 | 248 | [`TEMP_FACTOR` 12](ideas/248_iteration_of_246_cooler_start_temperature.md) | failed | t24 −0.28% (t −1.64, 64 fresh seeds), others +0.01% (136 pairs) |
+| 249 | [`TEMP_FACTOR` 12, second sample](ideas/249_iteration_of_248_cooler_start_confirmation.md) | failed | t24 +0.08%; unselected samples pooled −0.10% (t −0.82, 128 pairs) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
