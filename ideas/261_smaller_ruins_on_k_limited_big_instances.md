@@ -37,3 +37,13 @@ unchanged.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`-D` builds `build/x261/rm40`, `build/x261/rm60` against `build/x261/base` = `19058fe`).
+- **Results:** stage 1, fixed work at judge level, seeds 8701–8704, 22 instances, 88 pairs per variant, no invalid output:
+  - `RUIN_MAX` 40 − 256 **+0.147%** (se 0.091, t +1.62); type 12 +0.010% (t +0.07, 48 pairs), type 18 **+0.312%** (se 0.123,
+    t +2.54, 40 pairs; p18b +0.92, q18c +0.89, p18d +0.89).
+  - `RUIN_MAX` 60 − 256 +0.060% (se 0.070, t +0.86); type 12 +0.049%, type 18 +0.073%.
+- **Verdict:** failed at stage 1 (both worse; the rule needed ≤ −0.10% with t ≤ −2.0).
+- **Lessons:** the gain of 256 does not carry over to the big K-limited types: with about 40 customers a route a ruin of 85 is about
+  two routes, at N 110 it was most of the instance. With 255 (170: no gain) the ruin limit 85 is at the optimum for types 12 and 18
+  from both sides; what mattered at N 110 was the ruin's share of the instance, not the K limit.

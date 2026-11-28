@@ -667,6 +667,7 @@ index (7) and the lessons (8).
 | 258 | [Fleet trial portfolio over the runs](ideas/258_fleet_trial_portfolio_over_the_runs.md) | failed | Run 2 of 3 without the fleet trial (N ≤ 700): −0.003% (t −0.1, 252 pairs); K < N −0.048%, K = N +0.030%; `5a189cf` reverted |
 | 259 | [More runs on small instances](ideas/259_more_runs_on_small_instances.md) | failed | `RESTARTS` 6 for 100 ≤ N < 236: +0.038% (t +1.1, 172 pairs); N 110 K-limited +0.085% |
 | 260 | [Search knobs on small instances](ideas/260_search_knobs_on_small_instances.md) | failed | `TEMP_FACTOR` 9 / 36, `R_REL` 0.4, `R_STR` 0.9 / 0.55, `STR_ROUTES` 3, `STALL_F` 0.1 on N 100–236: all within ±0.07% (best `R_STR` 0.9 −0.047%, t −1.3, 172 pairs) |
+| 261 | [Smaller ruins on K-limited big instances](ideas/261_smaller_ruins_on_k_limited_big_instances.md) | failed | `RUIN_MAX` 40 / 60 on types 12 and 18: +0.147% (t +1.6; type 18 +0.31%, t +2.5) / +0.060% (88 pairs each); 85 is the optimum from both sides (255) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
