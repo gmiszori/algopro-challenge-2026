@@ -1,0 +1,30 @@
+# 246 – Large-sample parameter screen on the real t24
+
+- **Parent:** 181 / 182 / 189–191 (parameter plateaus), 242
+- **Date:** 2026-11-28
+
+## Idea
+
+Screen nine one-parameter variants on the real `task/t24_kecskemet.in` with 64 seeds each (fixed work at judge level, seeds
+6001–6064): `RUIN_MAX` 40 / 60 / 120 (85), `TEMP_FACTOR` 12 / 27 (18), `CAND_ROUTES` 14 / 30 (20), `FM_AT` 0.3 / 0.5 (0.4).
+
+## Why
+
+On t24 one run varies by about 1% (242), so the 2–8 seeds per instance of the earlier screens cannot see a 0.3% effect there (se
+0.35% at 16 seeds, 242 and 245 found ±0.4% swings of the same build). t24 is the real test 24 and the closest stand-in for its hidden
+counterpart; the rivals' recent means there are 0.6–1.0% below ours.
+
+## Expected effect
+
+Most variants within ±0.2%. Rule, fixed in advance: the best variant goes on if its mean is ≤ −0.25% with t ≤ −2.5 (a margin for
+choosing the best of nine). Stage 2: 64 fresh seeds (6101–6164) on t24 plus the type-24 analogs k24a / k24b and the other big K = N
+analogs (k21–k25 a/b, 4 fresh seeds each): adopt if t24 is ≤ −0.2% with t ≤ −2.0 and the analogs pooled are not worse than +0.1%.
+Then the judge head to head (20 + 20, totals only, release last unless the new mean is at least the release's).
+
+## Implementation notes
+
+`-D` builds of the release (`build/x240/p24_*`), no code change.
+
+## Evaluation
+
+_Filled in after implementation. This is the only section that may be edited later._
