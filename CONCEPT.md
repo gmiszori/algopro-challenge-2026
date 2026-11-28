@@ -657,6 +657,7 @@ index (7) and the lessons (8).
 | 251 | [Partition for 700 < N ≤ 1000](ideas/251_partition_for_n_700_to_1000.md) | failed (near miss) | −0.070% (t −1.34, 186 pairs), as for N ≤ 700; 252 repeats on a larger sample |
 | 252 | [Partition 700 < N ≤ 1000, larger sample](ideas/252_iteration_of_251_partition_larger_sample.md) | failed | fresh 372 pairs +0.049% (t +1.21): no effect |
 | 253 | [Daily backbone first](ideas/253_daily_backbone_first_start.md) | failed | t24 (350 daily customers) +0.00% over 32 seeds; the start does not decide the basin |
+| 254 | [No fleet minimisation on t12 / t18](ideas/254_no_fleet_minimisation_on_k_limited_tests.md) | failed | t12 −0.11%, t18 ±0 (t −0.93); the 7-route runs come from the search |
 
 Status values: proposed / in progress / worked / partial / failed.
 
