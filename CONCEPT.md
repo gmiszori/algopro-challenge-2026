@@ -402,7 +402,7 @@ index (7) and the lessons (8).
 | Leaving a basin: restarts, population, decomposition, guided local search, relaxed deadlines first | 121, 122, 131, 161, 188, 226, 227, 230 | no gain; three runs for N ≤ 700 (193) and two runs up to N 1000 (225) are the exceptions |
 | Speed through memory: packed matrix, huge pages, prefetch, layouts | 068, 069, 070, 104, 154, 169 | neutral or slower on the judge (renumbering, 067, is the exception) |
 | Speed through approximation: granular positions, sampled days, estimated lateness | 012, 083, 103, 124 | the quality per iteration falls more than the speed gains |
-| Exact speed-ups of the insertion | 004, 010, 045, 098, 126, 130, 158, 165, 167, 179, 214, 215, 222–224 | worked: the main source of gains since 133, now no larger lever known (145, 168) |
+| Exact speed-ups of the insertion | 004, 010, 045, 098, 126, 130, 158, 165, 167, 179, 214, 215, 222–224, 264 | worked: the main source of gains since 133, now no larger lever known (145, 168) |
 | Ruin and recreate variants, acceptance, temperature | dozens (see 8, The search), 229 | on a plateau |
 | Parameters | 181, 182, 189–191, 194, 201, 202, 225, 259, 260 | on a plateau; the near misses bundled in 225 sum to zero within ±0.13% |
 | Insertion key (prices beyond the exact cost) | 055, 219 (worked), 048, 090, 091, 115, 116, 148, 228, 231 | the only search-side area with recent gains (219: −0.09%) |
