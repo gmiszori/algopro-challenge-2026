@@ -380,7 +380,8 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
    (b50017, b50019, b50021: N 400/600, K 10/15, afternoon windows, M 36000) have the idea-180 tightness 1.2–1.4 (a per-day
    Clarke-Wright needs more routes than K on the worst day), far beyond the official 0.3–0.4: generator artefacts, as in 180.
    `tools/fuzz.sh 40 23100 4`: 40 of 40 valid. Time: max 9.91 s with 4 runs at once, 9.92 s with 8 copies of N 1500 / Q 40 on 4 cores.
-   Nothing to fix. Fuzz of 2026-11-28 (`tools/fuzz.sh 40 25100 4`): 37 / 40 valid, the 3 invalid ones K-limited at tightness 0.78–1.09 (250).
+   Nothing to fix. Fuzz of 2026-11-28 (`tools/fuzz.sh 40 25100 4`): 37 / 40 valid, the 3 invalid ones K-limited at tightness 0.78–1.09 (250). On the last submission `19058fe` (2026-11-28 16:40 UTC): `tools/fuzz.sh 100 26000 4` 100 / 100 valid;
+   `tools/fuzz_border.sh 6 52600 4` 59 / 60 valid (b52657: N 1500, K 37, afternoon windows, tightness 0.89), max time 9.91 s.
 
 Rejected while thinking, not tested: merging identical days (none), early abandonment by estimate (at most +0.05, 020/171 lessons),
 start-up (+0.01), SIMD of the propagation (2–5 steps per call on most types; 224 made it branch-free instead).
