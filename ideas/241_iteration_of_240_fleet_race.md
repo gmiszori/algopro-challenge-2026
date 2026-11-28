@@ -68,3 +68,9 @@ _Filled in after implementation. This is the only section that may be edited lat
   if its 30-draw mean is above the release's; it is not, so the release is the last submission again (`6619564`, 14:40 UTC).
   The two series differ by 0.16 (se 0.08): the first ten were partly bad luck, but no gain shows; on the judge the race is at best
   neutral.
+- **Third series, head to head (user's order 2026-11-27: 100 submissions, "alternate both"):** 241 (`d7e8778`) and the release
+  (`6619564`) alternated, 15:27–23:59 UTC, release last. 241: 50 draws **91.463** (sd 0.237, 90.89–92.06); release: 50 draws
+  **91.460** (sd 0.206, 90.99–91.94); difference **+0.003, se 0.044** (paired over the 50 adjacent pairs −0.003 release − 241, se 0.040).
+  All draws so far: 241 80 draws 91.429, release 164 draws 91.453: −0.024, se 0.031. **No difference either way**; the first ten
+  draws (91.264) were bad luck. The release stays the last submission (it is equal and validated longer). One 241 draw, 92.06, is our
+  best leaderboard entry (second at 00:05 UTC 2026-11-28 behind Brandschott's 92.14).
