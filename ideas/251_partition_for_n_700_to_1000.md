@@ -32,3 +32,9 @@ Three uses of `RESTART_N` in the partition become `SP_N` (default `RESTART_N`, i
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (scratch build `build/x240/sp.cpp`, `sp1000`).
+- **Results:** stage 1, fixed work at judge level, 186 pairs, no invalid output: pooled **−0.070%** (se 0.052, t −1.34). By type:
+  k16 −0.28, k17 −0.20, k18 +0.17, k19 +0.11, k20 −0.18, p16 −0.10, p17 ±0, p18 −0.08, p19 −0.27, p20 +0.08, t18 +0.05%.
+- **Verdict:** failed (near miss): the mean is as expected, the t misses (−1.34 against ≤ −1.5).
+- **Lessons:** an effect of 0.07% needs about 400 pairs; 252 measures the same change on a fresh, larger sample.

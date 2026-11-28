@@ -647,6 +647,7 @@ index (7) and the lessons (8).
 | 248 | [`TEMP_FACTOR` 12](ideas/248_iteration_of_246_cooler_start_temperature.md) | failed | t24 −0.28% (t −1.64, 64 fresh seeds), others +0.01% (136 pairs) |
 | 249 | [`TEMP_FACTOR` 12, second sample](ideas/249_iteration_of_248_cooler_start_confirmation.md) | failed | t24 +0.08%; unselected samples pooled −0.10% (t −0.82, 128 pairs) |
 | 250 | [Faster squeeze for very tight K](ideas/250_squeeze_speed_for_very_tight_k.md) | failed | fuzz 2026-11-28: 3 / 40 invalid at tightness 0.78–1.09 (f25114 solvable with 16× compute); faster squeeze does not help |
+| 251 | [Partition for 700 < N ≤ 1000](ideas/251_partition_for_n_700_to_1000.md) | failed (near miss) | −0.070% (t −1.34, 186 pairs), as for N ≤ 700; 252 repeats on a larger sample |
 
 Status values: proposed / in progress / worked / partial / failed.
 
