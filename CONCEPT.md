@@ -658,6 +658,7 @@ index (7) and the lessons (8).
 | 252 | [Partition 700 < N ≤ 1000, larger sample](ideas/252_iteration_of_251_partition_larger_sample.md) | failed | fresh 372 pairs +0.049% (t +1.21): no effect |
 | 253 | [Daily backbone first](ideas/253_daily_backbone_first_start.md) | failed | t24 (350 daily customers) +0.00% over 32 seeds; the start does not decide the basin |
 | 254 | [No fleet minimisation on t12 / t18](ideas/254_no_fleet_minimisation_on_k_limited_tests.md) | failed | t12 −0.11%, t18 ±0 (t −0.93); the 7-route runs come from the search |
+| 255 | [Ruin size by visit frequency](ideas/255_ruin_size_by_visit_frequency.md) | failed | `RUIN_MAX` 170 on 27 rare-visit instances (act 0.10–0.12): +0.055% (t +0.71, 108 pairs); type 23 −0.08%, 12 +0.14% |
 
 Status values: proposed / in progress / worked / partial / failed.
 
