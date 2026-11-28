@@ -32,3 +32,11 @@ N > 1000: −0.2 to −0.5%; everything else identical. Rule, fixed in advance:
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (scratch build `build/x240/spl.cpp`, `spl2`).
+- **Results:** stage 1 on fresh seeds, 88 pairs, no invalid output: pooled **−0.153%** (se 0.141, t −1.09). t24 **+0.34%** (16 seeds);
+  k21–k25 a/b −0.21 to +0.24% except k24b +1.50%; hungry urban instances −0.82 / +0.77 / −1.05 / −1.49% (nestedH_1–4), −0.80 / −0.60%
+  (nH_32375 / 6), −0.65 / −1.28% (nL_32377 / 8).
+- **Verdict:** failed (t −1.09 against ≤ −1.5).
+- **Lessons:** on t24 the split start is neutral (−0.42% in 244, +0.34% here: noise of about ±0.4% per 16 seeds); its only steady
+  effect is on the hungry urban test bed (−0.6 to −1.5%), which did not predict the judge twice (240, 241).
