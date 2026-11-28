@@ -25,3 +25,11 @@ As 251.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`build/x240/sp1000`).
+- **Results:** fixed work at judge level, fresh seeds 7011–7022, 372 pairs, no invalid output: pooled **+0.049%** (se 0.040, t +1.21);
+  by type k16 −0.11, k17 +0.24, k18 −0.07, k19 +0.19, k20 +0.14, p16 +0.09, p17 +0.05, p18 +0.05, p19 −0.01, p20 +0.02, t18 ±0%
+  (no type with |t| above 1.3).
+- **Verdict:** failed: 251's −0.07% was noise; together the two samples are −0.01%.
+- **Lessons:** with two runs the pool holds fewer and more similar routes than with three runs for N ≤ 700, and the reserved 0.2 s
+  cost as much as the partition finds.
