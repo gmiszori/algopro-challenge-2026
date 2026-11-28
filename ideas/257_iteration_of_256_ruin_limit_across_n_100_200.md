@@ -40,7 +40,7 @@ _Filled in after implementation. This is the only section that may be edited lat
 - **Commit:** none (no code change; suite `tools/gen_suite14.sh`).
 - **Results:** stage 1, fixed work at judge level, seeds 8301–8304, 20 gen14 instances (N 150–195), 80 pairs each, no invalid output:
   - 256 − release **−0.009%** (se 0.046, t −0.20); types v06 +0.19 (v06c +0.77), v07 −0.18 (K-limited), v08 −0.12, v09 −0.00,
-    v10 +0.06. Most K = N instances are converged (|Δ| < 0.03% in 13 of 16).
+    v10 +0.06. Most K = N instances are converged (|Δ| < 0.03% in 10 of 16).
   - B (flat 40) − 256 **−0.002%** (se 0.054, t −0.04); v06 −0.25, v09 +0.11, v10 +0.16.
 - **Verdict:** no harm (the harm rule needs ≥ +0.05% with t ≥ 1.5), B not better: 256 stays as it is.
 - **Lessons:** at N 150–200 the ruin limit hardly matters for K = N (converged); the K-limited type gains as at N 110.
