@@ -1618,8 +1618,14 @@ static int seedCustomer() {
 // Ruin operator mix: related with probability R_REL, strings with R_STR - R_REL, else a whole route.
 // Idea 072 (judge-level screen): related 0.20, strings 0.55, whole route 0.25.
 // Picks the customers to remove (they are only marked here).
+// Idea 256: the ruin limit; on small instances (100 <= N < 236) 0.36 N, at least 40.
+static int ruinLimit() {
+	static const int lim = N < 100 ? min(N, RUIN_MAX) : min(RUIN_MAX, max(40, (int)lround(0.36 * N)));
+	return lim;
+}
+
 static void ruin(vector<int> &removed, vector<char> &isRem) {
-	int k = 1 + irand(min(N, RUIN_MAX));
+	int k = 1 + irand(ruinLimit());
 	auto take = [&](int c) {
 		if (!isRem[c] && (int)removed.size() < k) {
 			isRem[c] = 1;
@@ -1812,7 +1818,7 @@ static bool repairPool(vector<int> U, double endTime, [[maybe_unused]] const cha
 		it++;
 		beginMove();
 		removed.clear();
-		int k = 1 + irand(min(N, RUIN_MAX)), s = U[irand((int)U.size())];
+		int k = 1 + irand(ruinLimit()), s = U[irand((int)U.size())];
 		for (int j : nbr[s]) {
 			if ((int)removed.size() >= k) break;
 			if (routeOf[j] >= 0 && !isRem[j] && urand() < 0.7) {
