@@ -25,3 +25,10 @@ judge head to head (20 + 20, totals only, release last unless the new mean is at
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`build/x240/p24_tf12`).
+- **Results:** fixed work at judge level, fresh seeds, no invalid output: t24 (6601–6664) **−0.280%** (se 0.170, t −1.64); all other
+  instances (k21–k25 a/b, nestedH_1–4, gen13, gen10 z11–z15; 136 pairs) **+0.010%** (se 0.073).
+- **Verdict:** failed (t24's t −1.64 against ≤ −2.0).
+- **Lessons:** close to 246's −0.32% on t24 and neutral elsewhere; 249 pools this sample with one more fresh one (neither was chosen as
+  the best of a screen).
