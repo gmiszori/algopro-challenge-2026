@@ -2113,6 +2113,11 @@ static void spSolve(vector<Route> &sol, double endTime) {
 // ---------------------------------------------------------------- main search
 
 // Ruin and recreate with threshold accepting from `start` until endTime; the best solution is written to bestOut.
+#ifndef FM_SKIP_RUN
+#define FM_SKIP_RUN 0  // idea 258: with three or more runs, this run makes no fleet trial (0 = off)
+#endif
+static int runNo = 0, runCount = 1;  // idea 258: the current run of solve() and the number of runs
+
 static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route> &bestOut) {
 	switchLB.assign(N + 1, 0);
 	cur = start;
@@ -2141,7 +2146,7 @@ static void ruinAndRecreate(vector<GRoute> &start, double endTime, vector<Route>
 	long long iter = 0;
 	[[maybe_unused]] long long accepted = 0, improved = 0;  // for the debug output
 	double temp = temp0;
-	bool fmDone = false, fmTrial = false;
+	bool fmDone = runCount >= 3 && runNo == FM_SKIP_RUN, fmTrial = false;
 	double lastImpFrac = 0, lastFrac = 0;  // idea 132
 	double fmTrialEnd = 0, fmPreCost = 0, fmPreBest = 0;
 	vector<GRoute> fmPre;
@@ -2673,7 +2678,9 @@ static vector<Route> solve() {
 	const bool sp = N <= RESTART_N && R > 1;
 	const double t0 = elapsed();
 	segScale = 1.0 / R;
+	runCount = R;
 	for (int r = 1; r <= R; r++) {  // idea 193
+		runNo = r;
 		const double end = searchEnd - (sp ? SP_T : 0);
 		ruinAndRecreate(best, r < R ? t0 + (end - t0) * r / R : end, seg);
 		if (r == 1 || solutionCost(seg) < solutionCost(out)) out = seg;
