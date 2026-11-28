@@ -43,3 +43,13 @@ The random stream of every other instance is unchanged.
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (`-D` build `build/x261/rm40` against `build/x261/base` = `19058fe`).
+- **Results:** stage 1, fixed work at judge level, seeds 8901–8904 (t24 8901–8932), no invalid output: the 20 instances pool to
+  **−0.000%** (se 0.153, t −0.00, 80 pairs). Families: nested / morning / unique +0.119% (32 pairs; nestedH_1 +0.00, nestedH_2 −0.38,
+  nestedH_3 −0.06, nestedH_4 +1.12), k24 / h24 **+0.694%** (t +1.90, 16 pairs; h24b +1.84), nH −1.039% (8 pairs; nH_32375 −1.93),
+  K-limited −0.276% (t −1.06, 24 pairs); t24 −0.264% (se 0.153, t −1.72, 32 pairs).
+- **Verdict:** failed at stage 1 (pooled −0.000% against ≤ −0.2% with t ≤ −2.0; k24 / h24 worse than +0.3%).
+- **Lessons:** the nestedH gains of 247 (−0.24 to −1.89% on 4 seeds) do not repeat on fresh seeds: 4 seeds per instance on N 1330
+  cannot resolve ±1%. act does not separate the winners: the t24 analogs k24 / h24 (act 0.36–0.38) lose while the real t24 (0.40)
+  gains a little in every sample (−0.70, −0.42, −0.06, −0.26%). Only t24 itself is consistently better; a gate for one instance is overfitting.
