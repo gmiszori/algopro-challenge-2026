@@ -639,6 +639,7 @@ index (7) and the lessons (8).
 | 241 | [Fleet race](ideas/241_iteration_of_240_fleet_race.md) | failed | squeezed vs release line from the same state on fee-heavy, deadline-bound N > 1000: local −1.20% on raced pairs (t −4.7), judge head to head 50 + 50 alternating: 91.463 vs 91.460 (+0.003, se 0.044): neutral |
 | 242 | [Test 24: race, two runs, hot-phase portfolio](ideas/242_t24_basin_diagnostics.md) | failed | real t24, 16–32 seeds: race −0.06%, two runs −0.01%, portfolio −0.12% (k24 analogs +0.65%); the basin shows at 40% but choosing costs what it gains |
 | 243 | [Fair race for the fleet trial](ideas/243_fair_race_for_the_fleet_trial.md) | failed | the trial against the pre-trial best is biased but harmless: a fair race from the same state is +0.006% (202 pairs, all suites), t12 +0.19% |
+| 244 | [Split starts for K = N](ideas/244_split_starts_for_k_equal_n.md) | failed | stage 1 −0.085% (t −1.25, 210 pairs): N > 1000 −0.37%, type 17 +1 to +2.4% |
 
 Status values: proposed / in progress / worked / partial / failed.
 

@@ -37,3 +37,12 @@ K = N (no route-count dimension). The split runs until `SPLIT_END` at most, but 
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (scratch build `build/x240/spl.cpp`, `spl1`).
+- **Results:** stage 1, fixed work at judge level, 210 pairs, no invalid output: pooled **−0.085%** (se 0.068, t −1.25); K < N
+  instances identical. By type: t24 −0.42% (18 pairs; the −4.2% of the smoke test was one lucky seed), nestedH −1.07 / −0.81 / −1.51 /
+  −1.89%, w14 −1.01%, y06 −0.99%; but type 17 worse: k17a +2.36%, p17b +1.00, p17c +2.35, p17d +0.54%; N > 1000 pooled −0.37%
+  (t −1.75, n 46; k21–k25 a/b between −0.88 and +0.61).
+- **Verdict:** failed by its rule (pooled −0.085% with t −1.25 against ≤ −0.1% with t ≤ −1.5).
+- **Lessons:** the split start helps the large instances, above all the hungry urban type, and hurts the urban N ≈ 800 type 17 (a
+  cheaper start into a worse basin). The N > 1000 subset was chosen after looking: 245 tests it on fresh seeds.
