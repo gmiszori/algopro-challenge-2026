@@ -35,7 +35,9 @@ they are. Stage 1 sets `RESTARTS` 6 for all N ≤ 700 but measures only N < 236.
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** none (`-D` build `build/x259/r6`).
+- **Results:** stage 1, fixed work at judge level, seeds 8501–8504, 43 instances, 172 pairs, no invalid output: `RESTARTS` 6 − 256
+  **+0.038%** (se 0.034, t +1.12). N 110 K-limited +0.085% (t +1.34; y7r3 +0.66, y7k_1.0_real +0.44, y7r2 −0.36), gen14 K = N
+  +0.025%, small K = N −0.017%, v07 −0.080%.
+- **Verdict:** failed at stage 1 (pooled +0.038% against ≤ −0.08% with t ≤ −1.5).
+- **Lessons:** shorter runs lose more than the extra basins give, also at N 110: three runs stay right for all N ≤ 700.
