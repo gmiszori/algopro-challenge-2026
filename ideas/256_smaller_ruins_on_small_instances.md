@@ -41,7 +41,16 @@ is read. Instances with N ≥ 236 are unchanged (same random stream).
 
 _Filled in after implementation. This is the only section that may be edited later._
 
-- **Commit:**
-- **Results:**
-- **Verdict:**
-- **Lessons:**
+- **Commit:** `19058fe` (code), local run logged in `d35968f`.
+- **Results (local, fixed work at judge level, no invalid output):**
+  - Stage 1 (`-DRUIN_MAX=40`, seeds 8201–8204): 19 K-limited N 110 instances **−0.213%** (se 0.082, t −2.58, 76 pairs);
+    y06 / y08–y10 −0.051% (se 0.032, 16 pairs). Largest: y7k_1.0_real −2.23%, y7r4 −0.60%, y07d6_2 −0.25%; worst y07d4_2 +0.16%.
+  - Stage 2 (the code, fresh seeds 8211–8218): K-limited **−0.212%** (se 0.058, t −3.68, 152 pairs; instance level t −2.02,
+    14 of 19 better; y7k_1.0_real −1.95%, y7r2 −0.54%, y7k_1.0_normal −0.39%, y7r4 −0.34%, worst y7r3 +0.14%); K = N
+    −0.043% (se 0.054, 32 pairs; y06 −0.21%). Guard: y01–y05 (2 seeds), z11a and k23a byte-identical in cost to the release.
+  - Fuzz `tools/fuzz.sh 40 25600 4`: 39 of 40 valid; f25628 (N 837, K 20) is invalid with the release build too (the
+    tight-K case of 250, N outside the changed range).
+  - Local tests (`run_all.sh`, judge build): t06 34285294.00 (release 34285307.31), t04 identical; t12 / t18 / t24 (N ≥ 236, unchanged code path) differ by wall-clock noise only.
+- **Judge:** head to head 20 + 20 alternating from 2026-11-28 11:14 UTC (pending).
+- **Verdict:** passed both local stages (pending the judge).
+- **Lessons:** the ruin limit was tuned on N ≥ 300; on N 110 a smaller limit helps the K-limited instances.
