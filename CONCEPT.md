@@ -398,7 +398,7 @@ index (7) and the lessons (8).
 | Speed through approximation: granular positions, sampled days, estimated lateness | 012, 083, 103, 124 | the quality per iteration falls more than the speed gains |
 | Exact speed-ups of the insertion | 004, 010, 045, 098, 126, 130, 158, 165, 167, 179, 214, 215, 222–224 | worked: the main source of gains since 133, now no larger lever known (145, 168) |
 | Ruin and recreate variants, acceptance, temperature | dozens (see 8, The search), 229 | on a plateau |
-| Parameters | 181, 182, 189–191, 194, 201, 202, 225 | on a plateau; the near misses bundled in 225 sum to zero within ±0.13% |
+| Parameters | 181, 182, 189–191, 194, 201, 202, 225, 259, 260 | on a plateau; the near misses bundled in 225 sum to zero within ±0.13% |
 | Insertion key (prices beyond the exact cost) | 055, 219 (worked), 048, 090, 091, 115, 116, 148, 228, 231 | the only search-side area with recent gains (219: −0.09%) |
 | Small instances (N ≤ ~150) | 149 | converged, more compute does not help |
 | Exact partition of the pooled routes | 032, 199–211 | −0.04 to −0.08% for N ≤ 700 (210 kept, 211 in 225) |
@@ -666,6 +666,7 @@ index (7) and the lessons (8).
 | 257 | [Ruin limit across N 100–200](ideas/257_iteration_of_256_ruin_limit_across_n_100_200.md) | no change | gen14 (types 6–10 at N 150–195): 256 − release −0.009% (t −0.2, 80 pairs; K-limited −0.18%), flat 40 − 256 −0.002%: 256 kept |
 | 258 | [Fleet trial portfolio over the runs](ideas/258_fleet_trial_portfolio_over_the_runs.md) | failed | Run 2 of 3 without the fleet trial (N ≤ 700): −0.003% (t −0.1, 252 pairs); K < N −0.048%, K = N +0.030%; `5a189cf` reverted |
 | 259 | [More runs on small instances](ideas/259_more_runs_on_small_instances.md) | failed | `RESTARTS` 6 for 100 ≤ N < 236: +0.038% (t +1.1, 172 pairs); N 110 K-limited +0.085% |
+| 260 | [Search knobs on small instances](ideas/260_search_knobs_on_small_instances.md) | failed | `TEMP_FACTOR` 9 / 36, `R_REL` 0.4, `R_STR` 0.9 / 0.55, `STR_ROUTES` 3, `STALL_F` 0.1 on N 100–236: all within ±0.07% (best `R_STR` 0.9 −0.047%, t −1.3, 172 pairs) |
 
 Status values: proposed / in progress / worked / partial / failed.
 
