@@ -638,6 +638,7 @@ index (7) and the lessons (8).
 | 240 | [Fleet squeeze on the test-22 type](ideas/240_fleet_squeeze_on_the_test_22_type.md) | failed | nestedH: the search keeps 3–4 routes too many (cap −2.3 to −6.7%, squeeze by 4 at 40% −2.4%), other types lose; the gate of 239 holds on no judge test (probe), A/B not run |
 | 241 | [Fleet race](ideas/241_iteration_of_240_fleet_race.md) | failed | squeezed vs release line from the same state on fee-heavy, deadline-bound N > 1000: local −1.20% on raced pairs (t −4.7), judge head to head 50 + 50 alternating: 91.463 vs 91.460 (+0.003, se 0.044): neutral |
 | 242 | [Test 24: race, two runs, hot-phase portfolio](ideas/242_t24_basin_diagnostics.md) | failed | real t24, 16–32 seeds: race −0.06%, two runs −0.01%, portfolio −0.12% (k24 analogs +0.65%); the basin shows at 40% but choosing costs what it gains |
+| 243 | [Fair race for the fleet trial](ideas/243_fair_race_for_the_fleet_trial.md) | failed | the trial against the pre-trial best is biased but harmless: a fair race from the same state is +0.006% (202 pairs, all suites), t12 +0.19% |
 
 Status values: proposed / in progress / worked / partial / failed.
 

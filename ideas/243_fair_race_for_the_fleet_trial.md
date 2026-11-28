@@ -44,3 +44,11 @@ ends with line 1 (cap lifted).
 ## Evaluation
 
 _Filled in after implementation. This is the only section that may be edited later._
+
+- **Commit:** none (scratch build `build/x240/fmr.cpp`).
+- **Results:** stage 1, fixed work at judge level, 202 pairs (every local suite seeds 5701–5702, t12 seeds 5301–5308), no invalid
+  output: `FMR` 0.15 **+0.006%** (se 0.057), `FMR` 0.2 +0.050% (se 0.049). t12 +0.19 / +0.08% (8 seeds), t24 −0.54 / −0.51% (2 seeds),
+  nestedH −0.53 / −0.19%, k19 +1.24 / +0.74%, p17 +0.48 / +0.41%, w14 −0.76 / −0.86%; the small converged types ±0.
+- **Verdict:** failed at stage 1 (neither variant ≤ −0.03% with t ≤ −1.5).
+- **Lessons:** the biased trial costs nothing on average: where the removal is wrong, the search reopens the route after the trial
+  anyway, and the race's lost line costs as much as the better decisions gain. t12's bad runs are not caused by the trial.
