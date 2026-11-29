@@ -39,10 +39,10 @@ direct the work. The code was written with AI under my direction.
 
 ## Status
 
-The online round ended on 29 November 2026. The last judged code is tagged
-`online-final`; its judge mean over 21 draws was 91.44 points of 100 (25
-preliminary tests). The final on 5 December is offline: see
-[`docs/OFFLINE.md`](docs/OFFLINE.md).
+The online round closes on 29 November 2026 at 24:00. The last judged code
+is tagged `online-final`: 91.43 points of 100 on the 25 preliminary tests,
+in line with the 21-draw mean of 91.44 of the same decisions (`19058fe`).
+The final on 5 December is offline: see [`docs/OFFLINE.md`](docs/OFFLINE.md).
 
 ## Quick start
 

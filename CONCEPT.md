@@ -298,7 +298,8 @@ partition for 700 < N ≤ 1000 (251, 252). Release unchanged; recent means: rele
 marciprim 91.421, Quantum 91.337. Where the rivals lead (their recent means): 22 (+0.19), 24 (+0.10), 23 (+0.08), 19 (+0.07), 20 (+0.06),
 7 (+0.04), 12 (+0.03); we lead on 17 (+0.10), 13, 14, 18, 21.
 
-**Last submission: `19058fe`** (2026-11-28 14:41 UTC, idea 256: ruin limit 0.36 N, at least 40, for 100 ≤ N < 236, on top of the
+**Last submission: `eacb789`** (2026-11-29 10:24 UTC, idea 266, the cleaned code with the decisions of `19058fe`: 91.43, all
+valid, judge times at most 9.905 s; git tag `online-final`). Before it: **`19058fe`** (2026-11-28 14:41 UTC, idea 256: ruin limit 0.36 N, at least 40, for 100 ≤ N < 236, on top of the
 release `16bea4d` = `6619564`). Head to head 20 + 20 (totals only): 256 91.473 (se 0.054) vs release 91.419 (se 0.048). Ranking
 2026-11-28 14:45 UTC: best draws Brandschott 92.14, szdafc 92.11, we 92.06 (third); last 25 means Brandschott 91.566, we 91.423,
 Quantum AI 91.239, szdafc 91.330.
@@ -316,6 +317,7 @@ Quantum AI 91.239, szdafc 91.330.
 | `16bea4d` | 225 (bundle of four near misses) | 5 | 91.384 | 0.263 | 0.118 | 91.67 |
 | `16bea4d` (release, pooled) | resubmitted as `eeed51f`, `e091095`, `94b8c8b` | 110 | 91.452 | 0.238 | 0.023 | 91.91 |
 | `19058fe` | 256 (smaller ruins, 100 ≤ N < 236) | 21 | 91.439 | 0.281 | 0.061 | 92.06 |
+| `eacb789` | 266 (cleanup, same decisions as `19058fe`) | 1 | 91.43 | – | – | 91.43 |
 
 No difference between neighbouring rows is larger than its error (se of a difference 0.11–0.20); the order of the last rows is the one the
 local measurements predict, it is no proof. The public leaderboard shows the best draw, not the mean.
