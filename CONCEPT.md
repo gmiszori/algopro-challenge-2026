@@ -683,6 +683,7 @@ index (7) and the lessons (8).
 | 263 | [Fewer route ruins, large sample](ideas/263_iteration_of_260_fewer_route_ruins_large_sample.md) | failed | `R_STR` 0.90 for N 100–236 on 516 fresh pairs: −0.012% (t −0.6); 260's −0.047% was the winner's curse |
 | 264 | [Suffix-minimum key ends the propagation](ideas/264_iteration_of_224_suffix_min_key_propagation.md) | failed | Exact (420 of 420 identical), 36% fewer propagation steps on nestedH_1, but time x1.008 / x1.001 (own array), noise ±6% per instance: instruction counts of in-cache loops do not show as time |
 | 265 | [Online ruin limit (diagnostic)](ideas/265_iteration_of_262_online_ruin_limit_diagnostic.md) | failed | Large / small ruin gain per work vs the 262 effect of `RUIN_MAX` 40 over 21 instances: Spearman 0.22 (bar 0.6); no online rule |
+| 266 | [Wrap-up: cleanup, offline guide](ideas/266_iteration_of_178_wrap_up_cleanup.md) | worked (exact) | 620 of 620 outputs byte-identical to `19058fe` (fixed iterations and fixed work), CHECK / sanitizer builds clean, fuzz 40 / 40; `docs/OFFLINE.md`; 4 diagnostic tools removed; `eacb789` |
 
 Status values: proposed / in progress / worked / partial / failed.
 
