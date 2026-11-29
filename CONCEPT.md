@@ -691,6 +691,7 @@ index (7) and the lessons (8).
 | 264 | [Suffix-minimum key ends the propagation](ideas/264_iteration_of_224_suffix_min_key_propagation.md) | failed | Exact (420 of 420 identical), 36% fewer propagation steps on nestedH_1, but time x1.008 / x1.001 (own array), noise ±6% per instance: instruction counts of in-cache loops do not show as time |
 | 265 | [Online ruin limit (diagnostic)](ideas/265_iteration_of_262_online_ruin_limit_diagnostic.md) | failed | Large / small ruin gain per work vs the 262 effect of `RUIN_MAX` 40 over 21 instances: Spearman 0.22 (bar 0.6); no online rule |
 | 266 | [Wrap-up: cleanup, offline guide](ideas/266_iteration_of_178_wrap_up_cleanup.md) | worked (exact) | 620 of 620 outputs byte-identical to `19058fe` (fixed iterations and fixed work), CHECK / sanitizer builds clean, fuzz 40 / 40; `docs/OFFLINE.md`; 4 diagnostic tools removed; `eacb789` |
+| 267 | [Agent-oriented source, sentinel parser](ideas/267_iteration_of_266_agent_oriented_code.md) | worked (exact) | 840 of 840 counter-clock and 420 of 420 `FIXED_ITERS` outputs byte-identical to `eacb789`, CHECK builds clean; `[idea NNN]` tags, CLAUDE.md "Agents"; t24 read 0.055 → 0.045 s; judge 91.84 (one draw); `46b313e` |
 
 Status values: proposed / in progress / worked / partial / failed.
 
