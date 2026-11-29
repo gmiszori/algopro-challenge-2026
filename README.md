@@ -40,9 +40,9 @@ direct the work. The code was written with AI under my direction.
 ## Status
 
 The online round closes on 29 November 2026 at 24:00. The last judged code
-is `46b313e` (idea 267: agent-oriented comments, exact parser speed-up):
-91.84 points of 100 on the 25 preliminary tests, one draw of the same
-decisions as `19058fe` (21-draw mean 91.44) and `eacb789` (tag `online-final`, 91.43).
+is `46b313e`, tagged `online-final` (idea 267: agent-oriented comments, exact
+parser speed-up): 91.84 points of 100 on the 25 preliminary tests, one draw of
+the same decisions as `19058fe` (21-draw mean 91.44) and `eacb789` (91.43).
 The final on 5 December is offline: see [`docs/OFFLINE.md`](docs/OFFLINE.md).
 
 ## Quick start

@@ -287,7 +287,7 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 **Wrap-up 2026-11-29 (user: "Stop it, lets wrap things up"; idea 266).** The idea search is closed: 257–265 found nothing, the
 knobs, ruin sizes and starts are on a plateau and no larger exact speed-up is known. The code was cleaned without changing a decision
 (266: byte-identical outputs to `19058fe`), `docs/OFFLINE.md` explains the solver for the offline final, one-off diagnostic scripts left
-`tools/`, and the last judged code carries the git tag `online-final`. The user makes the final submission.
+`tools/`, and the last judged code carries the git tag `online-final` (moved to `46b313e`, user 2026-11-29). The user makes the final submission.
 Then (user, same day; idea 267) the solver's comments were rewritten for agents (`[idea NNN]` / `[hot]` / `[exact]` tags, header
 with build line, test modes and section map, CLAUDE.md "Agents" section), with one exact speed-up (sentinel parser); same decisions.
 
@@ -302,8 +302,8 @@ marciprim 91.421, Quantum 91.337. Where the rivals lead (their recent means): 22
 7 (+0.04), 12 (+0.03); we lead on 17 (+0.10), 13, 14, 18, 21.
 
 **Last submission: `46b313e`** (2026-11-29 14:38 UTC, idea 267, agent-oriented comments + sentinel parser, same decisions as
-`eacb789`: 91.84, all valid, judge times at most 9.905 s; one draw, the difference to 91.43 is draw noise, sd 0.24). Before it: `eacb789` (2026-11-29 10:24 UTC, idea 266, the cleaned code with the decisions of `19058fe`: 91.43, all
-valid, judge times at most 9.905 s; git tag `online-final`). Before it: **`19058fe`** (2026-11-28 14:41 UTC, idea 256: ruin limit 0.36 N, at least 40, for 100 ≤ N < 236, on top of the
+`eacb789`: 91.84, all valid, judge times at most 9.905 s; git tag `online-final`; one draw, the difference to 91.43 is draw noise, sd 0.24). Before it: `eacb789` (2026-11-29 10:24 UTC, idea 266, the cleaned code with the decisions of `19058fe`: 91.43, all
+valid, judge times at most 9.905 s). Before it: **`19058fe`** (2026-11-28 14:41 UTC, idea 256: ruin limit 0.36 N, at least 40, for 100 ≤ N < 236, on top of the
 release `16bea4d` = `6619564`). Head to head 20 + 20 (totals only): 256 91.473 (se 0.054) vs release 91.419 (se 0.048). Ranking
 2026-11-28 14:45 UTC: best draws Brandschott 92.14, szdafc 92.11, we 92.06 (third); last 25 means Brandschott 91.566, we 91.423,
 Quantum AI 91.239, szdafc 91.330.
