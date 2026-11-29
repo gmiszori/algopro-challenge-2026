@@ -38,7 +38,11 @@ legend, the build line and the section map (`grep -n "^// ----" src/utvonal.cpp`
   1. `-DFIXED_ITERS=n` builds of old and new: MD5 of stdout identical on many instances and `SEED`s;
   2. `-DCHECK_REBUILD -DCHECK_FAST -DCHECK_PRUNE` (with `FIXED_ITERS`) runs exit 0 (incremental state = rebuild,
      fast pricing = slow pricing, pruning never drops the minimum);
-  3. comment-only edits: the token stream of `grep -v '#include' f.cpp | g++ -std=c++20 -E -P -DEVAL -xc++ -` is unchanged.
+  3. comment-only edits: the token stream of `grep -v '#include' f.cpp | g++ -std=c++20 -E -P -DEVAL -xc++ -` is unchanged;
+  4. counter-clock builds of old and new (covers the time-based branches, which `FIXED_ITERS` skips): in the EVAL `elapsed()`
+     replace the body by `static long long clk = 0; return (double)(++clk) * STEP;` and `rng(12345)` by `rng(SEEDV)`, build
+     with `-DEVAL -DSTEP=1e-3 -DSEEDV=5` (also 3e-4 and other seeds); MD5 of stdout identical (idea 267). Valid only if the
+     number and order of `elapsed()` calls is unchanged.
 - **Non-EVAL modes:** stderr debug (`DBG`), env `SEED`, `INIT=file` (warm start), `WORK_RATE`/`WORK_T0`/`WORK_W` (fixed
   work), `-DNAME=value` for every `#ifndef` parameter. Keep them: the tools depend on them.
 - **Judge:** `tools/submit.py` only; ≥ 301 s between submissions; read totals only; never tune on per-test judge results,
