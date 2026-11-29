@@ -37,6 +37,13 @@ direct the work. The code was written with AI under my direction.
 - **Every idea on record.** Each attempt has its own file in `ideas/` with the
   plan, the measured numbers and a verdict, including the ones that failed.
 
+## Status
+
+The online round ended on 29 November 2026. The last judged code is tagged
+`online-final`; its judge mean over 21 draws was 91.44 points of 100 (25
+preliminary tests). The final on 5 December is offline: see
+[`docs/OFFLINE.md`](docs/OFFLINE.md).
+
 ## Quick start
 
 You need bash and a C++20 `g++` (the script prefers `g++-16`). Python 3 with
@@ -70,17 +77,34 @@ task/*.in ─► build/utvonal ─► out/*.out ─► build/checker ─► resu
               (src/utvonal.cpp)            (tools/checker.cpp)
 ```
 
+[`docs/OFFLINE.md`](docs/OFFLINE.md) explains the solver for a human reader
+(pipeline, data structures, insertion, search, how to change and check it).
 [`CONCEPT.md`](CONCEPT.md) has the problem summary, the judge limits, the
-current best scores, the next ideas and the lessons from every idea. The Hungarian PDF in
-`task/` is the authoritative statement.
+judge results, the index of all ideas and the lessons from every idea. The
+Hungarian PDF in `task/` is the authoritative statement.
 
 | Directory | What |
 |-----------|------|
 | `src/` | `utvonal.cpp`, the single-file submission (reads stdin, writes stdout). |
-| `tools/` | Checker, `run_all.sh`, `compare.sh`, fixed-work runs, the instance generator, the robustness fuzz, analysis scripts and the submit script. |
+| `tools/` | Checker, run and comparison scripts, generator, fuzz, analysis and submission (see below). |
 | `ideas/` | One file per idea, written from [`ideas/TEMPLATE.md`](ideas/TEMPLATE.md). |
 | `results/` | `log.csv` with one line per evaluated run, and judge results. |
 | `task/` | The original statement, the local tests and the official visualiser. |
+| `docs/` | The offline guide and the README image. |
+
+### Tools
+
+| Tool | Use |
+|------|-----|
+| `run_all.sh [IDEA] [GLOB]` | Judge build, all local tests, checked, logged to `results/log.csv`. |
+| `checker.cpp` | Hard constraints and cost of an output (built by `run_all.sh` into `build/checker`). |
+| `official_eval.py` | The organisers' cost function, for cross-checking the checker. |
+| `compare.sh`, `score.py` | Several binaries over several seeds; paired statistics against a reference. `screen_tests*.txt` are its default test sets, `fw_calib.txt` its fixed-work rates. |
+| `fw_run.sh`, `fw_calib_179.txt`, `fw_fit.py` | One fixed-work run at judge-level compute; the rates per instance; the fit of the rates. |
+| `gen.py`, `gen_suite*.sh` | Instance generator and the scripts that made the git-ignored suites `gen*/`. |
+| `fuzz.sh`, `fuzz_border.sh` | Robustness: random instances over all size groups / at the group borders, judge build. |
+| `analyze.py`, `breakdown.py`, `route_costs.py` | Structure of a solution: car-days, fees, km, lateness, route types. |
+| `submit.py`, `rivals.py` | Submission to the judge (credentials from the environment or `.env`); the public ranking. |
 
 ## License
 

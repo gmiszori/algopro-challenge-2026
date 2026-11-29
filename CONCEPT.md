@@ -59,7 +59,7 @@ routes with τ = max(T, a_i − t0i) are feasible). The others have K = max(⌊N
 
 ## 2. Judge / limits
 
-- Single source file, ≤ 100 KB (99.1 KB now: little room left, trim comments before adding code), standard library only. Language: **C++20**.
+- Single source file, ≤ 100 KB (99,752 bytes now: trim comments before adding code), standard library only. Language: **C++20**.
 - Compile: `g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm`
 - **Time limit 10 s per test, memory 1 GiB.** The search stops at **9.9 s** (`SEARCH_END`, user's decision
   2026-11-23, `37b2ac3`; judge times 9.901–9.905 s, a margin of ~95 ms). History: 10.0 s from 2026-11-21
@@ -107,10 +107,11 @@ CONCEPT.md         this file
 ideas/NNN_*.md     one idea per file (immutable except Evaluation), template: ideas/TEMPLATE.md
 src/utvonal.cpp    the single-file submission (reads stdin, writes stdout)
 tools/             checker, run_all, seed/fixed-work comparison, generators, analysis, submit (see 5)
+docs/OFFLINE.md    the solver explained for the offline final (no AI): pipeline, data structures, checks
 results/log.csv    one line per logged local run (commit, test, cost, G/X, score, time)
 results/judge/     the judge's per-test result of every submission, results/submissions.csv the list
 task/              original materials (statement, local tests, official visualiser), never modified
-gen/ … gen13/      generated screening instances (git-ignored, reproducible with tools/gen_suite*.sh)
+gen*/              generated screening instances (git-ignored; tools/gen_suite*.sh, or the gen.py options in ideas 230, 237, 240)
 build/             binaries, scratch runs, fixed-work cache (git-ignored)
 ```
 
@@ -188,13 +189,12 @@ Tools (all in `tools/`):
 | `checker INPUT OUTPUT` (`checker.cpp`, built by run_all) | Hard constraints on every day, cost breakdown, G/X, score; last line `RESULT feasible X G/X score base km pen car-days`. X = the judge to the cent. |
 | `official_eval.py`, `task/megjelenito.py` | The organisers' cost / visualiser (`--nap Q`, `--png`; `MPLCONFIGDIR=$TMPDIR` in the sandbox). |
 | `compare.sh "BINS" "TESTS" "SEEDS" [PAR]` | Seed comparison of non-EVAL binaries (alternating); `-` / `-2` = `screen_tests.txt` / `screen_tests2.txt`; `FW=tools/fw_calib.txt` = fixed-work mode with a cache in `build/fw_cache`. |
-| `score.py FILE [--ref BIN]`, `paired.py` | Mean cost, seed sd, paired per-test and pooled change vs the reference (mean ± se, t), worst seed. |
+| `score.py FILE [--ref BIN]` | Mean cost, seed sd, paired per-test and pooled change vs the reference (mean ± se, t), worst seed. |
 | `fw_run.sh BIN INSTANCE SEED [CALIB]` | One judge-level fixed-work run → `BIN INSTANCE SEED COST ROUTES`; for edited instances (e.g. a K-capped copy) name the base type's calibration line. Feed lines to `xargs -P 4 -L 1`. |
 | `fw_calib_179.txt`, `fw_calib.txt`, `fw_fit.py` | Work rates per instance: `fw_calib_179.txt` = judge level, the only file `fw_run.sh` reads (the earlier judge-level files were merged into it on 2026-11-26); `fw_calib.txt` = full M5 speed for `compare.sh`; the weight fit. |
-| `gen.py`, `gen_suite*.sh` | Instance generator (`--model real`, `--urban-r real`, `--villages`, …) and the suites gen/ (017), gen2/ (089), gen3–6/ (grouped / village), gen7/ (real urban radius, 132), gen8/ (rare visits, 185), gen9/ (types 11, 13, 15, 24; 191), gen10/ and gen11/ (types 1–15; 193, 194), gen12/ (types 16–25, 201), gen13/ (types 16–20, 209). G = 1 there: compare costs. |
+| `gen.py`, `gen_suite*.sh` | Instance generator (`--model real`, `--urban-r real`, `--villages`, …) and the suites gen/ (017), gen2/ (089), gen3–6/ (grouped / village), gen7/ (real urban radius, 132), gen8/ (rare visits, 185), gen9/ (types 11, 13, 15, 24; 191), gen10/ and gen11/ (types 1–15; 193, 194), gen12/ (types 16–25, 201), gen13/ (types 16–20, 209), gen14/ (types 6–10 at N 150–195, 257); gen230/, gen237/, gen240/, gen240k/ were made with the `gen.py` options in their ideas (no script). G = 1 there: compare costs. |
 | `analyze.py`, `breakdown.py`, `route_costs.py` | Solution structure: car-days, fees / km / lateness, stops, D/Dfree, duration/load-bound car-days, waiting, cost by route type. |
-| `split_days.py`, `assemble_days.py`, `subinst.py` | Diagnostics: per-day instances (039), assembly from day solutions (041, uses `INIT`), rural/urban sub-instances (146). |
-| `fuzz.sh COUNT [SEED0] [PAR]` | Robustness check (157): random instances over the hidden set's groups, judge build, reports invalid outputs, crashes, overruns. Run before the final submission. |
+| `fuzz.sh COUNT [SEED0] [PAR]`, `fuzz_border.sh PER_N [SEED0] [PAR]` | Robustness check (157): random instances over the hidden set's groups (`fuzz_border.sh`: at the groups' N limits), judge build, reports invalid outputs, crashes, overruns. Run before the final submission. |
 | `submit.py [--dry-run / --status]` | Submit to the judge (see below). |
 
 Debug build: `g++-16 -std=c++20 -O2 -o build/utvonal_dbg src/utvonal.cpp` (progress on stderr).
@@ -283,6 +283,11 @@ instance; a kept idea must not make any type clearly worse. Cover both K regimes
 
 ## 6. Current state
 
+**Wrap-up 2026-11-29 (user: "Stop it, lets wrap things up"; idea 266).** The idea search is closed: 257–265 found nothing, the
+knobs, ruin sizes and starts are on a plateau and no larger exact speed-up is known. The code was cleaned without changing a decision
+(266: byte-identical outputs to `19058fe`), `docs/OFFLINE.md` explains the solver for the offline final, one-off diagnostic scripts left
+`tools/`, and the last judged code carries the git tag `online-final`. The user makes the final submission.
+
 **Goal (user, 2026-11-26):** win the online round on the hidden tests (mean of the last submission) **and** be first on the
 preliminary leaderboard (best draw). Work on `main` (user, 2026-11-26).
 
@@ -354,7 +359,7 @@ Update 18:20 UTC, last 50 submissions each: **we 91.469** (sd 0.216, min 91.00),
 (leaderboard): marciprim 91.95, Brandschott 91.92, we 91.90 (third). Per-test gaps to the best other mean: 22 −0.180 (Brandschott 3.570), 24
 −0.063, 19 −0.069 (' OR TRUE), 23 −0.052, 15 −0.042, 7 −0.041; ahead on 13 (+0.056), 21 (+0.016), 18 (+0.013).
 
-### Open points (2026-11-26)
+### Open points (2026-11-26, still valid at the wrap-up)
 
 1. **The user makes the final submission** before 2026-11-29 24:00; the last submission counts. If the code changes again: `tools/fuzz.sh 40 <fresh seed> 4`
    and the checks of the benchmark protocol first.

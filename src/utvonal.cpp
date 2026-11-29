@@ -1,7 +1,9 @@
 // AlgoPro Challenge 2026 - utvonal (route planning).
 // Single-file submission: reads the instance from stdin, writes the routes to stdout.
 // Build (judge): g++ -DEVAL -std=c++20 -xc++ -O2 -pipe -static -s -o utvonal utvonal.cpp -lm
-// Without EVAL, debug information goes to stderr.
+// Without EVAL: debug output on stderr; SEED, WORK_* (fixed-work mode) and INIT (start solution) from the environment.
+// Sections: timer, parameters, input, route evaluator, construction (GRoute, incremental updates, insertion),
+// ruin and recreate (main search), partition, split start, solve, main. Design: docs/OFFLINE.md, CONCEPT.md.
 #include <bits/stdc++.h>
 using namespace std;
 
@@ -58,7 +60,7 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #endif
 // ruin
 #ifndef RUIN_MAX
-#define RUIN_MAX 85  // ruin removes 1 .. min(N, RUIN_MAX) customers (idea 007: 40; 133: 55; 225: 85)
+#define RUIN_MAX 85  // upper cap of the ruin size, see ruinLimit (ideas 007, 133, 225, 256)
 #endif
 #ifndef RUIN_CW
 #define RUIN_CW 0.8  // idea 058: probability that a ruin seed (or the whole route) is chosen by route cost
@@ -99,7 +101,7 @@ static const double SEARCH_END = 9.9;  // the judge limit is 10 s; 9.9 after jud
 #endif
 // acceptance
 #ifndef TEMP_FACTOR
-#define TEMP_FACTOR 18.0  // start temperature = TEMP_FACTOR * cost / N (idea 065: judge-level screen; was 6, idea 006)
+#define TEMP_FACTOR 18.0  // start temperature = TEMP_FACTOR * cost / N (ideas 006, 065)
 #endif
 #ifndef TEMP_END
 #define TEMP_END 1e-3  // end temperature = TEMP_END * start temperature (1e-2, 1e-4 not better)
@@ -225,7 +227,9 @@ struct EFp { short e, f; };                 // one day's demand of a customer (b
 static vector<EFp> efm;                     // efm[q * n1 + i], after the renumbering
 static vector<int> maxX;                    // maxX[q] = the largest max(e, f) of a customer on day q
 // The active days of a customer as 0/1 bytes: the day slots of a position are running sums of these (3 vector
-// additions per customer, no loop over the shared days). Needs at most 250 stops per route-day (see fastSlot).
+// additions per customer, no loop over the shared days). The byte counters limit a route-day to fewer than
+// MAX_DAY_STOPS stops (fastSlot rejects longer days).
+static const int MAX_DAY_STOPS = 250;
 typedef unsigned char VB __attribute__((vector_size(16)));
 struct DayBytes { VB v[3]; };
 static vector<DayBytes> dayBytes;
@@ -754,8 +758,8 @@ static bool rebuild(GRoute &r, int knownTau = -1) {
 	r.tau = T;
 	for (int q = 0; q < Q; q++) {
 		WORK(W_SIM, dayLen(r, q));
+		if (knownTau >= 0) continue;  // the work is counted anyway (fixed-work calibration)
 		long long Eq;
-		if (knownTau >= 0) continue;
 		if (!dayPass1(day(r, q), dayLen(r, q), q, Eq)) return false;
 		r.tau = max(r.tau, tauLow(Eq));
 	}
@@ -812,7 +816,7 @@ __attribute__((always_inline)) static inline int fastSlot(const GRoute &r, int q
 	const PS *ps = r.ps.data() + v;
 	const EFp ef = efm[(size_t)q * n1 + c];
 	WORK(W_FAST, 1);
-	if (L >= 250) return FAST_INFEASIBLE;  // the slot counters are bytes
+	if (L >= MAX_DAY_STOPS) return FAST_INFEASIBLE;  // the slot counters are bytes
 	if (dq.mx + max(ef.e, ef.f) > C) {  // the capacity can bind on this day: the load arrays are up to date
 		if (r.preMax[v + k] + ef.e > C) return FAST_INFEASIBLE;
 		if ((k == 0 ? dq.load0 : r.loadAfter[v + k - 1]) + ef.f > C) return FAST_INFEASIBLE;
@@ -1615,15 +1619,14 @@ static int seedCustomer() {
 	return 1 + irand(N);
 }
 
-// Ruin operator mix: related with probability R_REL, strings with R_STR - R_REL, else a whole route.
-// Idea 072 (judge-level screen): related 0.20, strings 0.55, whole route 0.25.
-// Picks the customers to remove (they are only marked here).
-// Idea 256: the ruin limit; on small instances (100 <= N < 236) 0.36 N, at least 40.
+// Ruin size limit: min(N, RUIN_MAX) below N 100, else 0.36 N clamped to [40, RUIN_MAX] (idea 256; binds for N < 236).
 static int ruinLimit() {
 	static const int lim = N < 100 ? min(N, RUIN_MAX) : min(RUIN_MAX, max(40, (int)lround(0.36 * N)));
 	return lim;
 }
 
+// Picks 1 .. ruinLimit() customers to remove (they are only marked here). Operator mix (idea 072): related with
+// probability R_REL, strings with R_STR - R_REL, else a whole route.
 static void ruin(vector<int> &removed, vector<char> &isRem) {
 	int k = 1 + irand(ruinLimit());
 	auto take = [&](int c) {
@@ -1640,7 +1643,7 @@ static void ruin(vector<int> &removed, vector<char> &isRem) {
 			if ((int)removed.size() >= k) break;
 			if (urand() < REL_P) take(j);
 		}
-	} else if (u < R_STR) {  // strings around the seed and its neighbours, in up to 3 routes
+	} else if (u < R_STR) {  // strings around the seed and its neighbours, in up to STR_ROUTES routes
 		int s = seedCustomer();
 		vector<int> rts = {routeOf[s]};
 		vector<int> centers = {s};
@@ -2593,12 +2596,11 @@ static vector<Route> solve() {
 	sort(o.begin(), o.end(), [](int x, int y) { return make_pair(cust[x].b, cust[x].a) < make_pair(cust[y].b, cust[y].a); });
 	orders.push_back(o);
 
-	const double constructEnd = CONSTRUCT_END, searchEnd = SEARCH_END;
 #ifndef EVAL
 	if (getenv("INIT")) {
 		vector<GRoute> start = readInitSolution();
 		vector<Route> out;
-		ruinAndRecreate(start, searchEnd, out);
+		ruinAndRecreate(start, SEARCH_END, out);
 		return out;
 	}
 #endif
@@ -2610,7 +2612,7 @@ static vector<Route> solve() {
 	if (K < N) splitStarts(best, bestCost);
 	[[maybe_unused]] double splitBest = bestCost, insBest = INF;
 	for (int attempt = 0;; attempt++) {
-		double limit = bestCost < INF ? constructEnd : searchEnd;
+		double limit = bestCost < INF ? CONSTRUCT_END : SEARCH_END;
 		if (K < N) limit = min(limit, 1.0);  // idea 156: no endless capped attempts, the squeeze takes over
 #ifdef FIXED_ITERS
 		if (attempt >= 5) break;  // the 3 fixed orders + 2 noisy ones, regardless of time
@@ -2648,7 +2650,7 @@ static vector<Route> solve() {
 	DBG("starts: split best %.0f, insertion best %.0f\n", splitBest, insBest);
 	// idea 156: only when no start fits K routes (split and capped insertion failed); as a better start for
 	// a binding cap it was worse (+0.45%, stage 2)
-	if (K < N && bestCost >= INF && !orders.empty()) {
+	if (K < N && bestCost >= INF) {
 		int Ks = K;
 		K = N;
 		vector<GRoute> routes;
@@ -2659,7 +2661,7 @@ static vector<Route> solve() {
 		if (ok && (int)routes.size() > K) {
 			sqFallback = best;
 			vector<Route> out;
-			ruinAndRecreate(routes, searchEnd, out);
+			ruinAndRecreate(routes, SEARCH_END, out);
 			return out;
 		}
 		if (ok && totalCost(routes) < bestCost) {
@@ -2672,13 +2674,13 @@ static vector<Route> solve() {
 	const int R = N <= RESTART_N ? RESTARTS : N <= RESTART_N2 ? RESTARTS2 : 1;  // idea 225: 2 for 700 < N <= 1000
 	const bool sp = N <= RESTART_N && R > 1;
 	const double t0 = elapsed();
+	const double end = SEARCH_END - (sp ? SP_T : 0);  // the partition gets the last SP_T seconds
 	segScale = 1.0 / R;
-	for (int r = 1; r <= R; r++) {  // idea 193
-		const double end = searchEnd - (sp ? SP_T : 0);
+	for (int r = 1; r <= R; r++) {  // idea 193: R searches from the same start, the best is kept
 		ruinAndRecreate(best, r < R ? t0 + (end - t0) * r / R : end, seg);
 		if (r == 1 || solutionCost(seg) < solutionCost(out)) out = seg;
 	}
-	if (sp) spSolve(out, searchEnd);
+	if (sp) spSolve(out, SEARCH_END);
 	return out;
 }
 
